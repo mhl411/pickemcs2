@@ -28,7 +28,7 @@ create or replace function tests.as_user(p_uid uuid) returns void language sql a
 $$;
 grant execute on function tests.as_user(uuid) to authenticated, anon;
 
--- Идеальный прогноз швейцарки по сиду: 1-2 → 3-0, 3-9 → advance, 10-11 → 0-3
+-- Идеальный прогноз швейцарки по сиду: 1-2 → 3-0, 3-8 → advance, 9-10 → 0-3
 create or replace function tests.swiss_payload(p_stage uuid, p_swap boolean default false)
 returns jsonb language sql as $$
   select jsonb_agg(jsonb_build_object('team_id', st.team_id, 'bucket',
@@ -36,10 +36,10 @@ returns jsonb language sql as $$
              when p_swap and st.seed = 1 then 'advance'
              when p_swap and st.seed = 3 then '3-0'
              when st.seed <= 2 then '3-0'
-             when st.seed <= 9 then 'advance'
+             when st.seed <= 8 then 'advance'
              else '0-3' end))
     from public.stage_teams st
-   where st.stage_id = p_stage and st.seed <= 11
+   where st.stage_id = p_stage and st.seed <= 10
 $$;
 grant execute on function tests.swiss_payload(uuid, boolean) to authenticated;
 
@@ -85,9 +85,11 @@ select (select s.id from public.stages s join public.tournaments t on t.id = s.t
          where t.slug = 'winter-clash-2026' and s.ord = 2) as s2,
        (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id
          where t.slug = 'winter-clash-2026' and s.ord = 3) as s3,
+       (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id
+         where t.slug = 'winter-clash-2026' and s.ord = 4) as s4,
        (select id from public.tournaments where slug = 'winter-clash-2026') as t;
 grant select on ids to authenticated;
-select s1, s2, s3, t from ids \gset
+select s1, s2, s3, s4, t from ids \gset
 
 -- ---------------------------------------------------------------------
 -- Подписки: u2 — Veteran (2 мес.), u3 — Elite (4 мес., 1 щит), u5 — Contender, u4 — без подписки
@@ -133,11 +135,12 @@ select tests.expect_error(format($q$
       jsonb_build_object('match_id', sf.id, 'team_id', q1.team_b))
       from public.playoff_matches q1, public.playoff_matches sf
      where q1.stage_id = %L and q1.round = 1 and q1.slot = 1
-       and sf.stage_id = %L and sf.round = 2 and sf.slot = 1))$q$, :'s3', :'s3', :'s3'), 'INVALID_PICK');
+       and sf.stage_id = %L and sf.round = 2 and sf.slot = 1))$q$, :'s4', :'s4', :'s4'), 'INVALID_PICK');
 
 select public.submit_pickem(:'s1', tests.swiss_payload(:'s1'));
 select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
-select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+select public.submit_pickem(:'s3', tests.swiss_payload(:'s3'));
+select public.submit_pickem(:'s4', tests.playoff_payload(:'s4'));
 select public.submit_bonus_answers(:'t', (select jsonb_agg(jsonb_build_object('question_id', q.id, 'option_id', o.id))
   from public.bonus_questions q join public.bonus_options o on o.question_id = q.id and o.ord = 1 where q.tournament_id = :'t'));
 
@@ -145,17 +148,20 @@ select public.submit_bonus_answers(:'t', (select jsonb_agg(jsonb_build_object('q
 select tests.as_user(:'u3');
 select public.submit_pickem(:'s1', tests.swiss_payload(:'s1', true));
 select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
-select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+select public.submit_pickem(:'s3', tests.swiss_payload(:'s3'));
+select public.submit_pickem(:'s4', tests.playoff_payload(:'s4'));
 
 -- u4 (без подписки) и u5 (contender): идеальные сетки
 select tests.as_user(:'u4');
 select public.submit_pickem(:'s1', tests.swiss_payload(:'s1'));
 select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
-select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+select public.submit_pickem(:'s3', tests.swiss_payload(:'s3'));
+select public.submit_pickem(:'s4', tests.playoff_payload(:'s4'));
 select tests.as_user(:'u5');
 select public.submit_pickem(:'s1', tests.swiss_payload(:'s1'));
 select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
-select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+select public.submit_pickem(:'s3', tests.swiss_payload(:'s3'));
+select public.submit_pickem(:'s4', tests.playoff_payload(:'s4'));
 
 -- RLS: прямой записи нет, чужие прогнозы не видны
 select tests.expect_error(format($q$insert into public.swiss_picks (entry_id, stage_id, team_id, bucket) select id, %L, %L, '3-0' from public.pickem_entries limit 1$q$, :'s1', :'s1'), 'permission denied');
@@ -185,15 +191,23 @@ select tests.expect_error(format('select public.submit_pickem(%L, tests.swiss_pa
 -- Результаты (админ) и расчёт
 -- ---------------------------------------------------------------------
 select tests.as_user(:'admin');
+-- корзины из матчей: сид 1 обыгрывает 2,3,4 (3-0); сид 9 проигрывает 10,11,12 (0-3)
+insert into public.swiss_matches (stage_id, round, pool, team_a, team_b, score_a, score_b, winner)
+select :'s1', x.rnd, x.pool, a.team_id, b.team_id, 13, x.sb, a.team_id
+  from (values (1, '0:0', 1, 2, 7), (2, '1:0', 1, 3, 10), (3, '2:0', 1, 4, 11),
+               (1, '0:0', 10, 9, 5), (2, '0:1', 11, 9, 9), (3, '0:2', 12, 9, 3)) as x(rnd, pool, sa, sb2, sb)
+  join public.stage_teams a on a.stage_id = :'s1' and a.seed = x.sa
+  join public.stage_teams b on b.stage_id = :'s1' and b.seed = x.sb2;
+select (public.admin_derive_swiss_results(:'s1') ->> 'count')::int = 2 as derive_ok \gset
 select public.admin_set_swiss_results(st.stage_id, jsonb_agg(jsonb_build_object('team_id', st.team_id, 'bucket',
-         case when st.seed <= 2 then '3-0' when st.seed <= 9 then 'advance' when st.seed <= 11 then '0-3' else 'eliminated' end)))
-  from public.stage_teams st where st.stage_id in (:'s1', :'s2') group by st.stage_id;
+         case when st.seed <= 2 then '3-0' when st.seed <= 8 then 'advance' when st.seed <= 10 then '0-3' else 'eliminated' end)))
+  from public.stage_teams st where st.stage_id in (:'s1', :'s2', :'s3') group by st.stage_id;
 
 select tests.expect_error(format('select public.settle_tournament(%L)', :'t'), 'PLAYOFF_RESULTS_INCOMPLETE');
 
-update public.playoff_matches set winner = team_a where stage_id = :'s3' and round = 1;
-update public.playoff_matches set winner = team_a where stage_id = :'s3' and round = 2;
-update public.playoff_matches set winner = team_a where stage_id = :'s3' and round = 3;
+update public.playoff_matches set winner = team_a where stage_id = :'s4' and round = 1;
+update public.playoff_matches set winner = team_a where stage_id = :'s4' and round = 2;
+update public.playoff_matches set winner = team_a where stage_id = :'s4' and round = 3;
 update public.bonus_questions q set correct_option_id = o.id
   from public.bonus_options o where o.question_id = q.id and o.ord = 1 and q.tournament_id = :'t';
 
@@ -214,7 +228,7 @@ begin
   select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000b2';
   assert r.mistakes = 0 and r.pool = 'grand' and r.prize_cents = v_grand / 2, 'u2 grand: ' || row_to_json(r);
   assert r.multiplier = 1.10 and r.season_points = round(r.raw_points * 1.1, 2), 'u2 veteran x1.10';
-  assert r.total_slots = 29, 'слотов 29';
+  assert r.total_slots = 37, 'слотов 37 (3×10 + 7)';
 
   select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000c3';
   assert r.mistakes = 2 and r.shield_used and r.effective_mistakes = 1 and r.pool = 'master', 'u3 щит → master: ' || row_to_json(r);
@@ -238,7 +252,7 @@ end $$;
 -- результаты после расчёта менять нельзя
 set role authenticated;
 select tests.as_user(:'admin');
-select tests.expect_error(format('update public.playoff_matches set winner = team_b where stage_id = %L and round = 3', :'s3'), 'TOURNAMENT_SETTLED');
+select tests.expect_error(format('update public.playoff_matches set winner = team_b where stage_id = %L and round = 3', :'s4'), 'TOURNAMENT_SETTLED');
 
 -- ---------------------------------------------------------------------
 -- Рейтинг сезона
@@ -273,6 +287,7 @@ select public.admin_set_withdrawal_status(:'wd', 'processing');
 select public.admin_set_withdrawal_status(:'wd', 'completed', 'tx: demo');
 reset role;
 
+\if :derive_ok \else \echo 'FAIL derive' \quit \endif
 \if :steam_gate \else \echo 'FAIL steam_gate' \quit \endif
 \if :acc_ok \else \echo 'FAIL acc_ok' \quit \endif
 \if :acc_invalid \else \echo 'FAIL acc_invalid' \quit \endif
@@ -305,6 +320,43 @@ do $$ begin
   assert (select streak_months from public.memberships where user_id = '00000000-0000-0000-0000-0000000000c3') = 0, 'выслуга сброшена';
   assert public.effective_tier('00000000-0000-0000-0000-0000000000c3') = 'contender', 'доступ до конца периода как contender';
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Универсальные форматы
+-- ---------------------------------------------------------------------
+insert into public.tournaments (season_id, slug, name, status, starts_at, ends_at, format, playoff_size)
+select id, 'cup-16', 'Cup 16', 'upcoming', now() + interval '2 days', now() + interval '5 days', 'single_elim', 16 from public.seasons limit 1;
+insert into public.tournaments (season_id, slug, name, status, starts_at, ends_at, format, playoff_size)
+select id, 'league-groups', 'League', 'upcoming', now() + interval '2 days', now() + interval '9 days', 'groups_playoffs', 8 from public.seasons limit 1;
+do $$
+declare
+  v_cup uuid := (select id from public.tournaments where slug = 'cup-16');
+  v_lg  uuid := (select id from public.tournaments where slug = 'league-groups');
+begin
+  assert (select count(*) from public.stages where tournament_id = v_cup) = 1, 'single_elim: 1 этап';
+  assert (select count(*) from public.playoff_matches m join public.stages s on s.id = m.stage_id where s.tournament_id = v_cup) = 15, '16 команд → 15 матчей';
+  assert (select max(round) from public.playoff_matches m join public.stages s on s.id = m.stage_id where s.tournament_id = v_cup) = 4, '4 раунда';
+  assert (select count(*) from public.stages where tournament_id = v_lg) = 2, 'groups_playoffs: 2 этапа';
+  assert (select variant = 'groups' and slots_adv = 8 and slots_30 = 0 from public.stages where tournament_id = v_lg and ord = 1), 'групповой этап: 8 проходят';
+end $$;
+
+-- 16-командная сетка: согласованность через 4 раунда, игрок без подписки может сохранять
+update public.stages set status = 'open' where tournament_id = (select id from public.tournaments where slug = 'cup-16');
+with m as (select pm.id, row_number() over (order by pm.slot) as k
+             from public.playoff_matches pm join public.stages s on s.id = pm.stage_id
+             join public.tournaments t on t.id = s.tournament_id and t.slug = 'cup-16' where pm.round = 1),
+     tm as (select id, row_number() over (order by name) as k from public.teams)
+update public.playoff_matches pm set team_a = (select id from tm where tm.k = m.k * 2 - 1), team_b = (select id from tm where tm.k = m.k * 2)
+  from m where m.id = pm.id;
+set role authenticated;
+select tests.as_user(:'u4');
+select (public.submit_pickem(s.id, (
+  select jsonb_agg(jsonb_build_object('match_id', pm.id, 'team_id',
+    (select q.team_a from public.playoff_matches q where q.stage_id = s.id and q.round = 1 and q.slot = ((pm.slot - 1) * (1 << (pm.round - 1)::int)) + 1)))
+  from public.playoff_matches pm where pm.stage_id = s.id)) ->> 'saved')::int = 15 as cup_ok
+  from public.stages s join public.tournaments t on t.id = s.tournament_id and t.slug = 'cup-16' \gset
+reset role;
+\if :cup_ok \else \echo 'FAIL cup' \quit \endif
 
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'

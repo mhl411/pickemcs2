@@ -69,7 +69,8 @@ update public.stages s set status = 'open'
   from public.tournaments t
  where t.id = s.tournament_id and t.slug = 'winter-clash-2026';
 
--- Stage 1: Opening — 16 команд
+-- Формат major: Stage 1, 2, 3 (швейцарка) + Playoffs (ord 4) — создаются триггером
+-- Stage 1 — 16 команд
 insert into public.stage_teams (stage_id, team_id, seed)
 select s.id, tm.id, x.seed
   from public.stages s
@@ -80,7 +81,7 @@ select s.id, tm.id, x.seed
   join public.teams tm on tm.tag = x.tag
 on conflict do nothing;
 
--- Stage 2: Elimination — 16 команд (демо-состав)
+-- Stage 2 — 16 команд (демо-состав)
 insert into public.stage_teams (stage_id, team_id, seed)
 select s.id, tm.id, x.seed
   from public.stages s
@@ -91,14 +92,25 @@ select s.id, tm.id, x.seed
   join public.teams tm on tm.tag = x.tag
 on conflict do nothing;
 
--- Stage 3: Playoffs — пары четвертьфиналов (демо)
+-- Stage 3 — 16 команд (демо-состав)
+insert into public.stage_teams (stage_id, team_id, seed)
+select s.id, tm.id, x.seed
+  from public.stages s
+  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026' and s.ord = 3
+  join (values ('VIT',1),('MOUZ',2),('TS',3),('NAVI',4),('FAZE',5),('G2',6),('MGLZ',7),('AUR',8),
+               ('FUR',9),('FLC',10),('AST',11),('TL',12),('3DM',13),('PAIN',14),('VP',15),('HER',16)) as x(tag, seed)
+    on true
+  join public.teams tm on tm.tag = x.tag
+on conflict do nothing;
+
+-- Playoffs — пары четвертьфиналов (демо)
 update public.playoff_matches m
    set team_a = ta.id, team_b = tb.id
   from public.stages s
   join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026',
        (values (1,'VIT','FUR'),(2,'MGLZ','G2'),(3,'TS','FAZE'),(4,'NAVI','MOUZ')) as x(slot, a, b),
        public.teams ta, public.teams tb
- where m.stage_id = s.id and s.ord = 3 and m.round = 1 and m.slot = x.slot
+ where m.stage_id = s.id and s.ord = 4 and m.round = 1 and m.slot = x.slot
    and ta.tag = x.a and tb.tag = x.b;
 
 -- Бонусные вопросы
