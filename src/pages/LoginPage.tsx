@@ -50,7 +50,7 @@ export function LoginPage() {
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <h1 className="font-display text-2xl text-white">Вход в клуб</h1>
-            <p className="text-sm text-mute">Без пароля: отправим одноразовую ссылку на e-mail. Steam привязывается в разделе «Выплаты и заявки».</p>
+            <p className="text-sm text-mute">Без пароля: отправим одноразовую ссылку на e-mail. Steam и реквизиты привязываются в профиле игрока.</p>
             <Field label="E-mail">
               <input className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             </Field>

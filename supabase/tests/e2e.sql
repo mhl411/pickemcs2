@@ -412,6 +412,35 @@ begin
   assert (select coalesce(sum(prize_cents), 0) from public.entry_scores where tournament_id = v_a.id) = 0, 'никому не выплачено';
 end $$;
 
+-- ---------------------------------------------------------------- аккаунт / профиль
+set role authenticated;
+select tests.as_user(:'u2');
+select public.get_my_account() as acc \gset
+select public.get_my_pickem_history() as hist \gset
+select public.get_my_finance_history() as fin \gset
+select tests.expect_error($q$select public.admin_user_dossier('$q$ || :'u3' || $q$'::uuid)$q$, 'FORBIDDEN');
+select tests.as_user(null);
+select tests.expect_error('select public.get_my_account()', 'AUTH_REQUIRED');
+select tests.as_user(:'admin');
+select public.admin_user_dossier(:'u2') as dossier \gset
+reset role;
+select (:'acc'::jsonb ->> 'username') is not null as acc_ok,
+       (:'acc'::jsonb -> 'season' ->> 'rank')::int = 1 as acc_rank1,
+       (:'acc'::jsonb -> 'career' ->> 'accuracy_pct')::numeric = 100.0 as acc_accuracy,
+       jsonb_array_length(:'hist'::jsonb) >= 1 as hist_ok,
+       (select bool_and((st ->> 'correct')::int = (st ->> 'decided')::int)
+          from jsonb_array_elements(:'hist'::jsonb -> 0 -> 'stages') st) as hist_all_correct,
+       (select sum((st ->> 'points')::numeric) from jsonb_array_elements(:'hist'::jsonb -> 0 -> 'stages') st)
+         + (:'hist'::jsonb -> 0 -> 'bonus' ->> 'points')::numeric = (:'hist'::jsonb -> 0 ->> 'raw_points')::numeric as hist_points_match,
+       jsonb_array_length(:'fin'::jsonb -> 'ledger') >= 1 as fin_ok,
+       (:'dossier'::jsonb -> 'account' ->> 'user_id') = :'u2' as dossier_ok
+\gset
+\echo acc_ok=:acc_ok rank1=:acc_rank1 accuracy=:acc_accuracy hist=:hist_ok all_correct=:hist_all_correct points_match=:hist_points_match fin=:fin_ok dossier=:dossier_ok
+-- проверки аккаунта/профиля: при провале — деление на ноль останавливает тест
+select 1 / (case when :'acc_ok'::boolean and :'acc_rank1'::boolean and :'acc_accuracy'::boolean and :'hist_ok'::boolean
+                  and :'hist_all_correct'::boolean and :'hist_points_match'::boolean and :'fin_ok'::boolean and :'dossier_ok'::boolean
+                 then 1 else 0 end) as account_checks;
+
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
 \echo '=============================='

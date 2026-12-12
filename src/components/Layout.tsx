@@ -113,9 +113,19 @@ function HeaderClub() {
           <span className="num text-sm font-bold text-emerald">{money(club?.wallet.available_cents ?? 0)}</span>
         </span>
       </Link>
-      <Link to="/login" className="grid h-9 w-9 place-items-center rounded-sm border border-line bg-[#121824] text-mute transition-colors hover:border-gold/60 hover:text-white" title="Профиль" aria-label="Профиль">
+      <NavLink
+        to="/account"
+        className={({ isActive }) =>
+          clsx(
+            'grid h-9 w-9 place-items-center rounded-sm border bg-[#121824] transition-colors hover:border-gold/60 hover:text-white',
+            isActive ? 'border-gold text-gold' : 'border-line text-mute',
+          )
+        }
+        title="Аккаунт игрока"
+        aria-label="Аккаунт игрока"
+      >
         <UserIcon />
-      </Link>
+      </NavLink>
       {club?.is_admin && (
         <Link to="/admin/tournaments" className="hidden h-9 items-center rounded-sm border border-line px-2.5 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60 md:flex">
           Админ

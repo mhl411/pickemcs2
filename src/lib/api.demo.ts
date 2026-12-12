@@ -30,6 +30,7 @@ import type {
   Tournament,
   Withdrawal,
 } from './types';
+import type { AccountSummary, PickemHistoryRow, PickemStageHistory, StagePickDetail, VerificationStatus } from './types';
 import { uuid } from './format';
 import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './demo-world';
 
@@ -259,6 +260,106 @@ export function createDemoApi(): Api {
   const entryFor = (tid: string) => (db.entries[tid] ??= { swiss: [], playoffs: [], bonus: [] });
   const stageLocked = (s: Stage) => s.status === 'locked' || s.status === 'settled' || Date.now() >= Date.parse(s.lock_at);
 
+  // ----------------------------------------------------------- демо-расчёты профиля
+  const teamById = (id: string) => db.teams.find((t) => t.id === id);
+  const seasonOf = (t: Tournament) => db.seasons.find((x) => x.id === t.season_id) ?? db.seasons[0];
+
+  const demoHistory = (): PickemHistoryRow[] =>
+    Object.entries(db.entries)
+      .map(([tid, e]) => {
+        const t = db.tournaments.find((x) => x.id === tid);
+        if (!t) return null;
+        const se = seasonOf(t);
+        const stages = db.stages.filter((st) => st.tournament_id === tid).sort((a, b) => a.ord - b.ord);
+        const hist: PickemStageHistory[] = stages.map((st) => {
+          if (st.kind === 'swiss') {
+            const picks = e.swiss.filter((p) => p.stage_id === st.id);
+            const res = (p: SwissPick) => db.swissResults.find((r) => r.stage_id === st.id && r.team_id === p.team_id);
+            const decided = picks.filter((p) => res(p));
+            const ok = decided.filter((p) => res(p)!.bucket === p.bucket);
+            const mult = se.stage_multipliers[Math.min(st.ord, 3) - 1] ?? 1;
+            const pts = ok.reduce((n, p) => n + (p.bucket === '3-0' ? se.pts_swiss_30 : p.bucket === 'advance' ? se.pts_swiss_advance : se.pts_swiss_03) * mult, 0);
+            return { stage_id: st.id, ord: st.ord, name: st.name, kind: st.kind, status: st.status, lock_at: st.lock_at,
+              slots: st.slots_30 + st.slots_adv + st.slots_03, picks: picks.length, decided: decided.length, correct: ok.length, points: pts };
+          }
+          const ms = db.matches.filter((m) => m.stage_id === st.id);
+          const final = Math.max(0, ...ms.map((m) => m.round));
+          const picks = e.playoffs.filter((p) => ms.some((m) => m.id === p.match_id));
+          const mOf = (p: PlayoffPick) => ms.find((m) => m.id === p.match_id)!;
+          const decided = picks.filter((p) => mOf(p).winner);
+          const ok = decided.filter((p) => mOf(p).winner === p.team_id);
+          const mult = se.stage_multipliers[2] ?? 1;
+          const pts = ok.reduce((n, p) => {
+            const rd = mOf(p).round;
+            return n + (rd === final ? se.pts_playoff_final : rd === final - 1 ? se.pts_playoff_sf : se.pts_playoff_qf) * mult;
+          }, 0);
+          return { stage_id: st.id, ord: st.ord, name: st.name, kind: st.kind, status: st.status, lock_at: st.lock_at,
+            slots: ms.length, picks: picks.length, decided: decided.length, correct: ok.length, points: pts };
+        });
+        const qs = e.bonus.map((b) => ({ b, q: db.questions.find((q) => q.id === b.question_id) }));
+        const bOk = qs.filter(({ b, q }) => q && !q.is_void && q.correct_option_id === b.option_id);
+        const row: PickemHistoryRow = {
+          entry_id: `demo-${tid}`, tournament_id: tid, slug: t.slug, name: t.name, status: t.status, format: t.format, is_vip: t.is_vip,
+          starts_at: t.starts_at, ends_at: t.ends_at, updated_at: t.starts_at, settled: false,
+          raw_points: null, season_points: null, multiplier: null, correct_slots: null, total_slots: null, mistakes: null, effective_mistakes: null,
+          shield_used: false, is_club: null, pool: null, prize_cents: 0, stages: hist,
+          bonus: { answered: e.bonus.length, correct: bOk.length, points: bOk.reduce((n, { q }) => n + (q?.points ?? 0), 0) * se.bonus_multiplier },
+        };
+        return row;
+      })
+      .filter((x): x is PickemHistoryRow => !!x && (x.stages.some((s) => s.picks > 0) || x.bonus.answered > 0))
+      .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+
+  const demoStagePicks = (stageId: string): StagePickDetail => {
+    const st = db.stages.find((x) => x.id === stageId);
+    if (!st) throw new Error('STAGE_NOT_FOUND');
+    const e = db.entries[st.tournament_id] ?? { swiss: [], playoffs: [], bonus: [] };
+    const tm = (id: string) => teamById(id) ?? { name: '?', tag: '?', color: '#888' };
+    const order = { '3-0': 1, advance: 2, '0-3': 3 } as const;
+    return {
+      stage: { id: st.id, name: st.name, kind: st.kind, status: st.status, lock_at: st.lock_at },
+      swiss: e.swiss
+        .filter((p) => p.stage_id === stageId)
+        .map((p) => {
+          const actual = db.swissResults.find((r) => r.stage_id === stageId && r.team_id === p.team_id)?.bucket ?? null;
+          const t = tm(p.team_id);
+          return { team_id: p.team_id, team: t.name, tag: t.tag, color: t.color, bucket: p.bucket, actual, correct: actual ? actual === p.bucket : null };
+        })
+        .sort((a, b) => order[a.bucket] - order[b.bucket] || a.team.localeCompare(b.team)),
+      playoffs: e.playoffs
+        .map((p) => ({ p, m: db.matches.find((m) => m.id === p.match_id && m.stage_id === stageId) }))
+        .filter((x): x is { p: PlayoffPick; m: PlayoffMatch } => !!x.m)
+        .map(({ p, m }) => {
+          const t = tm(p.team_id);
+          return { match_id: m.id, round: m.round, slot: m.slot, team_id: p.team_id, team: t.name, tag: t.tag, color: t.color,
+            winner_id: m.winner, winner: m.winner ? tm(m.winner).name : null, score_a: m.score_a, score_b: m.score_b,
+            correct: m.winner ? m.winner === p.team_id : null };
+        })
+        .sort((a, b) => a.round - b.round || a.slot - b.slot),
+    };
+  };
+
+  const demoAccount = (): AccountSummary => {
+    const tier = tierFor(db.club.streak);
+    const me = LEADERS.findIndex(([u]) => u === 'demo_player');
+    const [, , points, tournaments, perfect] = LEADERS[me];
+    const accuracy = Math.round((52 + points / 13 + perfect * 3) * 10) / 10;
+    const plan = [...db.plans].sort((a, b) => a.sort - b.sort).find((p) => p.is_active);
+    const flagged = false;
+    const status: VerificationStatus = flagged ? 'flagged' : !db.steamId || !db.payoutAccounts.length ? 'incomplete' : 'pending';
+    return {
+      user_id: 'demo-user', username: 'demo_player', avatar_url: null, created_at: db.club.startedAt,
+      membership: { status: db.club.status, streak_months: db.club.streak, period_end: db.club.periodEnd, canceled_at: null },
+      club_active: db.club.status === 'active' || db.club.status === 'canceled', tier,
+      plan: plan ? { title: plan.title, price_cents: plan.price_cents, currency: plan.currency, period_months: plan.period_months } : null,
+      wallet: { available_cents: 0, held_cents: 0, lifetime_won_cents: 0 },
+      season: { id: db.seasons[0].id, name: db.seasons[0].name, rank: me + 1, points, accuracy_pct: accuracy, tournaments, perfect, prize_cents: 0, players: LEADERS.length },
+      career: { tournaments, accuracy_pct: accuracy, perfect, shields_used: 0, prize_cents: 0 },
+      verification: { steam_id: db.steamId, steam_verified: false, payout_accounts: db.payoutAccounts.length, flags: 0, status },
+      payout_accounts: [...db.payoutAccounts],
+    };
+  };
+
   const api: Api = {
     mode: 'demo',
 
@@ -434,6 +535,25 @@ export function createDemoApi(): Api {
     requestWithdrawal: serverOnly,
     async listLedger() {
       return delay([]);
+    },
+
+    // ----------------------------------------------------------- аккаунт (демо повторяет серверные _account_summary/_pickem_history)
+    async getMyAccount() {
+      if (!db.session) return delay(null);
+      return delay(demoAccount());
+    },
+    async getMyPickemHistory() {
+      needSession();
+      return delay(demoHistory());
+    },
+    async getMyStagePicks(stageId) {
+      needSession();
+      return delay(demoStagePicks(stageId));
+    },
+    async getMyFinanceHistory() {
+      needSession();
+      // в демо деньги не начисляются — история пуста, как и баланс
+      return delay({ withdrawals: [], ledger: [] });
     },
 
     admin: {
@@ -627,13 +747,23 @@ export function createDemoApi(): Api {
         commit();
       },
       async findUsers(q) {
-        return delay(LEADERS.filter(([u]) => u.includes(q)).map(([username], i) => ({ id: `u-${i}`, username })));
+        return delay(
+          LEADERS.map(([username], i) => ({ id: username === 'demo_player' ? 'demo-user' : `u-${i}`, username })).filter((u) => u.username.includes(q)),
+        );
       },
       grantSubscription: serverOnly,
       async listWithdrawals() {
         return delay([...db.withdrawals].sort((a, b) => Number(b.priority) - Number(a.priority) || a.created_at.localeCompare(b.created_at)));
       },
       review: serverOnly,
+      async userDossier(userId) {
+        if (userId !== 'demo-user') throw new Error('DEMO_SERVER_ONLY');
+        return delay({ account: demoAccount(), pickem: demoHistory(), finance: { withdrawals: [], ledger: [] } });
+      },
+      async userStagePicks(userId, stageId) {
+        if (userId !== 'demo-user') throw new Error('DEMO_SERVER_ONLY');
+        return delay(demoStagePicks(stageId));
+      },
       async setWithdrawalStatus(id, status, note) {
         // демо: меняется только статус (без движения средств) по той же машине состояний
         const w = db.withdrawals.find((x) => x.id === id)!;

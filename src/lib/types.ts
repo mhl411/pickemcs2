@@ -324,3 +324,130 @@ export interface SettleSummary {
 }
 
 export type RpcResult = { ok: boolean; error?: string; id?: string; [k: string]: unknown };
+
+// ------------------------------------------------------------------ аккаунт / профиль (RPC get_my_account и др.)
+
+export type VerificationStatus = 'verified' | 'pending' | 'incomplete' | 'flagged';
+
+export interface AccountVerification {
+  steam_id: string | null;
+  steam_verified: boolean;
+  payout_accounts: number;
+  flags: number;
+  status: VerificationStatus;
+}
+
+export interface AccountSummary {
+  user_id: string;
+  username: string;
+  avatar_url: string | null;
+  created_at: string | null;
+  membership: { status: MembershipStatus; streak_months: number; period_end: string | null; canceled_at: string | null } | null;
+  club_active: boolean;
+  tier: TenureTier | null;
+  plan: { title: string; price_cents: number; currency: string; period_months: number } | null;
+  wallet: { available_cents: number; held_cents: number; lifetime_won_cents: number };
+  season: {
+    id: string;
+    name: string;
+    rank: number | null;
+    points: number | null;
+    accuracy_pct: number | null;
+    tournaments: number | null;
+    perfect: number | null;
+    prize_cents: number | null;
+    players: number;
+  } | null;
+  career: { tournaments: number; accuracy_pct: number | null; perfect: number; shields_used: number; prize_cents: number };
+  verification: AccountVerification;
+  payout_accounts: PayoutAccount[];
+}
+
+export interface PickemStageHistory {
+  stage_id: string;
+  ord: number;
+  name: string;
+  kind: 'swiss' | 'playoffs';
+  status: StageStatus;
+  lock_at: string;
+  slots: number;
+  picks: number;
+  decided: number;
+  correct: number;
+  points: number;
+}
+
+export interface PickemHistoryRow {
+  entry_id: string;
+  tournament_id: string;
+  slug: string;
+  name: string;
+  status: TournamentStatus;
+  format: string;
+  is_vip: boolean;
+  starts_at: string;
+  ends_at: string;
+  updated_at: string;
+  settled: boolean;
+  raw_points: number | null;
+  season_points: number | null;
+  multiplier: number | null;
+  correct_slots: number | null;
+  total_slots: number | null;
+  mistakes: number | null;
+  effective_mistakes: number | null;
+  shield_used: boolean;
+  is_club: boolean | null;
+  pool: 'grand' | 'master' | null;
+  prize_cents: number;
+  stages: PickemStageHistory[];
+  bonus: { answered: number; correct: number; points: number };
+}
+
+export interface StagePickDetail {
+  stage: { id: string; name: string; kind: 'swiss' | 'playoffs'; status: StageStatus; lock_at: string } | null;
+  swiss: { team_id: string; team: string; tag: string; color: string; bucket: SwissBucket; actual: SwissBucket | 'eliminated' | null; correct: boolean | null }[];
+  playoffs: {
+    match_id: string;
+    round: number;
+    slot: number;
+    team_id: string;
+    team: string;
+    tag: string;
+    color: string;
+    winner_id: string | null;
+    winner: string | null;
+    score_a: number | null;
+    score_b: number | null;
+    correct: boolean | null;
+  }[];
+}
+
+export interface FinanceWithdrawal {
+  id: string;
+  amount_cents: number;
+  status: WithdrawalStatus;
+  priority: boolean;
+  admin_note: string | null;
+  created_at: string;
+  processed_at: string | null;
+  method: PayoutMethod;
+  details_masked: string;
+}
+
+export interface FinanceLedgerRow extends LedgerRow {
+  tournament: string | null;
+  season: string | null;
+  withdrawal_id: string | null;
+}
+
+export interface FinanceHistory {
+  withdrawals: FinanceWithdrawal[];
+  ledger: FinanceLedgerRow[];
+}
+
+export interface UserDossier {
+  account: AccountSummary;
+  pickem: PickemHistoryRow[];
+  finance: FinanceHistory;
+}

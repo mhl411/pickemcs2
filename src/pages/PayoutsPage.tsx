@@ -7,23 +7,10 @@ import { useAsync } from '../hooks/useAsync';
 import { Button, Empty, Field, Panel, SectionTitle } from '../components/ui';
 import { SectionIcon } from '../components/icons';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
-import { ERROR_TEXT, PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
+import { LEDGER_LABEL, StatusPill } from '../components/profile';
+import { ERROR_TEXT, PAYOUT_METHODS } from '../lib/constants';
 import { dateTime, money, uuid } from '../lib/format';
 import type { PayoutMethod, RpcResult } from '../lib/types';
-
-const LEDGER_LABEL: Record<string, string> = {
-  prize_grand: 'Grand Pick’Em Pool',
-  prize_master: 'Master Pool',
-  prize_season: 'Сезонный фонд',
-  withdrawal_hold: 'Заявка на вывод',
-  withdrawal_refund: 'Возврат по заявке',
-  adjustment: 'Корректировка',
-};
-
-export function StatusPill({ status }: { status: string }) {
-  const s = WITHDRAWAL_STATUS.find((x) => x.key === status);
-  return <span className={clsx('whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold', s?.tone)}>{s?.one ?? status}</span>;
-}
 
 export function PayoutsPage() {
   const { session, club, refreshClub, toast, fail } = useApp();

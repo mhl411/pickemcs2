@@ -1,6 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Api, Session } from './api';
 import type {
+  AccountSummary,
+  FinanceHistory,
+  PickemHistoryRow,
+  StagePickDetail,
+  UserDossier,
   BonusQuestion,
   ClubInfo,
   ClubSettings,
@@ -200,6 +205,22 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       return rows.map((r) => nums(r, ['amount_cents', 'balance_after_cents'])) as LedgerRow[];
     },
 
+    // ------------------------------------------------------------- аккаунт
+    async getMyAccount() {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return null;
+      return rpc<AccountSummary>('get_my_account');
+    },
+    async getMyPickemHistory() {
+      return rpc<PickemHistoryRow[]>('get_my_pickem_history');
+    },
+    async getMyStagePicks(stageId) {
+      return rpc<StagePickDetail>('get_my_stage_picks', { p_stage_id: stageId });
+    },
+    async getMyFinanceHistory() {
+      return rpc<FinanceHistory>('get_my_finance_history');
+    },
+
     // ------------------------------------------------------------- админ
     admin: {
       async saveTeam(t) {
@@ -321,6 +342,12 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
           : [];
         const names = new Map(profiles.map((p) => [p.id, p.username]));
         return rows.map((r) => ({ ...nums(r, ['amount_cents']), username: names.get(r.user_id) })) as Withdrawal[];
+      },
+      async userDossier(userId) {
+        return rpc<UserDossier>('admin_user_dossier', { p_user_id: userId });
+      },
+      async userStagePicks(userId, stageId) {
+        return rpc<StagePickDetail>('admin_user_stage_picks', { p_user_id: userId, p_stage_id: stageId });
       },
       async review(id) {
         return rpc<Record<string, unknown>>('admin_withdrawal_review', { p_id: id });

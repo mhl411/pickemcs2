@@ -13,6 +13,7 @@ import { SeasonPage } from './pages/SeasonPage';
 import { ClubPage } from './pages/ClubPage';
 import { PayoutsPage } from './pages/PayoutsPage';
 import { LoginPage } from './pages/LoginPage';
+import { AccountPage } from './pages/AccountPage';
 
 // админка грузится отдельным чанком
 const AdminApp = lazy(() => import('./admin/AdminApp'));
@@ -30,6 +31,7 @@ export function App() {
               <Route path="season" element={<SeasonPage />} />
               <Route path="club" element={<ClubPage />} />
               <Route path="payouts" element={<PayoutsPage />} />
+              <Route path="account" element={<AccountPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="*" element={<Navigate to="/tournaments" replace />} />
             </Route>

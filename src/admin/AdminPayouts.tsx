@@ -5,7 +5,8 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Badge, Button, Empty, Loader, Modal, Panel, SectionTitle, Tabs } from '../components/ui';
 import { TierBadge } from '../components/club';
-import { StatusPill } from '../pages/PayoutsPage';
+import { StatusPill } from '../components/profile';
+import { DossierFinder, PlayerDossier } from './PlayerDossier';
 import { WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateTime, money } from '../lib/format';
 import type { Withdrawal, WithdrawalStatus } from '../lib/types';
@@ -39,7 +40,12 @@ export function AdminPayouts() {
 
   return (
     <div className="space-y-3">
-      <SectionTitle kicker="Очередь" title="Выплаты и заявки" right={<Badge className="border-gold/40 bg-gold/10 text-gold">В очереди: {money(queueSum)}</Badge>} />
+      <SectionTitle kicker="Очередь" title="Выплаты и заявки" right={
+          <div className="flex flex-wrap items-center gap-2">
+            <DossierFinder />
+            <Badge className="border-gold/40 bg-gold/10 text-gold">В очереди: {money(queueSum)}</Badge>
+          </div>
+        } />
       <Tabs<WithdrawalStatus>
         value={status}
         onChange={setStatus}
@@ -112,7 +118,6 @@ type Dossier = {
   wallet?: { available_cents: number; held_cents: number; lifetime_won_cents: number };
   club_active?: boolean;
   tier?: string | null;
-  entries?: { tournament: string; raw_points: number; mistakes: number; pool: string | null; prize_cents: number; shield_used: boolean }[];
   ledger?: { id: number; kind: string; amount_cents: number; created_at: string }[];
   abuse_signals?: { action: string; at: string }[];
   other_withdrawals?: { id: string; amount_cents: number; status: string; created_at: string }[];
@@ -208,20 +213,6 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
                 Попытки привязать чужие реквизиты/Steam: {d.abuse_signals.map((s) => `${s.action} (${dateTime(s.at)})`).join(', ')}
               </div>
             )}
-            <div>
-              <div className="label mb-2">История прогнозов</div>
-              <div className="max-h-48 overflow-y-auto rounded-md border border-line">
-                {(d.entries ?? []).map((e, i) => (
-                  <div key={i} className="flex items-center gap-3 border-b border-line/50 px-3 py-2 text-xs last:border-0">
-                    <span className="font-semibold text-white">{e.tournament}</span>
-                    <span className="text-mute">{e.raw_points} очк. · ошибок {e.mistakes}</span>
-                    {e.shield_used && <span className="text-emerald">щит</span>}
-                    <span className="ml-auto font-mono text-emerald">{e.prize_cents ? money(e.prize_cents) : ''}</span>
-                  </div>
-                ))}
-                {!d.entries?.length && <div className="p-3 text-xs text-mute">Нет рассчитанных турниров</div>}
-              </div>
-            </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-line bg-ink p-3 text-sm">
                 <div className="label">Доступно</div>
@@ -239,6 +230,11 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
           </div>
         )
       )}
+
+      <div className="mt-4 border-t border-line pt-3">
+        <div className="label mb-2 text-gold">Досье игрока: история прогнозов, финансы, привязки</div>
+        <PlayerDossier userId={w.user_id} />
+      </div>
 
       <textarea className="field mt-4 min-h-20" placeholder="Комментарий (tx hash, причина отказа…)" value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="mt-4 flex flex-wrap justify-end gap-2">

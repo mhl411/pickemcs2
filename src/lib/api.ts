@@ -1,4 +1,9 @@
 import type {
+  AccountSummary,
+  FinanceHistory,
+  PickemHistoryRow,
+  StagePickDetail,
+  UserDossier,
   BonusAnswer,
   BonusOption,
   BonusQuestion,
@@ -61,6 +66,9 @@ export interface AdminApi {
   saveTier(t: TierConfig): Promise<void>;
   saveClubSettings(s: Partial<ClubSettings>): Promise<void>;
   findUsers(query: string): Promise<{ id: string; username: string }[]>;
+  /** досье игрока: сводка, история Pick'Em, финансы (только чтение, RPC admin_user_dossier) */
+  userDossier(userId: string): Promise<UserDossier>;
+  userStagePicks(userId: string, stageId: string): Promise<StagePickDetail>;
   grantSubscription(userId: string, planCode: string): Promise<RpcResult>;
   listWithdrawals(): Promise<Withdrawal[]>;
   review(id: string): Promise<Record<string, unknown>>;
@@ -100,6 +108,11 @@ export interface Api {
   listMyWithdrawals(): Promise<Withdrawal[]>;
   requestWithdrawal(accountId: string, amountCents: number, clientRequestId: string): Promise<RpcResult>;
   listLedger(): Promise<LedgerRow[]>;
+  // --- аккаунт / профиль (только чтение, все цифры — с сервера)
+  getMyAccount(): Promise<AccountSummary | null>;
+  getMyPickemHistory(): Promise<PickemHistoryRow[]>;
+  getMyStagePicks(stageId: string): Promise<StagePickDetail>;
+  getMyFinanceHistory(): Promise<FinanceHistory>;
   // --- админ
   admin: AdminApi;
 }
