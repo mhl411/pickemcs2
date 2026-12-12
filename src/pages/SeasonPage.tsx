@@ -78,7 +78,7 @@ export function SeasonPage() {
                   <div className={clsx('font-display text-3xl tabular-nums', i === 0 ? 'text-gold' : 'text-white')}>{num(r.points, 1)}</div>
                 </div>
                 <div className="text-right">
-                  <div className="label">Приз</div>
+                  <div className="label">Доля фонда сейчас</div>
                   <div className="font-display text-lg text-emerald">{money(Math.floor((fund * (season.payout_table[i] ?? 0)) / 100))}</div>
                 </div>
               </div>

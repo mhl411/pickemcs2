@@ -5,7 +5,7 @@ import { SECTIONS } from '../lib/constants';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
 import { money, plural } from '../lib/format';
-import { TierBadge } from './club';
+import { TierBadge, TierIcon } from './club';
 
 export function Logo() {
   return (
@@ -69,6 +69,14 @@ function HeaderClub() {
   }
   return (
     <div className="flex items-center gap-2">
+      <Link
+        to="/club"
+        className={clsx('flex items-center gap-1.5 rounded-xl border bg-carbon px-2 py-1.5 sm:hidden', club?.gold_frame ? 'border-gold/70' : 'border-line')}
+        aria-label={`Выслуга: ${club?.streak_months ?? 0} мес.`}
+      >
+        <span className="font-display text-sm tabular-nums text-white">{club?.streak_months ?? 0}м</span>
+        {club?.tier && <TierIcon tier={club.tier} className="h-4 w-4" />}
+      </Link>
       <Link
         to="/club"
         className={clsx(

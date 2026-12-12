@@ -141,7 +141,7 @@ export function ClubPage() {
 
       {/* ---- Тарифы ---- */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
           {(plans.data ?? [])
             .filter((p) => p.is_active)
             .map((p) => (

@@ -10,7 +10,7 @@ import { Badge, Button, Empty, Loader, Panel } from '../../components/ui';
 import { PrizePool } from '../../components/PrizePool';
 import { LockTimer, LockIcon } from '../../components/LockTimer';
 import { TierBadge } from '../../components/club';
-import { dateShort, money, num } from '../../lib/format';
+import { dateShort, dateTime, money, num } from '../../lib/format';
 import { SwissBoard } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
 import { BonusQuestions } from './BonusQuestions';
@@ -37,6 +37,7 @@ export function TournamentPage() {
   const t = bundle.data?.tournament;
   const pool = useAsync(() => (t ? api.getPool(t.id) : Promise.resolve(null)), [t?.id]);
   const entry = useAsync(() => (t ? api.getMyEntry(t.id) : Promise.resolve(null)), [t?.id, session?.userId]);
+  const seasons = useAsync(() => api.listSeasons(), []);
 
   const [tab, setTab] = useState<TabKey>('stage-1');
   const [swiss, setSwiss] = useState<Record<string, SwissSlots>>({});
@@ -121,57 +122,58 @@ export function TournamentPage() {
     <div className="space-y-5 pb-24">
       <Hero bundle={b} />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="order-2 xl:order-1">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="order-2 min-w-0 space-y-4 xl:order-1">
           <ParticipationCard isVip={t.is_vip} vipBlocked={vipBlocked} />
-        </div>
-        <div className="order-1 xl:order-2 xl:row-span-2">{pool.data && <PrizePool pool={pool.data} />}</div>
-        {entry.data?.score && (
-          <div className="order-3">
-            <ScoreCard score={entry.data.score} />
-          </div>
-        )}
-      </div>
+          {entry.data?.score && <ScoreCard score={entry.data.score} />}
 
-      {/* ---- Индикаторы этапов ---- */}
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Этапы турнира">
-        {tabs.map(({ key, stage: st }) => {
-          const active = tab === key;
-          const locked = st ? isLocked(st) : false;
-          const count =
-            st?.kind === 'swiss'
-              ? `${filledCount(swiss[st.id] ?? emptySlots())}/11`
-              : st?.kind === 'playoffs'
-                ? `${Object.keys(playoff).length}/7`
-                : `${entry.data?.bonus.length ?? 0}/${b.questions.length}`;
-          return (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(key)}
-              className={clsx(
-                'relative flex min-w-[190px] shrink-0 flex-col items-start gap-1 overflow-hidden rounded-xl border px-4 py-3 text-left transition',
-                active ? 'border-gold bg-gold/10' : 'border-line bg-carbon hover:border-fog/30',
-              )}
-            >
-              {active && <motion.span layoutId="stage-active" className="absolute inset-x-0 top-0 h-0.5 bg-gold" />}
-              <span className="whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-widest text-mute">
-                {st ? `Stage ${st.ord}` : 'Бонус'}
-              </span>
-              <span className="whitespace-nowrap font-display text-[15px] text-white">{st ? st.name.replace(/^Stage \d: /, '') : 'Бонусные вопросы'}</span>
-              <span className="flex items-center gap-2 font-mono text-[11px]">
-                <span className={clsx('tabular-nums', locked ? 'text-mute' : 'text-gold')}>{count}</span>
-                {locked && (
-                  <span className="flex items-center gap-1 text-red-300">
-                    <LockIcon className="h-3 w-3" /> locked
-                  </span>
-                )}
-                {st && !locked && dirtyOf(st) && <span className="text-amber-300">● не сохранено</span>}
-              </span>
-            </button>
-          );
-        })}
+          {/* ---- Индикаторы этапов ---- */}
+          <div>
+            <div className="label mb-2">Этапы турнира</div>
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 xl:grid-cols-2" role="tablist" aria-label="Этапы турнира">
+              {tabs.map(({ key, stage: st }) => {
+                const active = tab === key;
+                const locked = st ? isLocked(st) : false;
+                const count =
+                  st?.kind === 'swiss'
+                    ? `${filledCount(swiss[st.id] ?? emptySlots())}/11`
+                    : st?.kind === 'playoffs'
+                      ? `${Object.keys(playoff).length}/7`
+                      : `${entry.data?.bonus.length ?? 0}/${b.questions.length}`;
+                return (
+                  <button
+                    key={key}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(key)}
+                    className={clsx(
+                      'relative flex min-w-[180px] shrink-0 flex-col items-start gap-1 overflow-hidden rounded-xl border px-4 py-3 text-left transition sm:min-w-0',
+                      active ? 'border-gold bg-gold/10' : 'border-line bg-carbon hover:border-fog/30',
+                    )}
+                  >
+                    {active && <motion.span layoutId="stage-active" className="absolute inset-x-0 top-0 h-0.5 bg-gold" />}
+                    <span className="flex w-full items-center justify-between gap-2 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-widest text-mute">
+                      {st ? `Stage ${st.ord}` : 'Бонус'}
+                      {st && <span className="normal-case tracking-normal">{locked ? 'закрыт' : dateTime(st.lock_at)}</span>}
+                    </span>
+                    <span className="whitespace-nowrap font-display text-[15px] text-white">{st ? st.name.replace(/^Stage \d: /, '') : 'Бонусные вопросы'}</span>
+                    <span className="flex items-center gap-2 font-mono text-[11px]">
+                      <span className={clsx('tabular-nums', locked ? 'text-mute' : 'text-gold')}>{count}</span>
+                      {locked && (
+                        <span className="flex items-center gap-1 text-red-300">
+                          <LockIcon className="h-3 w-3" /> locked
+                        </span>
+                      )}
+                      {st && !locked && dirtyOf(st) && <span className="text-amber-300">● не сохранено</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <RulesCard season={seasons.data?.find((x) => x.id === t.season_id) ?? null} />
+        </div>
+        <div className="order-1 min-w-0 xl:order-2">{pool.data && <PrizePool pool={pool.data} />}</div>
       </div>
 
       {/* ---- Доска этапа ---- */}
@@ -449,5 +451,33 @@ function ScoreCard({ score }: { score: NonNullable<import('../../lib/types').MyE
         </div>
       </div>
     </Panel>
+  );
+}
+
+function RulesCard({ season }: { season: import('../../lib/types').Season | null }) {
+  if (!season) return null;
+  const m = season.stage_multipliers;
+  const cells: [string, string][] = [
+    ['3-0 / 0-3', `${season.pts_swiss_30} / ${season.pts_swiss_03} очк.`],
+    ['3-1 / 3-2', `${season.pts_swiss_advance} очк.`],
+    ['QF · SF · Чемпион', `${season.pts_playoff_qf} · ${season.pts_playoff_sf} · ${season.pts_playoff_final}`],
+    ['Множители этапов', `×${m[0]} · ×${m[1]} · ×${m[2]}`],
+  ];
+  return (
+    <div className="hidden rounded-2xl border border-line bg-carbon p-4 sm:block">
+      <div className="label mb-3">Как считаются очки · {season.name}</div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {cells.map(([k, v]) => (
+          <div key={k} className="rounded-lg border border-line/70 bg-ink/60 px-3 py-2">
+            <div className="text-[11px] text-mute">{k}</div>
+            <div className="font-display text-sm text-white">{v}</div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-mute">
+        В сетке 29 слотов (11 + 11 + 7). <b className="text-gold">0 ошибок</b> — доля Grand Pick’Em Pool, <b className="text-emerald">1 ошибка</b> — доля Master
+        Pool. Очки всех турниров суммируются в сезонный рейтинг с бонусом выслуги.
+      </p>
+    </div>
   );
 }
