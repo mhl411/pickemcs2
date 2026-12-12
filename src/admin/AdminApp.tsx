@@ -32,7 +32,7 @@ export default function AdminApp() {
             ← На сайт
           </Link>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:block min-[1360px]:hidden">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:max-[1359px]:block">
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>

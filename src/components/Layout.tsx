@@ -189,7 +189,7 @@ export function SiteLayout() {
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-1 md:block min-[1360px]:hidden">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-1 md:max-[1359px]:block">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
