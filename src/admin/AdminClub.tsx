@@ -79,8 +79,8 @@ function SettingsForm({ s, onSave }: { s: ClubSettings; onSave: (p: Partial<Club
     <Panel corners className="p-4">
       <div className="label mb-3 text-gold">Экономика</div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Отчисление в призовой пул, %" hint="От каждой оплаты подписки">
-          <input className="field" inputMode="decimal" value={f.pool_contribution_pct} onChange={(e) => setF({ ...f, pool_contribution_pct: Number(e.target.value) || 0 })} />
+        <Field label="Банк переноса, USD" hint="ждёт следующего открытого турнира">
+          <input className="field" disabled value={money(f.carryover_bank_cents ?? 0)} />
         </Field>
         <Field label="Льготный срок продления, дней" hint="Выслуга не сбрасывается">
           <input className="field" inputMode="numeric" value={f.renewal_grace_days} onChange={(e) => setF({ ...f, renewal_grace_days: Number(e.target.value) || 0 })} />

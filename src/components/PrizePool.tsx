@@ -32,20 +32,24 @@ export function PrizePool({ pool }: { pool: PoolInfo }) {
           </div>
         </div>
         <div className="text-right">
-          <div className="label">Сеток</div>
-          <div className="num mt-1 text-xl font-bold text-fog">{num(pool.entries)}</div>
+          <div className="label">VIP-участников</div>
+          <div className="num mt-1 text-xl font-bold text-fog">{num(pool.vip_entrants)}</div>
         </div>
       </div>
 
+      {/* формула банка: всё считает сервер, здесь только витрина */}
       <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs">
-        <div className="bg-carbon px-3 py-2">
-          <dt className="text-mute">Базовый фонд</dt>
-          <dd className="num mt-0.5 font-bold text-fog">{money(pool.base_cents)}</dd>
-        </div>
-        <div className="bg-carbon px-3 py-2">
-          <dt className="text-mute">Отчисления подписок</dt>
-          <dd className="num mt-0.5 font-bold text-emerald">+{money(pool.contributions_cents)}</dd>
-        </div>
+        {[
+          ['VIP-участники', `${num(pool.vip_entrants)} × ${money(pool.entry_contribution_cents)}`, 'text-fog'],
+          ['Контур', money(pool.gross_cents), 'text-fog'],
+          [`RTP ${num(pool.rtp_bps / 100)}%`, money(pool.total_cents - pool.carryover_cents), 'text-emerald'],
+          ['Перенос', `+${money(pool.carryover_cents)}`, 'text-sky'],
+        ].map(([k, v, c]) => (
+          <div key={k} className="bg-carbon px-3 py-2">
+            <dt className="text-mute">{k}</dt>
+            <dd className={`num mt-0.5 font-bold ${c}`}>{v}</dd>
+          </div>
+        ))}
       </dl>
 
       <div className="mt-4 flex h-1.5 overflow-hidden rounded-sm bg-ink">
@@ -75,8 +79,8 @@ export function PrizePool({ pool }: { pool: PoolInfo }) {
         ))}
       </ul>
       <p className="mt-2 text-[11px] leading-relaxed text-mute">
-        Пулы делятся поровну между сетками с активной Клубной подпиской. Если победителей нет, доля уходит в сезонный фонд — фиксированных выплат «из воздуха»
-        нет. Расчёт выполняется только на сервере.
+        Банк = floor(VIP-участники × вклад × RTP) + перенос. Тиры делятся поровну с округлением вниз — выплаты никогда не превышают банк. Если в тире нет
+        победителей, его доля {pool.carryover_enabled ? 'переносится в следующий турнир' : 'уходит в сезонный фонд'}. Расчёт выполняется только на сервере.
       </p>
     </section>
   );

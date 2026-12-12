@@ -59,8 +59,10 @@ function Card({ t, i, featured }: { t: Tournament; i: number; featured?: boolean
             <h3 className={clsx('mt-3 font-display leading-[0.95] text-white', featured ? 'text-4xl sm:text-6xl' : 'text-3xl')}>{t.name}</h3>
           </div>
           <div className="text-right">
-            <div className="label">Базовый фонд</div>
-            <div className="num text-2xl font-bold text-gold">{money(t.base_prize_cents)}</div>
+            <div className="label">Вклад VIP · RTP</div>
+            <div className="num text-2xl font-bold text-gold">
+              {money(t.vip_entry_contribution_cents)} · {t.rtp_bps / 100}%
+            </div>
             {t.status !== 'finished' && (
               <div className="mt-2">
                 <LockTimer lockAt={t.starts_at} compact />

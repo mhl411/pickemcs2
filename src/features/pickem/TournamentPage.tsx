@@ -369,7 +369,8 @@ function TopBar({
   const one = pool ? payout(pool.master_cents, pool.master_winners) : null;
 
   const figures: { label: string; value: ReactNode; sub?: string; tone: string }[] = [
-    { label: 'Призовой фонд', value: pool ? dollars(pool.total_cents) : '—', sub: pool ? `${num(pool.entries)} сеток` : undefined, tone: 'text-white' },
+    { label: 'VIP-участники', value: pool ? num(pool.vip_entrants) : '—', sub: pool ? `× ${money(pool.entry_contribution_cents)} в банк` : undefined, tone: 'text-fog' },
+    { label: `Фонд · RTP ${pool ? num(pool.rtp_bps / 100) : 90}%`, value: pool ? dollars(pool.total_cents) : '—', sub: pool?.carryover_cents ? `вкл. перенос ${dollars(pool.carryover_cents)}` : 'от VIP-участников', tone: 'text-white' },
     { label: '100% исходов', value: perfect?.value ?? '—', sub: perfect?.sub, tone: 'text-gold' },
     { label: '1 ошибка', value: one?.value ?? '—', sub: one?.sub, tone: 'text-emerald' },
   ];
@@ -391,6 +392,12 @@ function TopBar({
                 {vipBlocked ? 'только просмотр' : club?.club_active ? '● в призовом пуле' : '○ без подписки — вне пула'}
               </span>
             )}
+            {session && club?.tier && (
+              <Link to="/club" className="flex items-center gap-1.5" title="Выслуга подписки">
+                <TierBadge tier={club.tier} />
+                <span className="num text-[11px] text-mute">{club.streak_months} мес.</span>
+              </Link>
+            )}
           </div>
           <h1 className="mt-1 line-clamp-2 font-display text-xl leading-none text-white sm:truncate sm:text-[32px]">{t.name}</h1>
           <div className="mt-1 hidden truncate text-xs text-mute sm:block">
@@ -399,7 +406,7 @@ function TopBar({
           </div>
         </div>
 
-        <dl className="order-last grid w-full grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line md:order-none md:w-auto">
+        <dl className="order-last grid w-full grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-4 md:order-none md:w-auto">
           {figures.map((f) => (
             <div key={f.label} className="min-w-0 bg-ink/70 px-2.5 py-1.5 sm:min-w-[132px] sm:px-3 sm:py-2">
               <dt className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-mute">{f.label}</dt>

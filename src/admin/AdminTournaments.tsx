@@ -148,7 +148,11 @@ function TournamentForm({
       season_id: seasons.find((s) => s.status === 'active')?.id ?? seasons[0]?.id ?? null,
       starts_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
       ends_at: new Date(Date.now() + 18 * 86_400_000).toISOString(),
-      base_prize_cents: 100000,
+      base_prize_cents: 0,
+      vip_entry_contribution_cents: 400,
+      rtp_bps: 9000,
+      carryover_enabled: true,
+      carryover_in_cents: 0,
       grand_pool_pct: 60,
       master_pool_pct: 25,
       is_vip: false,
@@ -241,13 +245,29 @@ function TournamentForm({
 
       <div className="rounded-md border border-line bg-ink/60 p-4">
         <div className="label mb-3 text-gold">Призовой пул турнира</div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Базовый фонд, USD">
+        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <Field label="Вклад VIP-участника, USD" hint="vip_entry_contribution">
             <input
               className="field"
               inputMode="decimal"
-              value={(f.base_prize_cents ?? 0) / 100}
-              onChange={(e) => set({ base_prize_cents: Math.round(Number(e.target.value) * 100) || 0 })}
+              value={(f.vip_entry_contribution_cents ?? 0) / 100}
+              onChange={(e) => set({ vip_entry_contribution_cents: Math.round(Number(e.target.value) * 100) || 0 })}
+            />
+          </Field>
+          <Field label="RTP, %" hint="возврат игрокам">
+            <input
+              className="field"
+              inputMode="decimal"
+              value={(f.rtp_bps ?? 0) / 100}
+              onChange={(e) => set({ rtp_bps: Math.min(10000, Math.max(0, Math.round(Number(e.target.value) * 100) || 0)) })}
+            />
+          </Field>
+          <Field label="Перенос (carryover), USD" hint="меняется расчётом прошлых турниров">
+            <input
+              className="field"
+              inputMode="decimal"
+              value={(f.carryover_in_cents ?? 0) / 100}
+              onChange={(e) => set({ carryover_in_cents: Math.max(0, Math.round(Number(e.target.value) * 100) || 0) })}
             />
           </Field>
           <Field label="Grand Pool, %" hint="0 ошибок">
@@ -261,10 +281,10 @@ function TournamentForm({
           <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs sm:grid-cols-4">
             {(
               [
-                ['Пул сейчас', money(pool.data.total_cents), 'text-white'],
-                ['Отчисления подписок', money(pool.data.contributions_cents), 'text-emerald'],
+                ['VIP-участников', num(pool.data.vip_entrants), 'text-fog'],
+                ['Контур (N × вклад)', money(pool.data.gross_cents), 'text-fog'],
+                [`distributable_pool · RTP ${num(pool.data.rtp_bps / 100)}%`, money(pool.data.total_cents), 'text-white'],
                 ['Grand / Master', `${money(pool.data.grand_cents)} / ${money(pool.data.master_cents)}`, 'text-gold'],
-                ['Сетки', num(pool.data.entries), 'text-fog'],
               ] as const
             ).map(([k, v, c]) => (
               <div key={k} className="bg-carbon px-3 py-2">
@@ -275,9 +295,12 @@ function TournamentForm({
           </div>
         )}
         <div className={clsx('mt-2 text-xs', seasonPct < 0 ? 'text-ruby' : 'text-mute')}>
-          Остаток в сезонный фонд: <b>{num(seasonPct)}%</b>. К базе автоматически добавляются отчисления от подписок.
+          Остаток в сезонный фонд: <b>{num(seasonPct)}%</b>. Банк = floor(VIP × вклад × RTP) + перенос; расчёт и начисление — во вкладке «Результаты и расчёт».
         </div>
         <div className="mt-3">
+          <Toggle checked={f.carryover_enabled ?? true} onChange={(v) => set({ carryover_enabled: v })} label="Невыигранные доли переносить в следующий турнир (иначе — в сезонный фонд)" />
+        </div>
+        <div className="mt-2">
           <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label="Закрытый VIP-турнир (только Legend, повышенный множитель очков)" />
         </div>
       </div>
@@ -791,9 +814,10 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
 
 function SummaryView({ s }: { s: SettleSummary }) {
   const rows: [string, string][] = [
-    ['Прогнозов', num(s.entries ?? 0)],
-    ['С подпиской', num(s.club_entries ?? 0)],
-    ['Пул', money(s.pool_cents ?? 0)],
+    ['VIP-участников', num(Number(s.vip_entrants ?? s.club_entries ?? 0))],
+    ['distributable_pool', money(s.pool_cents ?? 0)],
+    ['Выплачено', money(Number(s.paid_cents ?? 0))],
+    ['Перенос дальше', money(Number(s.carryover_out_cents ?? 0))],
     ['Grand: победителей', `${s.grand_winners ?? 0} · ${money(s.grand_cents ?? 0)}`],
     ['Master: победителей', `${s.master_winners ?? 0} · ${money(s.master_cents ?? 0)}`],
     ['В сезонный фонд', money(s.rollover_cents ?? 0)],

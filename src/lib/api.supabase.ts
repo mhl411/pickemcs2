@@ -41,7 +41,7 @@ const normSeason = (s: any): Season => ({
   stage_multipliers: (s.stage_multipliers ?? []).map(Number),
 });
 const normTournament = (t: any): Tournament =>
-  nums(t, ['base_prize_cents', 'grand_pool_pct', 'master_pool_pct']) as Tournament;
+  nums(t, ['base_prize_cents', 'grand_pool_pct', 'master_pool_pct', 'vip_entry_contribution_cents', 'rtp_bps', 'carryover_in_cents', 'carryover_out_cents']) as Tournament;
 
 export function createSupabaseApi(url: string, anonKey: string): Api {
   const sb: SupabaseClient = createClient(url, anonKey, {
@@ -110,7 +110,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     },
     async getPool(tournamentId) {
       const p = await rpc('get_tournament_pool', { p_tournament_id: tournamentId });
-      return nums(p, Object.keys(p).filter((k) => k !== 'settled')) as PoolInfo;
+      return nums(p, Object.keys(p).filter((k) => !['settled', 'carryover_enabled', 'tournament_id'].includes(k))) as PoolInfo;
     },
     async listSeasons() {
       return (must(await sb.from('seasons').select('*').order('starts_at', { ascending: false })) as any[]).map(normSeason);
@@ -130,7 +130,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     },
     async getClubSettings() {
       const s = must(await sb.from('club_settings').select('*').eq('id', 1).single());
-      return nums(s as any, ['pool_contribution_pct', 'min_withdrawal_cents']) as ClubSettings;
+      return nums(s as any, ['pool_contribution_pct', 'min_withdrawal_cents', 'carryover_bank_cents']) as ClubSettings;
     },
 
     // ------------------------------------------------------------- пользователь
@@ -210,7 +210,8 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         must(await sb.from('teams').delete().eq('id', id));
       },
       async saveTournament(t) {
-        const { id, settled_at: _s, ...rest } = t;
+        const { id, settled_at: _s, carryover_out_cents: _o, ...rest } = t as any;
+        void _o;
         void _s;
         const q = id ? sb.from('tournaments').update(rest).eq('id', id) : sb.from('tournaments').insert(rest);
         return normTournament(must(await q.select().single()));

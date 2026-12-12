@@ -56,6 +56,13 @@ export interface Tournament {
   settled_at: string | null;
   format: TournamentFormat;
   playoff_size: 4 | 8 | 16;
+  /** вклад каждого VIP-участника в банк турнира, центы */
+  vip_entry_contribution_cents: number;
+  /** доля возврата игрокам, базисные пункты (9000 = 90%) */
+  rtp_bps: number;
+  carryover_enabled: boolean;
+  carryover_in_cents: number;
+  carryover_out_cents: number;
 }
 
 export interface Stage {
@@ -180,6 +187,13 @@ export interface MyEntry {
 }
 
 export interface PoolInfo {
+  vip_entrants: number;
+  entry_contribution_cents: number;
+  gross_cents: number;
+  rtp_bps: number;
+  carryover_cents: number;
+  carryover_enabled: boolean;
+  carryover_out_cents: number;
   base_cents: number;
   contributions_cents: number;
   total_cents: number;
@@ -256,6 +270,7 @@ export interface ClubSettings {
   renewal_grace_days: number;
   min_withdrawal_cents: number;
   max_open_withdrawals: number;
+  carryover_bank_cents: number;
 }
 
 export interface PayoutAccount {

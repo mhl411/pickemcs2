@@ -165,8 +165,8 @@ export function ClubPage() {
             <div className="mt-2 text-sm text-mute">Тарифы не настроены.</div>
           )}
           <p className="mt-3 text-[11px] leading-relaxed text-mute">
-            {num(settings.data?.pool_contribution_pct ?? 0)}% оплаты уходит в призовой пул ближайшего турнира. Продление в течение {settings.data?.renewal_grace_days ?? 3} дн.
-            сохраняет выслугу, отмена — обнуляет.
+            Каждый турнир с вашим прогнозом получает вклад VIP-участника в банк; 90% банка возвращается игрокам (RTP). Продление в течение{' '}
+            {settings.data?.renewal_grace_days ?? 3} дн. сохраняет выслугу, отмена — обнуляет.
           </p>
           <div className="mt-auto flex items-center justify-between pt-3">
             {!session ? (
