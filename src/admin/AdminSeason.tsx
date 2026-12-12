@@ -20,7 +20,7 @@ export function AdminSeason() {
   const s = seasons.data?.find((x) => x.id === id);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SectionTitle
         kicker="Настройки сезона"
         title="Сезонный рейтинг"
@@ -35,7 +35,7 @@ export function AdminSeason() {
           </Button>
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Panel className="h-fit p-2">
           {seasons.data?.map((x) => (
             <button
@@ -123,8 +123,8 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
   );
 
   return (
-    <div className="space-y-4">
-      <Panel className="p-5">
+    <div className="space-y-3">
+      <Panel className="p-4">
         <div className="mb-3 flex items-center gap-2">
           <div className="label text-gold">Длительность и фонд</div>
           {s && <Badge>{s.status}</Badge>}
@@ -161,7 +161,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
         </Field>
       </Panel>
 
-      <Panel className="p-5">
+      <Panel className="p-4">
         <div className="label mb-3 text-gold">Таблица начисления очков</div>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {numField('Слот 3-0', 'pts_swiss_30')}
@@ -189,7 +189,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
         <p className="mt-3 text-xs text-mute">Множители выслуги (+10/+20/+30%) настраиваются во вкладке «Клубная подписка».</p>
       </Panel>
 
-      <div className="flex flex-wrap justify-between gap-2">
+      <div className="sticky bottom-0 z-10 flex flex-wrap justify-between gap-2 rounded border border-line bg-carbon px-3 py-2.5">
         {s ? (
           <Button variant="outline" disabled={s.status === 'settled'} onClick={() => setSettleOpen(true)}>
             Рассчитать сезон и выплатить топу

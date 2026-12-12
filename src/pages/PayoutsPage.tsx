@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
-import { Button, Empty, Field, Panel, SectionTitle, Stat } from '../components/ui';
+import { Button, Empty, Field, Panel, SectionTitle } from '../components/ui';
 import { ERROR_TEXT, PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateTime, money, uuid } from '../lib/format';
 import type { PayoutMethod, RpcResult } from '../lib/types';
@@ -83,34 +83,48 @@ export function PayoutsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <SectionTitle kicker="Payouts" title="Выплаты и заявки" />
+    <div className="space-y-3">
+      <SectionTitle kicker="Payouts · Balance" title="Выплаты и заявки" />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Доступно к выводу" value={money(available)} accent="text-emerald" />
-        <Stat label="В заявках (заморожено)" value={money(club?.wallet.held_cents ?? 0)} accent="text-gold" />
-        <Stat label="Выиграно за всё время" value={money(club?.wallet.lifetime_won_cents ?? 0)} />
-      </div>
+      <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]">
+        {/* ---- Баланс и условия вывода ---- */}
+        <Panel corners className="p-4">
+          <div className="label text-gold">Доступно к выводу</div>
+          <div className="num mt-1 text-3xl font-bold leading-none text-emerald sm:text-4xl">{money(available)}</div>
+          <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs">
+            <div className="bg-carbon px-2.5 py-1.5">
+              <dt className="text-mute">В заявках</dt>
+              <dd className="num font-bold text-gold">{money(club?.wallet.held_cents ?? 0)}</dd>
+            </div>
+            <div className="bg-carbon px-2.5 py-1.5">
+              <dt className="text-mute">Выиграно всего</dt>
+              <dd className="num font-bold text-fog">{money(club?.wallet.lifetime_won_cents ?? 0)}</dd>
+            </div>
+          </dl>
+          <div className="label mb-1.5 mt-3">Условия вывода</div>
+            <ul className="grid grid-cols-2 gap-1.5 text-xs lg:grid-cols-1">
+                {checklist.map((c) => (
+                  <li key={c.label} className={clsx('flex items-center gap-2 rounded-lg border px-2.5 py-2', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
+                    <span>{c.ok ? '✓' : '○'}</span>
+                    {c.link && !c.ok ? (
+                      <Link to={c.link} className="underline-offset-2 hover:underline">
+                        {c.label}
+                      </Link>
+                    ) : (
+                      c.label
+                    )}
+                  </li>
+                ))}
+              </ul>
+          <div className="mt-2 text-[11px] text-mute">
+            Одна открытая заявка · {club?.priority_payout ? <span className="text-sky">приоритетная очередь по рангу</span> : 'приоритет — с ранга Veteran'}
+          </div>
+        </Panel>
 
-      <div className="grid gap-5 lg:grid-cols-2">
         {/* ---- Заявка ---- */}
-        <Panel corners className="p-5">
+        <Panel className="p-4">
           <div className="label mb-3 text-gold">Новая заявка на вывод</div>
-          <ul className="mb-4 grid grid-cols-2 gap-2 text-xs">
-            {checklist.map((c) => (
-              <li key={c.label} className={clsx('flex items-center gap-2 rounded-lg border px-2.5 py-2', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
-                <span>{c.ok ? '✓' : '○'}</span>
-                {c.link && !c.ok ? (
-                  <Link to={c.link} className="underline-offset-2 hover:underline">
-                    {c.label}
-                  </Link>
-                ) : (
-                  c.label
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             <Field label="Реквизиты">
               <select className="field" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
                 <option value="">— выберите —</option>
@@ -146,7 +160,7 @@ export function PayoutsPage() {
         </Panel>
 
         {/* ---- Привязки ---- */}
-        <Panel className="p-5">
+        <Panel className="p-4">
           <div className="label mb-3 text-gold">Привязки аккаунта</div>
           <Field label="Steam ID (SteamID64)" hint={club?.steam_id ? (club.steam_verified ? 'Подтверждён администратором' : 'Ожидает проверки') : 'Один Steam — один аккаунт'}>
             <div className="flex gap-2">
@@ -191,7 +205,7 @@ export function PayoutsPage() {
               </div>
             ))}
           </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-[160px_minmax(0,1fr)_auto]">
+          <div className="mt-3 grid gap-2 sm:grid-cols-[140px_minmax(0,1fr)_auto]">
             <select className="field" value={method} onChange={(e) => setMethod(e.target.value as PayoutMethod)} aria-label="Способ вывода">
               {PAYOUT_METHODS.map((m) => (
                 <option key={m.key} value={m.key}>
@@ -226,7 +240,7 @@ export function PayoutsPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Panel className="p-5">
           <div className="label mb-3 text-gold">Мои заявки</div>
           {!withdrawals.data?.length ? (

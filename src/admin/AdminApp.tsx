@@ -35,7 +35,7 @@ export default function AdminApp() {
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>
-      <main className="safe-x mx-auto max-w-[1500px] py-6 safe-bottom">
+      <main className="safe-x mx-auto max-w-[1500px] py-3 safe-bottom sm:py-4">
         {!ready ? (
           <Loader />
         ) : !session || !club?.is_admin ? (

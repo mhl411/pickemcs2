@@ -29,7 +29,7 @@ export function AdminTournaments() {
   if (list.loading && !list.data) return <Loader />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SectionTitle
         kicker="Конструктор"
         title="Турниры / Pick'Em"
@@ -45,7 +45,7 @@ export function AdminTournaments() {
           </Button>
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Panel className="h-fit p-2">
           {(list.data ?? []).map((t) => (
             <button
@@ -69,7 +69,7 @@ export function AdminTournaments() {
 
         <div className="min-w-0">
           {creating ? (
-            <Panel corners className="p-5">
+            <Panel corners className="p-4">
               <TournamentForm
                 seasons={seasons.data ?? []}
                 onSaved={async (t) => {
@@ -83,9 +83,9 @@ export function AdminTournaments() {
           ) : !bundle.data ? (
             bundle.loading ? <Loader /> : <Empty title="Выберите турнир" />
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="font-display text-2xl text-white">{bundle.data.tournament.name}</h2>
+                <h3 className="font-display text-lg leading-none text-white">{bundle.data.tournament.name}</h3>
                 {bundle.data.tournament.settled_at && <Badge className="border-emerald/40 bg-emerald/10 text-emerald">Рассчитан {dateTime(bundle.data.tournament.settled_at)}</Badge>}
               </div>
               <Tabs<Sub>
@@ -99,7 +99,7 @@ export function AdminTournaments() {
                 ]}
               />
               {sub === 'main' && (
-                <Panel className="p-5">
+                <Panel className="p-4">
                   <TournamentForm
                     key={bundle.data.tournament.id}
                     t={bundle.data.tournament}
@@ -180,9 +180,9 @@ function TournamentForm({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {!t && <div className="label text-gold">Новый турнир</div>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Field label="Название">
           <input className="field" value={f.name ?? ''} onChange={(e) => set({ name: e.target.value })} />
         </Field>
@@ -264,7 +264,7 @@ function TournamentForm({
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-between gap-2">
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap justify-between gap-2 border-t border-line bg-carbon px-4 py-3">
         {t && onDeleted ? (
           <Button
             variant="danger"
@@ -297,7 +297,7 @@ function TournamentForm({
 // =========================================================================== Этапы и команды
 function StagesEditor({ b, teams, teamMap, reload }: { b: TournamentBundle; teams: Team[]; teamMap: Map<string, Team>; reload: () => Promise<void> }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {b.stages.map((s) => (
         <StageCard key={s.id} stage={s} b={b} teams={teams} teamMap={teamMap} reload={reload} />
       ))}
@@ -341,7 +341,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
   const usedInPairs = pairs.flat().filter(Boolean);
 
   return (
-    <Panel className="p-5">
+    <Panel className="p-4">
       <div className="flex flex-wrap items-end gap-3">
         <Badge className="border-gold/40 bg-gold/10 text-gold">Stage {stage.ord}</Badge>
         <Field label="Название" className="min-w-[220px] flex-1">
@@ -620,13 +620,13 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {swissStages.map((s) => (
         <SwissResultsEditor key={s.id} stage={s} b={b} teamMap={teamMap} reload={reload} disabled={settled} />
       ))}
 
       {playoffStage && (
-        <Panel className="p-5">
+        <Panel className="p-4">
           <div className="label mb-3 text-gold">{playoffStage.name}: победители матчей</div>
           <div className="grid gap-4 md:grid-cols-3">
             {([1, 2, 3] as const).map((round) => (
@@ -669,7 +669,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
       )}
 
       {b.questions.length > 0 && (
-        <Panel className="p-5">
+        <Panel className="p-4">
           <div className="label mb-3 text-gold">Ответы на бонусные вопросы</div>
           <div className="space-y-3">
             {b.questions.map((q) => (
@@ -713,7 +713,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
       )}
 
       {/* ---- Расчёт ---- */}
-      <Panel corners className="p-5">
+      <Panel corners className="p-4">
         <div className="flex flex-wrap items-start gap-5">
           <div className="min-w-0 flex-1">
             <div className="label mb-2 text-gold">Расчёт результатов и начисление призов</div>
@@ -789,7 +789,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
   const complete = RESULT_KEYS.every((k, i) => counts[i] === RESULT_LIMIT[k]);
 
   return (
-    <Panel className="p-5">
+    <Panel className="p-4">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="label text-gold">{stage.name}: фактические итоги</div>
         <div className="ml-auto flex flex-wrap gap-2 font-mono text-xs">

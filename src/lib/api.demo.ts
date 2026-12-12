@@ -194,7 +194,7 @@ const LEADERS: [string, TenureTier, number, number, number][] = [
   ['aim_architect', 'legend', 412.6, 4, 1], ['clutch_or_kick', 'elite', 398.1, 4, 1], ['smoke_criminal', 'legend', 377.4, 4, 0],
   ['awp_whisperer', 'veteran', 351.2, 4, 0], ['eco_round', 'elite', 333.9, 3, 0], ['nade_scientist', 'contender', 318.5, 4, 0],
   ['entry_frag', 'veteran', 301.0, 3, 0], ['lurk_mode', 'legend', 296.4, 4, 0], ['force_buy', 'contender', 280.2, 3, 0],
-  ['ct_anchor', 'veteran', 266.7, 3, 0], ['retake_king', 'elite', 251.3, 3, 0], ['pistol_ace', 'contender', 240.8, 2, 0],
+  ['ct_anchor', 'veteran', 266.7, 3, 0], ['retake_king', 'elite', 251.3, 3, 0], ['demo_player', 'veteran', 245.1, 3, 0], ['pistol_ace', 'contender', 240.8, 2, 0],
   ['b_site_hold', 'veteran', 228.0, 3, 0], ['flash_assist', 'contender', 199.5, 2, 0], ['half_buy', 'contender', 184.2, 2, 0],
 ];
 
@@ -280,7 +280,7 @@ export function createDemoApi(): Api {
     },
     async leaderboard() {
       const rows: LeaderRow[] = LEADERS.map(([username, tier, points, tournaments, perfect], i) => ({
-        rank: i + 1, user_id: `u-${i}`, username, avatar_url: null, tier, gold_frame: tier === 'legend', points, tournaments, perfect,
+        rank: i + 1, user_id: username === 'demo_player' ? 'demo-user' : `u-${i}`, username, avatar_url: null, tier, gold_frame: tier === 'legend', points, tournaments, perfect,
       }));
       return delay(rows);
     },

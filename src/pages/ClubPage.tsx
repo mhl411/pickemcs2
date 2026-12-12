@@ -55,137 +55,151 @@ export function ClubPage() {
     }
   };
 
+  const activePlans = (plans.data ?? []).filter((p) => p.is_active);
+  const mainPlan = activePlans[0];
+  const nextTier = cfg.find((t) => t.min_months > streak);
+
   return (
-    <div className="space-y-6">
-      <SectionTitle kicker="Club Membership" title="Клубная подписка" />
+    <div className="space-y-3">
+      <SectionTitle kicker="Club membership · Tenure" title="Клубная подписка" />
 
-      {/* ---- Статус и шкала выслуги ---- */}
-      <Panel corners className={clsx('overflow-hidden p-5 sm:p-7', club?.gold_frame && 'border-gold/70 shadow-[0_0_60px_-20px_rgb(245_158_11/0.6)]')}>
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="relative grid h-28 w-28 shrink-0 place-items-center">
-            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
-              <circle cx="50" cy="50" r="44" fill="none" stroke="#232C3D" strokeWidth="8" />
-              <motion.circle
-                cx="50"
-                cy="50"
-                r="44"
-                fill="none"
-                stroke={club?.tier ? TIER_META[club.tier].color : '#2A3446'}
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeDasharray={276.5}
-                initial={{ strokeDashoffset: 276.5 }}
-                animate={{ strokeDashoffset: 276.5 * (1 - Math.min(streak, maxMonths) / maxMonths) }}
-                transition={{ duration: 1.2, ease: 'easeOut' }}
-              />
-            </svg>
-            <div className="text-center">
-              <div className="num font-bold text-4xl  leading-none text-white">{streak}</div>
-              <div className="label mt-1">{plural(streak, ['месяц', 'месяца', 'месяцев'])}</div>
-            </div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="label">Непрерывная выслуга</div>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <span className="font-display text-2xl text-white sm:text-3xl">{club?.tier ? TIER_META[club.tier].title : 'Нет подписки'}</span>
-              <TierBadge tier={club?.tier} size="md" />
-            </div>
-            <p className="mt-2 max-w-xl text-sm text-mute">
-              {!session && 'Войдите, чтобы оформить подписку и копить выслугу.'}
-              {session && club?.status === 'active' && <>Подписка активна до <b className="text-fog">{dateShort(club.period_end)}</b>. Продление без перерыва сохраняет ранг.</>}
-              {session && club?.status === 'canceled' && <>Подписка отменена — выслуга сброшена. Доступ к пулам действует до <b className="text-fog">{dateShort(club.period_end)}</b>.</>}
-              {session && (club?.status === 'none' || club?.status === 'expired') && 'Оформите подписку, чтобы участвовать в призовых пулах и сезонном зачёте.'}
-            </p>
-            {club?.club_active && (
-              <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                <Perk on>+{num(club.season_bonus_pct)}% к сезонным очкам</Perk>
-                <Perk on={club.priority_payout}>Приоритетный вывод</Perk>
-                <Perk on={club.shields_total > 0}>
-                  Щит от ошибки {club.shields_total > 0 && `${club.shields_total - club.shields_used}/${club.shields_total}`}
-                </Perk>
-                <Perk on={club.vip_access}>VIP-турниры</Perk>
-                <Perk on={club.gold_frame}>Золотая рамка</Perk>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+        {/* ---- Статус выслуги + лестница рангов ---- */}
+        <Panel corners className={clsx('p-4', club?.gold_frame && 'border-gold/70')}>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="relative grid h-20 w-20 shrink-0 place-items-center">
+              <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+                <circle cx="50" cy="50" r="44" fill="none" stroke="#232D3D" strokeWidth="7" />
+                <motion.circle
+                  cx="50"
+                  cy="50"
+                  r="44"
+                  fill="none"
+                  stroke={club?.tier ? TIER_META[club.tier].color : '#2E3A4E'}
+                  strokeWidth="7"
+                  strokeDasharray={276.5}
+                  initial={{ strokeDashoffset: 276.5 }}
+                  animate={{ strokeDashoffset: 276.5 * (1 - Math.min(streak, maxMonths) / maxMonths) }}
+                  transition={{ duration: 1, ease: 'easeOut' }}
+                />
+              </svg>
+              <div className="text-center">
+                <div className="num text-3xl font-bold leading-none text-white">{streak}</div>
+                <div className="mt-0.5 text-[10px] uppercase tracking-[0.08em] text-mute">{plural(streak, ['месяц', 'месяца', 'месяцев'])}</div>
               </div>
-            )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-2xl leading-none text-white">{club?.tier ? TIER_META[club.tier].title : 'Нет подписки'}</span>
+                <TierBadge tier={club?.tier} />
+                {club?.club_active && (
+                  <span className="num rounded-sm border border-emerald/40 bg-emerald/10 px-2 py-0.5 text-sm font-bold text-emerald">
+                    ×{num(1 + (club.season_bonus_pct ?? 0) / 100, 2)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-mute">
+                {!session && 'Войдите, чтобы оформить подписку и копить выслугу.'}
+                {session && club?.status === 'active' && (
+                  <>
+                    Активна до <b className="text-fog">{dateShort(club.period_end)}</b>
+                    {nextTier && (
+                      <>
+                        {' · '}до {nextTier.title}: <b className="text-fog">{nextTier.min_months - streak} мес.</b>
+                      </>
+                    )}
+                  </>
+                )}
+                {session && club?.status === 'canceled' && <>Отменена — выслуга сброшена. Доступ до <b className="text-fog">{dateShort(club.period_end)}</b>.</>}
+                {session && (club?.status === 'none' || club?.status === 'expired') && 'Без подписки: сетку собрать можно, но пул, сезонный зачёт и вывод недоступны.'}
+              </p>
+              {club?.club_active && (
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                  <Perk on={club.priority_payout}>Приоритетный вывод</Perk>
+                  <Perk on={club.shields_total > 0}>
+                    Щит от ошибки {club.shields_total > 0 && `${club.shields_total - club.shields_used}/${club.shields_total}`}
+                  </Perk>
+                  <Perk on={club.vip_access}>VIP-турниры</Perk>
+                  <Perk on={club.gold_frame}>Золотая рамка</Perk>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* шкала */}
-        <div className="mt-8">
-          <div className="relative h-3 rounded-full bg-ink">
+          <div className="relative mt-4 h-1 rounded-sm bg-ink">
             <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-slate-400 via-sky to-gold"
+              className="absolute inset-y-0 left-0 rounded-sm bg-gold"
               initial={{ width: 0 }}
               animate={{ width: `${(Math.min(streak, maxMonths) / maxMonths) * 100}%` }}
-              transition={{ duration: 1.2, ease: 'easeOut' }}
+              transition={{ duration: 1, ease: 'easeOut' }}
             />
-            {cfg.map((t) => (
-              <div key={t.tier} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${((t.min_months - 0.5) / maxMonths) * 100}%` }}>
-                <div
-                  className={clsx('grid h-7 w-7 place-items-center rounded-full border-2 bg-ink', streak >= t.min_months ? '' : 'opacity-50')}
-                  style={{ borderColor: TIER_META[t.tier].color }}
-                >
-                  <TierIcon tier={t.tier} className="h-4 w-4" />
-                </div>
-              </div>
-            ))}
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
             {TIER_ORDER.map((key) => {
               const t = cfg.find((x) => x.tier === key);
               return t ? <TierCard key={key} t={t} next={cfg[cfg.indexOf(t) + 1]} active={club?.tier === key} reached={streak >= t.min_months} /> : null;
             })}
           </div>
-        </div>
-      </Panel>
+        </Panel>
 
-      {/* ---- Тарифы ---- */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
-          {(plans.data ?? [])
-            .filter((p) => p.is_active)
-            .map((p) => (
-              <Panel key={p.id} className="flex flex-col p-5">
-                <div className="label text-gold">Тариф</div>
-                <div className="mt-1 font-display text-xl text-white">{p.title}</div>
-                <div className="mt-3 font-display text-4xl text-gold">
-                  {money(p.price_cents, p.currency)}
-                  <span className="ml-1 font-sans text-sm text-mute">/ {p.period_months > 1 ? `${p.period_months} мес.` : 'мес.'}</span>
-                </div>
-                <ul className="mt-4 flex-1 space-y-1.5 text-sm text-fog">
-                  <li>✓ Участие во всех призовых пулах турниров</li>
-                  <li>✓ Зачёт очков в сезонный рейтинг</li>
-                  <li>✓ Вывод призов</li>
-                  <li>✓ +{p.period_months} {plural(p.period_months, ['месяц', 'месяца', 'месяцев'])} выслуги</li>
-                </ul>
-                <Button className="mt-5 w-full" loading={busy === p.code} onClick={() => subscribe(p.code)}>
-                  {club?.status === 'active' ? 'Продлить' : 'Оформить'}
-                </Button>
-              </Panel>
-            ))}
-        </div>
-        <Panel className="p-5">
-          <div className="label mb-2 text-gold">Экономика клуба</div>
-          <p className="text-sm leading-relaxed text-fog">
-            <b className="text-white">{num(settings.data?.pool_contribution_pct ?? 0)}%</b> каждой оплаты уходит в призовой банк ближайшего турнира. Чем больше
-            активных участников — тем крупнее пулы.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-mute">
-            Продление в течение {settings.data?.renewal_grace_days ?? 3} дн. после окончания периода сохраняет выслугу. Отмена подписки обнуляет счётчик —
-            ранг придётся набирать заново.
-          </p>
-          {club?.status === 'active' && (
-            <Button variant="danger" size="sm" className="mt-5" onClick={() => setConfirmCancel(true)}>
-              Отменить подписку
-            </Button>
+        {/* ---- Подключение / продление ---- */}
+        <Panel className="flex flex-col p-4">
+          <div className="label text-gold">{club?.status === 'active' ? 'Продление' : 'Подключение'}</div>
+          {mainPlan ? (
+            <>
+              <div className="mt-1 font-display text-lg leading-tight text-white">{mainPlan.title}</div>
+              <div className="num mt-2 text-4xl font-bold text-gold">
+                {money(mainPlan.price_cents, mainPlan.currency)}
+                <span className="ml-1 font-sans text-sm font-normal text-mute">/ {mainPlan.period_months > 1 ? `${mainPlan.period_months} мес.` : 'мес.'}</span>
+              </div>
+              <ul className="mt-3 hidden space-y-1 text-sm text-fog sm:block">
+                <li>✓ Призовые пулы всех турниров</li>
+                <li>✓ Зачёт в сезонный рейтинг и вывод призов</li>
+                <li>✓ +{mainPlan.period_months} мес. непрерывной выслуги</li>
+              </ul>
+              <Button className="mt-4 w-full" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
+                {club?.status === 'active' ? 'Продлить подписку' : 'Подключить подписку'}
+              </Button>
+            </>
+          ) : (
+            <div className="mt-2 text-sm text-mute">Тарифы не настроены.</div>
           )}
-          {!session && (
-            <Link to="/login" className="mt-5 inline-block">
-              <Button size="sm">Войти</Button>
-            </Link>
-          )}
+          <p className="mt-3 text-[11px] leading-relaxed text-mute">
+            {num(settings.data?.pool_contribution_pct ?? 0)}% оплаты уходит в призовой пул ближайшего турнира. Продление в течение {settings.data?.renewal_grace_days ?? 3} дн.
+            сохраняет выслугу, отмена — обнуляет.
+          </p>
+          <div className="mt-auto flex items-center justify-between pt-3">
+            {!session ? (
+              <Link to="/login" className="text-sm text-gold">
+                Войти
+              </Link>
+            ) : (
+              <span />
+            )}
+            {club?.status === 'active' && (
+              <button className="text-xs text-mute underline-offset-2 hover:text-ruby hover:underline" onClick={() => setConfirmCancel(true)}>
+                Отменить подписку
+              </button>
+            )}
+          </div>
         </Panel>
       </div>
+
+      {activePlans.length > 1 && (
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+          {activePlans.slice(1).map((p) => (
+            <Panel key={p.id} className="flex items-center gap-3 p-3">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-white">{p.title}</div>
+                <div className="num text-lg font-bold text-gold">{money(p.price_cents, p.currency)}</div>
+              </div>
+              <Button size="sm" variant="outline" loading={busy === p.code} onClick={() => subscribe(p.code)}>
+                Выбрать
+              </Button>
+            </Panel>
+          ))}
+        </div>
+      )}
 
       <Modal open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Отменить Клубную подписку?">
         <p className="text-sm leading-relaxed text-fog">
@@ -216,7 +230,7 @@ function TierCard({ t, next, active, reached }: { t: TierConfig; next?: TierConf
   const range = next ? (next.min_months - 1 === t.min_months ? `${t.min_months}-й месяц` : `${t.min_months}–${next.min_months - 1} мес.`) : `${t.min_months}+ мес.`;
   return (
     <div
-      className={clsx('rounded-md border bg-ink/60 p-3 transition', active ? 'bg-white/[0.03]' : '', !reached && 'opacity-70')}
+      className={clsx('rounded border bg-ink/60 p-2.5 transition', active ? 'bg-white/[0.04]' : 'border-line', !reached && 'opacity-60')}
       style={{ borderColor: active ? m.color : undefined, color: m.color }}
     >
       <div className="flex items-center gap-2">
@@ -224,7 +238,7 @@ function TierCard({ t, next, active, reached }: { t: TierConfig; next?: TierConf
         <span className="font-display text-sm">{t.title}</span>
       </div>
       <div className="label mt-1">{range} подряд</div>
-      <ul className="mt-2 space-y-1 text-xs text-fog">
+      <ul className="mt-1.5 hidden space-y-0.5 text-[11px] leading-snug text-fog sm:block">
         <li>{t.season_bonus_pct > 0 ? `+${num(t.season_bonus_pct)}% к сезонным очкам` : 'Все пулы и Pick’Em'}</li>
         {t.priority_payout && <li>Приоритетный вывод</li>}
         {t.shields_per_season > 0 && <li>{t.shields_per_season} «Щит от ошибки» на сезон</li>}

@@ -35,7 +35,7 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
           to={`${base}/${s.path}`}
           className={({ isActive }) =>
             clsx(
-              'relative shrink-0 whitespace-nowrap px-3 py-2.5 font-display text-[15px] font-medium uppercase tracking-[0.04em] transition',
+              'relative shrink-0 whitespace-nowrap px-3 py-2 font-display sm:py-2.5 text-[15px] font-medium uppercase tracking-[0.04em] transition',
               isActive ? 'text-white' : 'text-mute hover:text-fog',
             )
           }
@@ -115,7 +115,7 @@ export function SiteLayout() {
     <div className="min-h-dvh">
       {api.mode === 'demo' && <DemoBanner />}
       <header className="sticky top-0 z-40 border-b border-line bg-[#0b0f15]">
-        <div className="safe-x mx-auto flex max-w-[1500px] items-center gap-4 py-3">
+        <div className="safe-x mx-auto flex max-w-[1500px] items-center gap-4 py-2 sm:py-3">
           <Logo />
           <div className="hidden min-w-0 flex-1 xl:block">
             <SectionNav base="" layoutKey="site" />
@@ -124,7 +124,7 @@ export function SiteLayout() {
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto max-w-[1500px] pb-2 xl:hidden">
+        <div className="safe-x mx-auto max-w-[1500px] pb-1 xl:hidden">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
@@ -133,7 +133,7 @@ export function SiteLayout() {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="safe-x mx-auto max-w-[1500px] py-5 safe-bottom sm:py-8"
+        className="safe-x mx-auto max-w-[1500px] py-3 safe-bottom sm:py-4"
       >
         <Outlet />
       </motion.main>

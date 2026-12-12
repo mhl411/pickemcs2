@@ -1,10 +1,9 @@
 import clsx from 'clsx';
-import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
-import { Empty, Loader, Panel, SectionTitle, Stat } from '../components/ui';
+import { Empty, Loader, Panel, SectionTitle } from '../components/ui';
 import { Avatar, TierBadge } from '../components/club';
 import { dateShort, money, num } from '../lib/format';
 import { TIER_META, TIER_ORDER } from '../lib/constants';
@@ -27,16 +26,17 @@ export function SeasonPage() {
 
   const fund = season.prize_fund_cents + season.rollover_cents;
   const rows = board.data ?? [];
-  const podium = rows.slice(0, 3);
+  const me = session ? rows.find((r) => r.user_id === session.userId) : undefined;
+  const share = (rank: number) => Math.floor((fund * (season.payout_table[rank - 1] ?? 0)) / 100);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <SectionTitle
-        kicker="Season Leaderboard"
+        kicker={`Season leaderboard · ${dateShort(season.starts_at)} — ${dateShort(season.ends_at)}`}
         title="Сезонный рейтинг"
         right={
           (seasons.data?.length ?? 0) > 1 && (
-            <select className="field w-auto" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
+            <select className="field h-10 w-auto py-1" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
               {seasons.data!.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -47,47 +47,48 @@ export function SeasonPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Сезонный фонд" value={money(fund)} accent="text-gold" />
-        <Stat label="Из них перенос из турниров" value={money(season.rollover_cents)} accent="text-sky" />
-        <Stat label="Призовых мест" value={season.payout_table.length} />
-        <Stat label="Период" value={<span className="text-base">{dateShort(season.starts_at)} — {dateShort(season.ends_at)}</span>} />
+      {/* ---- Ключевые цифры: моя позиция, фонд, топ-3 ---- */}
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+        <Panel corners className="p-4">
+          <div className="label text-gold">Ваша позиция</div>
+          {me ? (
+            <div className="mt-1 flex items-end gap-4">
+              <div className="num text-5xl font-bold leading-none text-white">#{me.rank}</div>
+              <div className="pb-0.5">
+                <div className="num text-xl font-bold text-gold">{num(me.points, 1)} очк.</div>
+                <div className="text-xs text-mute">
+                  {me.rank <= season.payout_table.length ? `в призовой зоне · ${money(share(me.rank))}` : `призовая зона — топ-${season.payout_table.length}`}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-2 text-sm text-mute">
+              {session ? 'Вас пока нет в таблице — очки появятся после расчёта турнира с активной подпиской.' : 'Войдите, чтобы видеть свою позицию.'}
+            </div>
+          )}
+        </Panel>
+        <Panel className="p-4">
+          <div className="label">Призовой пул сезона</div>
+          <div className="num mt-1 text-3xl font-bold leading-none text-white">{money(fund)}</div>
+          <div className="mt-1 text-xs text-mute">
+            База {money(season.prize_fund_cents)} + перенос из турниров <span className="text-sky">{money(season.rollover_cents)}</span> · {season.payout_table.length} призовых мест
+          </div>
+        </Panel>
+        <Panel className="p-2">
+          {rows.slice(0, 3).map((r, i) => (
+            <div key={r.user_id} className={clsx('flex items-center gap-3 px-2 py-1.5', i > 0 && 'border-t border-line')}>
+              <span className={clsx('num w-6 text-lg font-bold', i === 0 ? 'text-gold' : 'text-fog')}>{r.rank}</span>
+              <Avatar name={r.username} gold={r.gold_frame} size={28} />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{r.username}</span>
+              <span className="num text-sm font-bold text-white">{num(r.points, 1)}</span>
+              <span className="num hidden w-24 text-right text-xs text-emerald sm:block">{money(share(r.rank))}</span>
+            </div>
+          ))}
+          {!rows.length && <div className="p-3 text-sm text-mute">Таблица пока пуста</div>}
+        </Panel>
       </div>
 
-      {podium.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {podium.map((r, i) => (
-            <motion.div
-              key={r.user_id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08 }}
-              className={clsx('panel relative overflow-hidden p-5', i === 0 && 'tac-corners sm:order-2 sm:-mt-3', i === 1 && 'sm:order-1', i === 2 && 'sm:order-3')}
-            >
-              <div className="pointer-events-none absolute -right-6 -top-8 font-display text-[110px] leading-none text-white/[0.04]">{r.rank}</div>
-              <div className="flex items-center gap-3">
-                <Avatar name={r.username} gold={r.gold_frame} size={48} />
-                <div className="min-w-0">
-                  <div className="truncate font-bold text-white">{r.username}</div>
-                  <TierBadge tier={r.tier} />
-                </div>
-              </div>
-              <div className="mt-4 flex items-end justify-between">
-                <div>
-                  <div className="label">Очки</div>
-                  <div className={clsx('num font-bold text-3xl ', i === 0 ? 'text-gold' : 'text-white')}>{num(r.points, 1)}</div>
-                </div>
-                <div className="text-right">
-                  <div className="label">Доля фонда сейчас</div>
-                  <div className="num font-bold text-lg text-emerald">{money(Math.floor((fund * (season.payout_table[i] ?? 0)) / 100))}</div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Panel className="overflow-hidden">
           {board.loading && !rows.length ? (
             <Loader />
@@ -113,18 +114,18 @@ export function SeasonPage() {
                     const paid = r.rank <= season.payout_table.length;
                     return (
                       <tr key={r.user_id} className={clsx('border-b border-line/60 last:border-0', me && 'bg-gold/10')}>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-2">
                           <span className={clsx('num font-bold ', r.rank <= 3 ? 'text-gold' : paid ? 'text-fog' : 'text-mute')}>{r.rank}</span>
                         </td>
-                        <td className="px-2 py-2.5">
+                        <td className="px-2 py-2">
                           <div className="flex items-center gap-2.5">
                             <Avatar name={r.username} gold={r.gold_frame} size={30} />
                             <span className="truncate font-semibold text-white">{r.username}</span>
                             <TierBadge tier={r.tier} />
                           </div>
                         </td>
-                        <td className="px-2 py-2.5 text-right tabular-nums text-fog">{r.tournaments}</td>
-                        <td className="px-2 py-2.5 text-right tabular-nums text-emerald">{r.perfect || '—'}</td>
+                        <td className="px-2 py-2 text-right tabular-nums text-fog">{r.tournaments}</td>
+                        <td className="px-2 py-2 text-right tabular-nums text-emerald">{r.perfect || '—'}</td>
                         <td className="px-4 py-2.5 text-right num font-bold  text-white">{num(r.points, 1)}</td>
                       </tr>
                     );
@@ -135,7 +136,7 @@ export function SeasonPage() {
           )}
         </Panel>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           <Panel className="p-4">
             <div className="label mb-3 text-gold">Распределение фонда</div>
             <div className="space-y-1.5">

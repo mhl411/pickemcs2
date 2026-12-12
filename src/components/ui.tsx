@@ -65,10 +65,10 @@ export function Badge({ children, className }: { children: ReactNode; className?
 
 export function SectionTitle({ kicker, title, right }: { kicker?: string; title: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        {kicker && <div className="label mb-1 text-gold">{kicker}</div>}
-        <h2 className="font-display text-2xl font-semibold uppercase leading-none tracking-wide text-white sm:text-3xl">{title}</h2>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex min-w-0 items-baseline gap-3">
+        <h2 className="font-display text-xl leading-none text-white sm:text-2xl">{title}</h2>
+        {kicker && <div className="label hidden truncate text-gold sm:block">{kicker}</div>}
       </div>
       {right}
     </div>
@@ -221,7 +221,7 @@ export function Tabs<K extends string>({
 
 export function Stat({ label, value, accent }: { label: string; value: ReactNode; accent?: string }) {
   return (
-    <div className="rounded-md border border-line bg-ink/60 px-4 py-3">
+    <div className="rounded border border-line bg-ink/60 px-3 py-2">
       <div className="label">{label}</div>
       <div className={clsx('num mt-1 text-xl font-bold', accent ?? 'text-white')}>{value}</div>
     </div>

@@ -51,7 +51,7 @@ export function AdminTeams() {
   if (teams.loading && !teams.data) return <Loader />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SectionTitle
         kicker="Справочник"
         title="Команды и база"

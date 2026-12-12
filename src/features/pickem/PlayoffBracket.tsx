@@ -20,12 +20,12 @@ import { ROUND_LABEL } from '../../lib/constants';
 import { TeamLogo } from '../../components/TeamLogo';
 import { matchTeams, setWinner, type PlayoffPicks } from './model';
 
-const ROW = 54;
-const GAP = 6;
+const ROW = 44;
+const GAP = 4;
 const PAIR = ROW * 2 + GAP;
-const HEIGHT = 4 * PAIR + 3 * 28;
-const COL_W = 236;
-const LINK_W = 44;
+const HEIGHT = 4 * PAIR + 3 * 14;
+const COL_W = 210;
+const LINK_W = 36;
 
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
@@ -168,10 +168,8 @@ export function PlayoffBracket({
           </Column>
         </div>
       </div>
-      <p className="mt-3 text-xs text-mute">
-        Перетащите команду в слот справа от её пары или нажмите на неё. Изменение раннего раунда автоматически сбрасывает зависящие от него
-        выборы.
-        {resultsKnown && ' Зелёным отмечены угаданные исходы, красным — ошибки.'}
+      <p className="mt-2 truncate text-[11px] text-mute">
+        Перетащите команду в слот справа от пары или нажмите на неё · смена раннего раунда сбрасывает зависимые выборы{resultsKnown && ' · зелёный — угадано, красный — ошибка'}
       </p>
 
       <DragOverlay dropAnimation={{ duration: 160, easing: 'ease-out' }}>
@@ -291,7 +289,7 @@ function TeamRow({
           aria-label={`${team.name}${picked ? ' — выбран победителем' : ''}`}
         >
           <span className="h-7 w-1 shrink-0 rounded-full" style={{ background: team.color }} />
-          <TeamLogo team={team} size={30} />
+          <TeamLogo team={team} size={26} />
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{team.name}</span>
           {picked && !actual && <span className="text-[10px] font-bold tracking-[0.1em] text-gold">PICK</span>}
           {picked && actual === 'win' && <span className="text-[10px] font-bold tracking-[0.1em] text-emerald">✓ HIT</span>}
@@ -326,11 +324,11 @@ function Champion({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: dropId, disabled: locked });
   return (
-    <div className="absolute inset-x-0" style={{ top: centerOf(1, 1) - 90 }}>
+    <div className="absolute inset-x-0" style={{ top: centerOf(1, 1) - 75 }}>
       <div
         ref={setNodeRef}
         className={clsx(
-          'relative flex h-[180px] flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border-2 text-center transition',
+          'relative flex h-[150px] flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border-2 text-center transition',
           isOver ? 'border-gold bg-gold/15' : team ? 'border-gold/70' : 'border-dashed border-gold/30',
           actual === 'win' && 'border-emerald',
           actual === 'loss' && 'border-ruby',
@@ -342,7 +340,7 @@ function Champion({
         </svg>
         {team ? (
           <motion.div key={team.id} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
-            <TeamLogo team={team} size={64} className="mx-auto" />
+            <TeamLogo team={team} size={52} className="mx-auto" />
             <div className="mt-1 font-display text-xl font-semibold uppercase tracking-wide text-white">{team.name}</div>
             {!locked && (
               <button onClick={onClear} className="mt-1 text-[11px] text-mute underline-offset-2 hover:underline">

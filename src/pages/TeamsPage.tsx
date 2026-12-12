@@ -23,7 +23,7 @@ export function TeamsPage() {
   if (teams.loading && !teams.data) return <Loader />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SectionTitle kicker="Teams database" title="Команды и база" right={<span className="font-mono text-sm text-mute">{teams.data?.length ?? 0} команд</span>} />
       <div className="flex flex-wrap items-center gap-3">
         <Tabs

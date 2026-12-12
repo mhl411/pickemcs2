@@ -38,7 +38,7 @@ export function AdminPayouts() {
   const queueSum = all.filter((w) => w.status === 'new' || w.status === 'processing').reduce((s, w) => s + w.amount_cents, 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SectionTitle kicker="Очередь" title="Выплаты и заявки" right={<Badge className="border-gold/40 bg-gold/10 text-gold">В очереди: {money(queueSum)}</Badge>} />
       <Tabs<WithdrawalStatus>
         value={status}
@@ -166,7 +166,7 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
         </div>
       ) : (
         d && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="grid gap-1.5 text-sm sm:grid-cols-3">
               {flags.map((f) => (
                 <div key={f.label} className={clsx('rounded-lg border px-2.5 py-1.5', f.ok ? 'border-emerald/30 text-emerald' : 'border-ruby/40 text-red-300')}>

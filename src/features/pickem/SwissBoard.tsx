@@ -113,7 +113,7 @@ export function SwissBoard({
         setOverBucket(null);
       }}
     >
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:gap-6">
+      <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {/* ----- Витрина 16 команд ----- */}
         <TeamPool
           teams={teams}
@@ -127,8 +127,8 @@ export function SwissBoard({
         />
 
         {/* ----- Секции прогноза ----- */}
-        <div className="space-y-3">
-          {SWISS_BUCKETS.map((b) => {
+        <div className="grid grid-cols-2 content-start gap-2 sm:gap-3">
+          {[SWISS_BUCKETS[0], SWISS_BUCKETS[2], SWISS_BUCKETS[1]].map((b) => {
             const tone = TONE[b.tone];
             const filled = slots[b.key].filter(Boolean).length;
             const hot = overBucket === b.key;
@@ -136,27 +136,21 @@ export function SwissBoard({
               <section
                 key={b.key}
                 className={clsx(
-                  'relative rounded-md border border-l-2 bg-carbon p-3 transition-shadow duration-200 sm:p-4',
+                  'relative rounded-md border border-l-2 bg-carbon p-2 transition-shadow duration-200 sm:p-3',
+                  b.key === 'advance' && 'col-span-2',
                   hot ? `${tone.border} ${tone.glow}` : 'border-line',
                 )}
                 style={{ borderLeftColor: tone.hex }}
                 aria-label={`${b.label} — ${b.hint}`}
               >
-                <header className="mb-3 flex items-center gap-3">
-                  <div className={clsx('num grid h-10 min-w-16 place-items-center rounded-sm px-2 text-xl font-bold', tone.bg, tone.text)}>{b.label}</div>
-                  <div className="min-w-0">
-                    <div className="truncate font-display text-base font-medium uppercase tracking-wide text-white">{b.hint}</div>
-                    <div className="text-xs text-mute">
-                      {b.key === '3-0' && 'Пройдут этап со счётом 3-0'}
-                      {b.key === 'advance' && 'Выйдут дальше с 1–2 поражениями'}
-                      {b.key === '0-3' && 'Вылетят без единой победы'}
-                    </div>
-                  </div>
+                <header className="mb-1.5 flex items-center gap-2 sm:mb-2">
+                  <div className={clsx('num grid h-6 shrink-0 place-items-center rounded-sm px-2 text-sm font-bold sm:h-7 sm:text-base', tone.bg, tone.text)}>{b.label}</div>
+                  <div className="min-w-0 truncate font-display text-xs text-white sm:text-sm">{b.hint}</div>
                   <div className={clsx('num ml-auto text-sm font-bold', filled === b.slots ? tone.text : 'text-mute')}>
                     {filled}/{b.slots}
                   </div>
                 </header>
-                <div className={clsx('grid gap-2', b.slots === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4')}>
+                <div className={clsx('grid gap-1.5 sm:gap-2', b.slots === 2 ? 'grid-cols-2' : 'grid-cols-4')}>
                   {slots[b.key].map((teamId, i) => (
                     <Slot
                       key={i}
@@ -269,21 +263,14 @@ function TeamPool({
   return (
     <section
       ref={setNodeRef}
-      className={clsx('panel h-fit p-3 transition sm:p-4 xl:sticky xl:top-28', isOver && 'border-fog/50')}
+      className={clsx('panel h-fit p-2 transition sm:p-3', isOver && 'border-fog/50')}
       aria-label="Команды этапа"
     >
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <div className="label text-gold">Команды этапа</div>
-          <div className="font-display text-lg font-medium uppercase tracking-wide text-white">{teams.length} участников</div>
-        </div>
-        <div className="hidden text-right text-[11px] text-mute sm:block">
-          Перетащите карточку в секцию
-          <br />
-          или нажмите на неё для выбора
-        </div>
+      <div className="mb-2 hidden items-center justify-between gap-2 sm:flex">
+        <div className="font-display text-xs text-white sm:text-sm">Команды этапа · {teams.length}</div>
+        <div className="truncate text-[11px] text-mute">Перетащите в слот или нажмите</div>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
         {teams.map((t) => (
           <PoolCard
             key={t.id}
@@ -330,7 +317,7 @@ function PoolCard({
       aria-pressed={selected}
       aria-label={`${team.name}${at ? `, в секции ${at}` : ''}`}
       className={clsx(
-        'group relative flex touch-manipulation select-none items-center gap-2.5 overflow-hidden rounded border bg-ink p-2.5 text-left transition',
+        'group relative flex h-11 sm:h-[52px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 overflow-hidden rounded border bg-ink px-1 text-center transition sm:flex-row sm:justify-start sm:gap-2 sm:px-2 sm:text-left',
         locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing',
         selected ? 'border-gold ring-1 ring-gold' : 'border-line-2 hover:border-fog/40',
         at && !selected && 'opacity-45',
@@ -338,15 +325,16 @@ function PoolCard({
       )}
     >
       <span className="absolute inset-y-0 left-0 w-0.5" style={{ background: team.color }} aria-hidden />
-      <TeamLogo team={team} size={38} />
-      <span className="min-w-0">
-        <span className="block truncate text-[13px] font-bold leading-tight text-white">{team.name}</span>
-        <span className="mt-0.5 block font-mono text-[10px] font-bold tracking-widest text-mute">
-          {team.tag} · {team.region}
+      <TeamLogo team={team} size={26} className="shrink-0" />
+      <span className="min-w-0 max-w-full">
+        <span className="hidden truncate text-[13px] font-semibold leading-tight text-white sm:block">{team.name}</span>
+        <span className="block truncate font-mono text-[10px] font-bold tracking-wider text-mute">
+          {team.tag}
+          <span className="hidden sm:inline"> · {team.region}</span>
         </span>
       </span>
       {at && tone && (
-        <span className={clsx('absolute right-1.5 top-1.5 rounded px-1 font-mono text-[9px] font-bold', tone.bg, tone.text)}>
+        <span className={clsx('absolute right-0.5 top-0.5 rounded-sm px-1 font-mono text-[8px] font-bold sm:right-1 sm:top-1 sm:text-[9px]', tone.bg, tone.text)}>
           {SWISS_BUCKETS.find((b) => b.key === at)!.label}
         </span>
       )}
@@ -390,7 +378,7 @@ function Slot({
     <div
       ref={setNodeRef}
       className={clsx(
-        'relative h-[60px] rounded border transition',
+        'relative h-10 rounded border transition sm:h-12',
         isOver
           ? `${t.border} ${t.bg}`
           : verdict === 'hit'
@@ -454,7 +442,7 @@ function SlotChip({
       animate={{ scale: 1, opacity: 1, boxShadow: [`0 0 0 2px ${toneHex}`, `0 0 0 0px ${toneHex}00`] }}
       transition={{ type: 'spring', damping: 18, stiffness: 380, boxShadow: { duration: 0.6 } }}
       className={clsx(
-        'flex h-full items-center gap-2 rounded-md px-2',
+        'flex h-full items-center gap-1.5 rounded px-1.5 sm:gap-2 sm:px-2',
         !locked && 'cursor-grab touch-manipulation active:cursor-grabbing',
         selected && 'ring-2 ring-gold',
       )}
@@ -463,10 +451,10 @@ function SlotChip({
       {...attributes}
       onClick={onTap}
     >
-      <TeamLogo team={team} size={34} />
+      <TeamLogo team={team} size={28} className="shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-bold leading-tight text-white">{team.name}</div>
-        <div className="font-mono text-[10px] tracking-widest text-mute">{team.tag}</div>
+        <div className="hidden truncate text-[13px] font-semibold leading-tight text-white sm:block">{team.name}</div>
+        <div className="truncate font-mono text-[10px] font-bold tracking-wider text-fog sm:font-normal sm:text-mute">{team.tag}</div>
       </div>
       {verdict === 'hit' && <span className="font-bold text-emerald" aria-label="Угадано">✓</span>}
       {verdict === 'miss' && <span className="font-bold text-ruby" aria-label="Ошибка">✕</span>}
@@ -478,7 +466,7 @@ function SlotChip({
             e.stopPropagation();
             onRemove();
           }}
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-mute hover:bg-white/10 hover:text-white"
+          className="hidden h-7 w-7 shrink-0 place-items-center rounded text-mute hover:bg-white/10 hover:text-white sm:grid"
           aria-label={`Убрать ${team.name}`}
         >
           ×

@@ -27,12 +27,12 @@ export function AdminClub() {
   if (!settings.data || !tiers.data || !plans.data) return <Loader />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SectionTitle kicker="Подписка и выслуга" title="Клубная подписка" />
 
       <SettingsForm s={settings.data} onSave={(p) => act(() => api.admin.saveClubSettings(p), 'Настройки клуба сохранены', settings.reload)} />
 
-      <Panel className="p-5">
+      <Panel className="p-4">
         <div className="label mb-3 text-gold">Пороги выслуги, множители и «Щит от ошибки»</div>
         <div className="space-y-2">
           {tiers.data.map((t) => (
@@ -44,7 +44,7 @@ export function AdminClub() {
         </p>
       </Panel>
 
-      <Panel className="p-5">
+      <Panel className="p-4">
         <div className="label mb-3 text-gold">Тарифы</div>
         <div className="space-y-2">
           {plans.data.map((p) => (
@@ -76,7 +76,7 @@ function SettingsForm({ s, onSave }: { s: ClubSettings; onSave: (p: Partial<Club
   const [f, setF] = useState(s);
   useEffect(() => setF(s), [s]);
   return (
-    <Panel corners className="p-5">
+    <Panel corners className="p-4">
       <div className="label mb-3 text-gold">Экономика</div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Отчисление в призовой пул, %" hint="От каждой оплаты подписки">
@@ -162,7 +162,7 @@ function GrantPanel({ plans }: { plans: Plan[] }) {
   const [users, setUsers] = useState<{ id: string; username: string }[]>([]);
   const [plan, setPlan] = useState(plans[0]?.code ?? '');
   return (
-    <Panel className="p-5">
+    <Panel className="p-4">
       <div className="label mb-1 text-gold">Ручная выдача периода</div>
       <p className="mb-3 text-xs text-mute">Для компенсаций и тестов: проводится как оплата провайдера «manual» — с выслугой и отчислением в пул.</p>
       <div className="flex flex-wrap gap-2">
