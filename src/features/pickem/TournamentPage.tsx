@@ -11,6 +11,7 @@ import { PrizePool } from '../../components/PrizePool';
 import { LockTimer } from '../../components/LockTimer';
 import { TierBadge } from '../../components/club';
 import { dateShort, money, num } from '../../lib/format';
+import { FORMAT_LABEL, stageTabLabel } from '../../lib/constants';
 import { SwissBoard } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
 import { BonusQuestions } from './BonusQuestions';
@@ -20,12 +21,13 @@ import {
   picksFromList,
   picksToPayload,
   slotsFromPicks,
+  totalSlots,
   slotsToPayload,
   type PlayoffPicks,
   type SwissSlots,
 } from './model';
 
-type TabKey = 'stage-1' | 'stage-2' | 'stage-3' | 'bonus';
+type TabKey = string; // `stage-<ord>` | 'bonus'
 
 /** Крупные цифры верхней панели — без центов, чтобы читались на телефоне */
 const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
@@ -42,7 +44,8 @@ export function TournamentPage() {
   const entry = useAsync(() => (t ? api.getMyEntry(t.id) : Promise.resolve(null)), [t?.id, session?.userId]);
   const seasons = useAsync(() => api.listSeasons(), []);
 
-  const [tab, setTab] = useState<TabKey>('stage-1');
+  const [tab, setTab] = useState<TabKey>('');
+  const [showResults, setShowResults] = useState(true);
   const [swiss, setSwiss] = useState<Record<string, SwissSlots>>({});
   const [playoff, setPlayoff] = useState<PlayoffPicks>({});
   const [saving, setSaving] = useState(false);
@@ -60,7 +63,7 @@ export function TournamentPage() {
   // сохранённое состояние → черновик
   const saved = useMemo(() => {
     const s: Record<string, SwissSlots> = {};
-    for (const st of b?.stages ?? []) if (st.kind === 'swiss') s[st.id] = slotsFromPicks((entry.data?.swiss ?? []).filter((p) => p.stage_id === st.id));
+    for (const st of b?.stages ?? []) if (st.kind === 'swiss') s[st.id] = slotsFromPicks((entry.data?.swiss ?? []).filter((p) => p.stage_id === st.id), st);
     return { swiss: s, playoff: picksFromList(entry.data?.playoffs ?? []) };
   }, [b, entry.data]);
 
@@ -68,6 +71,13 @@ export function TournamentPage() {
     setSwiss(saved.swiss);
     setPlayoff(saved.playoff);
   }, [saved]);
+
+  // по умолчанию — первый открытый этап (или последний, если всё закрыто)
+  useEffect(() => {
+    if (!b || (tab && (tab === 'bonus' || b.stages.some((s) => `stage-${s.ord}` === tab)))) return;
+    const open = b.stages.find((s) => !isLocked(s)) ?? b.stages[b.stages.length - 1];
+    if (open) setTab(`stage-${open.ord}`);
+  }, [b, tab]);
 
   if (bundle.loading && !b) return <Loader />;
   if (!b || !t) return <Empty title="Турнир не найден">Проверьте ссылку или вернитесь к <Link className="text-gold" to="/tournaments">списку турниров</Link>.</Empty>;
@@ -77,7 +87,7 @@ export function TournamentPage() {
 
   const dirtyOf = (st: Stage) =>
     st.kind === 'swiss'
-      ? JSON.stringify(slotsToPayload(swiss[st.id] ?? emptySlots())) !== JSON.stringify(slotsToPayload(saved.swiss[st.id] ?? emptySlots()))
+      ? JSON.stringify(slotsToPayload(swiss[st.id] ?? emptySlots(st))) !== JSON.stringify(slotsToPayload(saved.swiss[st.id] ?? emptySlots(st)))
       : JSON.stringify(Object.entries(playoff).sort()) !== JSON.stringify(Object.entries(saved.playoff).sort());
 
   const save = async (st: Stage) => {
@@ -87,7 +97,7 @@ export function TournamentPage() {
     }
     setSaving(true);
     try {
-      if (st.kind === 'swiss') await api.submitStage(st.id, slotsToPayload(swiss[st.id] ?? emptySlots()));
+      if (st.kind === 'swiss') await api.submitStage(st.id, slotsToPayload(swiss[st.id] ?? emptySlots(st)));
       else {
         const ids = new Set(b.matches.filter((m) => m.stage_id === st.id).map((m) => m.id));
         await api.submitStage(st.id, picksToPayload(Object.fromEntries(Object.entries(playoff).filter(([k]) => ids.has(k)))));
@@ -118,19 +128,25 @@ export function TournamentPage() {
 
   const tabs: { key: TabKey; stage?: Stage }[] = [
     ...b.stages.map((s) => ({ key: `stage-${s.ord}` as TabKey, stage: s })),
-    { key: 'bonus' },
+    ...(b.questions.length ? [{ key: 'bonus' as TabKey }] : []),
   ];
+  const playoffTotal = (st: Stage) => b.matches.filter((m) => m.stage_id === st.id).length;
+  const hasResults = !!stage && (stage.kind === 'swiss' ? b.swissResults.some((r) => r.stage_id === stage.id) : b.matches.some((m) => m.stage_id === stage.id && m.winner));
+  const reload = async () => {
+    await Promise.all([bundle.reload(), entry.reload(), pool.reload()]);
+    toast('Данные обновлены', 'info');
+  };
 
   const progressOf = (st?: Stage) =>
     st?.kind === 'swiss'
-      ? `${filledCount(swiss[st.id] ?? emptySlots())}/11`
+      ? `${filledCount(swiss[st.id] ?? emptySlots(st))}/${totalSlots(st)}`
       : st?.kind === 'playoffs'
-        ? `${Object.keys(playoff).length}/7`
+        ? `${Object.keys(playoff).filter((k) => b.matches.some((m) => m.id === k && m.stage_id === st.id)).length}/${playoffTotal(st)}`
         : `${entry.data?.bonus.length ?? 0}/${b.questions.length}`;
   const canEdit = !!stage && !isLocked(stage) && !vipBlocked;
   const dirty = stage ? dirtyOf(stage) : false;
   const reset = () =>
-    stage && (stage.kind === 'swiss' ? setSwiss((x) => ({ ...x, [stage.id]: saved.swiss[stage.id] ?? emptySlots() })) : setPlayoff(saved.playoff));
+    stage && (stage.kind === 'swiss' ? setSwiss((x) => ({ ...x, [stage.id]: saved.swiss[stage.id] ?? emptySlots(stage) })) : setPlayoff(saved.playoff));
   const lockAt = stage?.lock_at ?? b.questions[0]?.lock_at ?? t.starts_at;
 
   return (
@@ -146,6 +162,9 @@ export function TournamentPage() {
         lockAt={lockAt}
         forcedLocked={!!stage && (stage.status === 'locked' || stage.status === 'settled')}
         vipBlocked={vipBlocked}
+        stageLocked={stage ? isLocked(stage) : false}
+        onReload={reload}
+        resultsToggle={hasResults ? { value: showResults, set: setShowResults } : null}
         actions={
           canEdit && stage ? (
             <SaveControls dirty={dirty} saving={saving} loggedIn={!!session} onReset={reset} onSave={() => save(stage)} />
@@ -161,7 +180,8 @@ export function TournamentPage() {
               bundle={b}
               stage={stage}
               teamMap={teamMap}
-              swiss={swiss[stage.id] ?? emptySlots()}
+              swiss={swiss[stage.id] ?? emptySlots(stage)}
+              showResults={showResults}
               setSwiss={(s) => setSwiss((x) => ({ ...x, [stage.id]: s }))}
               playoff={playoff}
               setPlayoff={setPlayoff}
@@ -195,6 +215,7 @@ function StageView({
   playoff,
   setPlayoff,
   locked,
+  showResults,
 }: {
   bundle: TournamentBundle;
   stage: Stage;
@@ -204,6 +225,7 @@ function StageView({
   playoff: PlayoffPicks;
   setPlayoff: (p: PlayoffPicks) => void;
   locked: boolean;
+  showResults: boolean;
 }) {
   const { toast } = useApp();
   const stageTeams = useMemo(
@@ -225,19 +247,19 @@ function StageView({
       if (!results.size) return null;
       const picks = slotsToPayload(swiss);
       const hit = picks.filter((p) => results.get(p.team_id) === p.bucket).length;
-      return { hit, miss: picks.length - hit, total: 11 };
+      return { hit, miss: picks.length - hit, total: totalSlots(stage) };
     }
     const ms = bundle.matches.filter((m) => m.stage_id === stage.id && m.winner);
     if (!ms.length) return null;
     const hit = ms.filter((m) => playoff[m.id] === m.winner).length;
-    return { hit, miss: ms.filter((m) => playoff[m.id] && playoff[m.id] !== m.winner).length, total: 7 };
+    return { hit, miss: ms.filter((m) => playoff[m.id] && playoff[m.id] !== m.winner).length, total: bundle.matches.filter((m) => m.stage_id === stage.id).length };
   }, [stage, results, swiss, bundle.matches, playoff]);
 
   return (
-    <div>
+    <div className="warm-board rounded border border-[#3d2c1f] p-2 sm:p-3">
       {hits && (
         <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
-          <span className="rounded-sm border border-line-2 px-2 py-0.5">
+          <span className="rounded-sm border border-[#5a4330] bg-black/20 px-2 py-0.5">
             Попаданий <b className="num text-emerald">{hits.hit}</b>
             <span className="text-mute"> / {hits.total}</span>
             {hits.miss > 0 && (
@@ -246,17 +268,27 @@ function StageView({
               </>
             )}
           </span>
-          <span className="text-mute">Зелёный — угадано, красный — ошибка</span>
+          <span className="text-[#b89a7a]">Зелёный — угадано, красный — ошибка</span>
         </div>
       )}
       {stage.kind === 'swiss' ? (
         stageTeams.length ? (
-          <SwissBoard teams={stageTeams} slots={swiss} onChange={setSwiss} locked={locked} results={results} onFull={(l) => toast(`Секция ${l} заполнена — уберите команду или перетащите на занятый слот для замены`)} />
+          <SwissBoard
+            stage={stage}
+            teams={stageTeams}
+            slots={swiss}
+            onChange={setSwiss}
+            locked={locked}
+            results={results}
+            matches={bundle.swissMatches.filter((m) => m.stage_id === stage.id)}
+            showResults={showResults}
+            onFull={(l) => toast(`Корзина «${l}» заполнена — уберите команду или бросьте на занятый слот для замены`)}
+          />
         ) : (
           <Empty title="Состав этапа ещё не определён">Команды появятся, когда администратор зафиксирует участников.</Empty>
         )
       ) : (
-        <Panel className="p-3 sm:p-4">
+        <div>
           <PlayoffBracket
             matches={bundle.matches.filter((m) => m.stage_id === stage.id)}
             teams={teamMap}
@@ -265,7 +297,7 @@ function StageView({
             locked={locked}
             onReject={(m) => toast(m)}
           />
-        </Panel>
+        </div>
       )}
     </div>
   );
@@ -306,6 +338,9 @@ function TopBar({
   lockAt,
   forcedLocked,
   vipBlocked,
+  stageLocked,
+  onReload,
+  resultsToggle,
   actions,
 }: {
   bundle: TournamentBundle;
@@ -318,6 +353,9 @@ function TopBar({
   lockAt: string;
   forcedLocked: boolean;
   vipBlocked: boolean;
+  stageLocked: boolean;
+  onReload: () => void;
+  resultsToggle: { value: boolean; set: (v: boolean) => void } | null;
   actions: ReactNode;
 }) {
   const t = bundle.tournament;
@@ -342,7 +380,7 @@ function TopBar({
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="min-w-0 flex-1 basis-40">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">CS2 Major · Pick’Em</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">{t.format === 'major' ? 'CS2 Major · Pick’Em' : 'CS2 · Pick’Em'}</span>
             <Badge className={t.status === 'live' ? 'border-ruby/50 bg-ruby/10 text-red-300' : undefined}>
               {t.status === 'live' && <span className="h-1.5 w-1.5 rounded-full bg-ruby" />}
               {statusLabel}
@@ -357,7 +395,7 @@ function TopBar({
           <h1 className="mt-1 line-clamp-2 font-display text-xl leading-none text-white sm:truncate sm:text-[32px]">{t.name}</h1>
           <div className="mt-1 hidden truncate text-xs text-mute sm:block">
             {dateShort(t.starts_at)} — {dateShort(t.ends_at)}
-            {t.location ? ` · ${t.location}` : ''} · 16 → 16 → 8
+            {t.location ? ` · ${t.location}` : ''} · {bundle.stages.map((st) => (st.kind === 'swiss' ? st.team_count : t.playoff_size)).join(' → ')}
           </div>
         </div>
 
@@ -381,6 +419,7 @@ function TopBar({
       <div className="flex items-stretch border-t border-line">
         <div className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Стадии турнира">
           {tabs.map(({ key, stage: st }, i) => {
+            const bucketIndex = st ? bundle.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length : 0;
             const on = active === key;
             const locked = st ? isLocked(st) : false;
             return (
@@ -396,8 +435,8 @@ function TopBar({
                 )}
               >
                 {on && <motion.span layoutId="stage-active" className="absolute inset-x-0 bottom-0 h-0.5 bg-gold" />}
-                <span className={clsx('font-display text-sm', on ? 'text-white' : 'text-mute')}>
-                  {st ? `Stage ${st.ord}: ${st.name.replace(/^Stage \d: /, '')}` : 'Бонусные вопросы'}
+                <span className={clsx('font-display text-sm', on ? 'text-white' : 'text-mute')} title={st?.name}>
+                  {st ? stageTabLabel(st, bucketIndex) : 'Бонусы'}
                 </span>
                 <span className={clsx('num text-[11px] font-bold', locked ? 'text-mute' : on ? 'text-gold' : 'text-fog')}>{progress(st)}</span>
                 {locked && <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-red-300">locked</span>}
@@ -406,7 +445,28 @@ function TopBar({
             );
           })}
         </div>
+        <button onClick={onReload} className="shrink-0 border-l border-line px-3 text-lg text-mute hover:text-white" title="Обновить" aria-label="Обновить данные">
+          ↻
+        </button>
         {actions && <div className="flex shrink-0 items-center border-l border-line px-2 sm:px-3">{actions}</div>}
+      </div>
+
+      {/* строка 3: статус приёма прогнозов и режим отображения */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-3 py-1.5 text-xs sm:px-4">
+        <span className={clsx('flex items-center gap-1.5 font-semibold', stageLocked ? 'text-red-300' : 'text-emerald')}>
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d={stageLocked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
+          </svg>
+          {stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
+        </span>
+        <span className="text-mute">{FORMAT_LABEL[bundle.tournament.format]}</span>
+        {resultsToggle && (
+          <label className="ml-auto flex cursor-pointer items-center gap-2 text-fog">
+            <input type="checkbox" className="h-4 w-4 accent-[#10B981]" checked={resultsToggle.value} onChange={(e) => resultsToggle.set(e.target.checked)} />
+            Показать результаты
+          </label>
+        )}
       </div>
     </section>
   );
@@ -518,7 +578,7 @@ function RulesCard({ season }: { season: import('../../lib/types').Season | null
         ))}
       </div>
       <p className="mt-3 text-xs leading-relaxed text-mute">
-        В сетке 29 слотов (11 + 11 + 7). <b className="text-gold">0 ошибок</b> — доля Grand Pick’Em Pool, <b className="text-emerald">1 ошибка</b> — доля Master
+        Ошибка — неверный или пустой слот в корзинах этапов и в плей-офф. <b className="text-gold">0 ошибок</b> — доля Grand Pick’Em Pool, <b className="text-emerald">1 ошибка</b> — доля Master
         Pool. Очки всех турниров суммируются в сезонный рейтинг с бонусом выслуги.
       </p>
     </div>

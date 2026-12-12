@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -15,43 +15,85 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
-  type DragStartEvent,
 } from '@dnd-kit/core';
-import { SWISS_BUCKETS } from '../../lib/constants';
-import type { ResultBucket, SwissBucket, Team } from '../../lib/types';
+import type { ResultBucket, Stage, SwissBucket, SwissMatch, Team } from '../../lib/types';
 import { TeamLogo } from '../../components/TeamLogo';
 import { bucketOfSlotId, findTeam, placeTeam, removeTeam, type SwissSlots } from './model';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+
+/*
+ * Доска этапа с корзинами в стиле турнирного хаба:
+ *   слева — пул команд этапа;
+ *   по центру — сетка пулов счёта 0:0 → 1:0/0:1 → 2:0/1:1/0:2 → 2:1/1:2 → 2:2 с матчами и счётом;
+ *   корзины 3:0 · 3:1 3:2 · 0:3 — цели прогноза (drag & drop или тап), 2:3 и 1:3 — итоги для справки.
+ * Вариант «groups» — групповой этап: матчи по группам и одна корзина «Проходят дальше».
+ */
 
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
   return hits.length ? hits : rectIntersection(args);
 };
 
-const TONE = {
-  gold: { text: 'text-gold', border: 'border-gold', glow: 'ring-1 ring-gold/60', bg: 'bg-gold/10', hex: '#F59E0B' },
-  emerald: { text: 'text-emerald', border: 'border-emerald', glow: 'ring-1 ring-emerald/60', bg: 'bg-emerald/10', hex: '#10B981' },
-  ruby: { text: 'text-ruby', border: 'border-ruby', glow: 'ring-1 ring-ruby/60', bg: 'bg-ruby/10', hex: '#EF4444' },
-} as const;
+/** Ожидаемое число матчей в пуле швейцарки на 16 команд — для заглушек «?» до жеребьёвки */
+const POOL_SIZE: Record<string, number> = { '0:0': 8, '1:0': 4, '0:1': 4, '2:0': 2, '1:1': 4, '0:2': 2, '2:1': 3, '1:2': 3, '2:2': 3 };
+
+type Box = { kind: 'pool'; pool: string } | { kind: 'bucket'; bucket: SwissBucket } | { kind: 'out'; record: '2:3' | '1:3' };
+
+/** Раскладка как на турнирных хабах: колонка = раунд, корзины встроены рядом с последними пулами */
+const SWISS_COLUMNS: Box[][] = [
+  [{ kind: 'pool', pool: '0:0' }],
+  [{ kind: 'pool', pool: '1:0' }, { kind: 'pool', pool: '0:1' }],
+  [{ kind: 'pool', pool: '2:0' }, { kind: 'pool', pool: '1:1' }, { kind: 'pool', pool: '0:2' }],
+  [{ kind: 'bucket', bucket: '3-0' }, { kind: 'pool', pool: '2:1' }, { kind: 'pool', pool: '1:2' }, { kind: 'bucket', bucket: '0-3' }],
+  [{ kind: 'bucket', bucket: 'advance' }, { kind: 'pool', pool: '2:2' }, { kind: 'out', record: '2:3' }, { kind: 'out', record: '1:3' }],
+];
+
+export const BUCKET_TITLE: Record<SwissBucket, string> = { '3-0': '3:0 — прошли', advance: '3:1 3:2 — прошли', '0-3': '0:3 — выбыли' };
 
 export function SwissBoard({
+  stage,
   teams,
   slots,
   onChange,
   locked,
   results,
+  matches,
+  showResults,
   onFull,
 }: {
+  stage: Stage;
   teams: Team[];
   slots: SwissSlots;
   onChange: (s: SwissSlots) => void;
   locked: boolean;
   results: Map<string, ResultBucket>;
+  matches: SwissMatch[];
+  showResults: boolean;
   onFull: (label: string) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [overBucket, setOverBucket] = useState<SwissBucket | 'pool' | null>(null);
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+  const groups = stage.variant === 'groups';
+  // на телефоне корзины прогноза выносятся над сеткой, чтобы были видны без горизонтальной прокрутки
+  const wide = useMediaQuery('(min-width: 1024px)');
+
+  // итоговые записи команд по сыгранным матчам (для 2:3 / 1:3)
+  const records = useMemo(() => {
+    const r = new Map<string, { w: number; l: number }>();
+    for (const m of matches) {
+      if (!m.winner) continue;
+      const loser = m.winner === m.team_a ? m.team_b : m.team_a;
+      const w = r.get(m.winner) ?? { w: 0, l: 0 };
+      const l = r.get(loser) ?? { w: 0, l: 0 };
+      w.w++;
+      l.l++;
+      r.set(m.winner, w);
+      r.set(loser, l);
+    }
+    return r;
+  }, [matches]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -59,30 +101,25 @@ export function SwissBoard({
     useSensor(KeyboardSensor),
   );
 
+  const bucketsInUse = (['3-0', 'advance', '0-3'] as SwissBucket[]).filter((b) => slots[b].length > 0);
+
   const place = (teamId: string, bucket: SwissBucket, index?: number) => {
     const next = placeTeam(slots, teamId, bucket, index);
     if (!next) {
-      onFull(SWISS_BUCKETS.find((b) => b.key === bucket)!.label);
+      onFull(BUCKET_TITLE[bucket]);
       return false;
     }
     onChange(next);
     return true;
   };
 
-  const onDragStart = (e: DragStartEvent) => {
-    setDragging(String(e.active.data.current?.teamId));
-    setSelected(null);
-  };
   const onDragEnd = (e: DragEndEvent) => {
     const teamId = e.active.data.current?.teamId as string | undefined;
     setDragging(null);
     setOverBucket(null);
     if (!teamId || !e.over) return;
     const overId = String(e.over.id);
-    if (overId === 'pool') {
-      onChange(removeTeam(slots, teamId));
-      return;
-    }
+    if (overId === 'pool') return onChange(removeTeam(slots, teamId));
     const ref = bucketOfSlotId(overId);
     if (ref) place(teamId, ref.bucket, ref.index);
   };
@@ -91,18 +128,58 @@ export function SwissBoard({
     if (locked) return;
     if (selected) {
       if (place(selected, bucket, index)) setSelected(null);
-    } else if (occupant) {
-      setSelected(occupant);
-    }
+    } else if (occupant) setSelected(occupant);
   };
 
+  const actualIn = (bucket: SwissBucket) => teams.filter((t) => results.get(t.id) === bucket).map((t) => t.id);
+
+  const renderBucket = (bucket: SwissBucket) => (
+    <BucketBox key={bucket} title={groups ? `Проходят дальше · ${slots.advance.length}` : BUCKET_TITLE[bucket]} tone={bucket === '0-3' ? 'out' : 'in'} hot={overBucket === bucket}>
+      {showResults && results.size > 0
+        ? actualIn(bucket).map((id) => <Emblem key={id} team={byId.get(id)} mark={slots[bucket].includes(id) ? 'hit' : undefined} />)
+        : slots[bucket].map((id, i) => (
+            <PickSlot
+              key={i}
+              id={`slot|${bucket}|${i}`}
+              team={id ? byId.get(id) ?? null : null}
+              locked={locked}
+              armed={!!selected && !locked}
+              selected={!!id && id === selected}
+              hidden={id === dragging}
+              verdict={id && results.size ? (results.get(id) === bucket ? 'hit' : results.has(id) ? 'miss' : undefined) : undefined}
+              onTap={() => tapSlot(bucket, i, id)}
+              onRemove={() => id && onChange(removeTeam(slots, id))}
+            />
+          ))}
+    </BucketBox>
+  );
+
+  const renderBox = (b: Box, i: number): ReactNode => {
+    if (b.kind === 'bucket') return wide && slots[b.bucket].length ? renderBucket(b.bucket) : null;
+    if (b.kind === 'out') {
+      const [w] = b.record.split(':').map(Number);
+      const ids = teams.filter((t) => records.get(t.id)?.l === 3 && records.get(t.id)?.w === w).map((t) => t.id);
+      return (
+        <BucketBox key={`out-${b.record}`} title={`${b.record} — выбыли`} tone="out" muted>
+          {ids.length ? ids.map((id) => <Emblem key={id} team={byId.get(id)} />) : <span className="px-1 text-[11px] text-[#b89a7a]">—</span>}
+        </BucketBox>
+      );
+    }
+    const list = matches.filter((m) => m.pool === b.pool).sort((x, y) => x.ord - y.ord);
+    return <PoolBox key={`${b.pool}-${i}`} label={b.pool} matches={list} expected={POOL_SIZE[b.pool] ?? list.length} byId={byId} />;
+  };
+
+  const groupNames = [...new Set(matches.map((m) => m.pool))].sort();
   const selectedAt = selected ? findTeam(slots, selected) : null;
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={collision}
-      onDragStart={onDragStart}
+      onDragStart={(e) => {
+        setDragging(String(e.active.data.current?.teamId));
+        setSelected(null);
+      }}
       onDragOver={(e) => {
         const id = e.over ? String(e.over.id) : null;
         setOverBucket(id === 'pool' ? 'pool' : id ? (bucketOfSlotId(id)?.bucket ?? null) : null);
@@ -113,72 +190,57 @@ export function SwissBoard({
         setOverBucket(null);
       }}
     >
-      <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        {/* ----- Витрина 16 команд ----- */}
-        <TeamPool
-          teams={teams}
-          slots={slots}
-          locked={locked}
-          selected={selected}
-          dragging={dragging}
-          isOver={overBucket === 'pool'}
-          results={results}
-          onSelect={(id) => setSelected((s) => (s === id ? null : id))}
-        />
+      <div className="grid gap-3 lg:grid-cols-[176px_minmax(0,1fr)]">
+        <TeamPool teams={teams} slots={slots} locked={locked} selected={selected} dragging={dragging} isOver={overBucket === 'pool'} onSelect={(id) => setSelected((s) => (s === id ? null : id))} />
 
-        {/* ----- Секции прогноза ----- */}
-        <div className="grid grid-cols-2 content-start gap-2 sm:gap-3">
-          {[SWISS_BUCKETS[0], SWISS_BUCKETS[2], SWISS_BUCKETS[1]].map((b) => {
-            const tone = TONE[b.tone];
-            const filled = slots[b.key].filter(Boolean).length;
-            const hot = overBucket === b.key;
-            return (
-              <section
-                key={b.key}
-                className={clsx(
-                  'relative rounded-md border border-l-2 bg-carbon p-2 transition-shadow duration-200 sm:p-3',
-                  b.key === 'advance' && 'col-span-2',
-                  hot ? `${tone.border} ${tone.glow}` : 'border-line',
+        {!wide && !groups && (
+          <div className="grid grid-cols-2 gap-2">
+            {bucketsInUse.includes('3-0') && renderBucket('3-0')}
+            {bucketsInUse.includes('0-3') && renderBucket('0-3')}
+            {bucketsInUse.includes('advance') && <div className="col-span-2">{renderBucket('advance')}</div>}
+          </div>
+        )}
+
+        <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
+          {groups ? (
+            <div className="mx-auto flex w-max items-start gap-3">
+              <div className="grid grid-cols-2 gap-2">
+                {groupNames.length ? (
+                  groupNames.map((g) => <PoolBox key={g} label={g} matches={matches.filter((m) => m.pool === g)} expected={0} byId={byId} />)
+                ) : (
+                  <div className="col-span-2 w-72 rounded border border-[#4a3628] bg-[#2a1e16] px-3 py-6 text-center text-xs text-[#b89a7a]">Матчи групп появятся после жеребьёвки</div>
                 )}
-                style={{ borderLeftColor: tone.hex }}
-                aria-label={`${b.label} — ${b.hint}`}
-              >
-                <header className="mb-1.5 flex items-center gap-2 sm:mb-2">
-                  <div className={clsx('num grid h-6 shrink-0 place-items-center rounded-sm px-2 text-sm font-bold sm:h-7 sm:text-base', tone.bg, tone.text)}>{b.label}</div>
-                  <div className="min-w-0 truncate font-display text-xs text-white sm:text-sm">{b.hint}</div>
-                  <div className={clsx('num ml-auto text-sm font-bold', filled === b.slots ? tone.text : 'text-mute')}>
-                    {filled}/{b.slots}
-                  </div>
-                </header>
-                <div className={clsx('grid gap-1.5 sm:gap-2', b.slots === 2 ? 'grid-cols-2' : 'grid-cols-4')}>
-                  {slots[b.key].map((teamId, i) => (
-                    <Slot
-                      key={i}
-                      id={`slot|${b.key}|${i}`}
-                      team={teamId ? byId.get(teamId) ?? null : null}
-                      tone={b.tone}
-                      locked={locked}
-                      selected={!!teamId && teamId === selected}
-                      armed={!!selected && !locked}
-                      result={teamId ? results.get(teamId) : undefined}
-                      bucket={b.key}
-                      hidden={teamId === dragging}
-                      onTap={() => tapSlot(b.key, i, teamId)}
-                      onRemove={() => teamId && onChange(removeTeam(slots, teamId))}
-                    />
+              </div>
+              <div className="flex w-[300px] flex-col gap-2">
+                {renderBucket('advance')}
+                <BucketBox title="Выбыли" tone="out" muted>
+                  {teams.filter((t) => results.get(t.id) === 'eliminated').map((t) => (
+                    <Emblem key={t.id} team={t} />
                   ))}
+                  {!results.size && <span className="px-1 text-[11px] text-[#b89a7a]">—</span>}
+                </BucketBox>
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto flex w-max items-center gap-3 xl:gap-5">
+              {SWISS_COLUMNS.map((col, ci) => (
+                <div key={ci} className="flex w-[152px] flex-col justify-center gap-2 xl:w-[168px]">
+                  {col.map(renderBox)}
                 </div>
-              </section>
-            );
-          })}
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
-        {dragging && byId.get(dragging) ? <Ghost team={byId.get(dragging)!} /> : null}
+      <DragOverlay dropAnimation={{ duration: 160, easing: 'ease-out' }}>
+        {dragging && byId.get(dragging) ? (
+          <div className="grid h-12 w-12 place-items-center rounded border border-gold bg-[#3a2a1f] shadow-2xl shadow-black/70">
+            <TeamLogo team={byId.get(dragging)} size={36} />
+          </div>
+        ) : null}
       </DragOverlay>
 
-      {/* ----- Панель быстрого выбора (тап) ----- */}
       <AnimatePresence>
         {selected && !locked && byId.get(selected) && (
           <motion.div
@@ -186,32 +248,31 @@ export function SwissBoard({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', damping: 26, stiffness: 340 }}
-            className="fixed inset-x-0 bottom-0 z-50 border-t border-gold/40 bg-carbon/98 safe-bottom shadow-2xl shadow-black"
+            className="fixed inset-x-0 bottom-0 z-50 border-t border-gold/40 bg-[#14100c] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black"
           >
             <div className="safe-x mx-auto flex max-w-[1500px] flex-wrap items-center gap-2 pt-3">
               <div className="flex min-w-0 items-center gap-2 pr-2">
                 <TeamLogo team={byId.get(selected)} size={32} />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold text-white">{byId.get(selected)!.name}</div>
-                  <div className="label">Куда поставить?</div>
+                  <div className="text-[11px] text-mute">Куда поставить?</div>
                 </div>
               </div>
               <div className="ml-auto flex flex-wrap gap-2">
-                {SWISS_BUCKETS.map((b) => {
-                  const full = !slots[b.key].includes(null) && selectedAt?.bucket !== b.key;
+                {bucketsInUse.map((b) => {
+                  const full = !slots[b].includes(null) && selectedAt?.bucket !== b;
                   return (
                     <button
-                      key={b.key}
+                      key={b}
                       disabled={full}
-                      onClick={() => place(selected, b.key) && setSelected(null)}
+                      onClick={() => place(selected, b) && setSelected(null)}
                       className={clsx(
-                        'h-11 whitespace-nowrap rounded-md border px-3.5 font-display text-sm transition disabled:opacity-30',
-                        TONE[b.tone].border,
-                        TONE[b.tone].text,
-                        selectedAt?.bucket === b.key ? TONE[b.tone].bg : 'bg-ink',
+                        'h-11 whitespace-nowrap rounded border px-3 font-display text-sm transition disabled:opacity-30',
+                        b === '0-3' ? 'border-ruby/60 text-red-300' : 'border-emerald/60 text-emerald',
+                        selectedAt?.bucket === b && 'bg-white/10',
                       )}
                     >
-                      {b.label}
+                      {groups ? 'Проходит' : b === 'advance' ? '3:1 3:2' : b.replace('-', ':')}
                     </button>
                   );
                 })}
@@ -221,12 +282,12 @@ export function SwissBoard({
                       onChange(removeTeam(slots, selected));
                       setSelected(null);
                     }}
-                    className="h-11 whitespace-nowrap rounded-md border border-line bg-ink px-3 text-xs font-bold uppercase tracking-wider text-fog"
+                    className="h-11 whitespace-nowrap rounded border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog"
                   >
                     Убрать
                   </button>
                 )}
-                <button onClick={() => setSelected(null)} className="h-11 w-11 rounded-md border border-line bg-ink text-mute" aria-label="Отменить выбор">
+                <button onClick={() => setSelected(null)} className="h-11 w-11 rounded border border-line text-mute" aria-label="Отменить выбор">
                   ✕
                 </button>
               </div>
@@ -238,7 +299,7 @@ export function SwissBoard({
   );
 }
 
-// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------- части
 
 function TeamPool({
   teams,
@@ -247,7 +308,6 @@ function TeamPool({
   selected,
   dragging,
   isOver,
-  results,
   onSelect,
 }: {
   teams: Team[];
@@ -256,57 +316,26 @@ function TeamPool({
   selected: string | null;
   dragging: string | null;
   isOver: boolean;
-  results: Map<string, ResultBucket>;
   onSelect: (id: string) => void;
 }) {
   const { setNodeRef } = useDroppable({ id: 'pool', disabled: locked });
   return (
-    <section
-      ref={setNodeRef}
-      className={clsx('panel h-fit p-2 transition sm:p-3', isOver && 'border-fog/50')}
-      aria-label="Команды этапа"
-    >
-      <div className="mb-2 hidden items-center justify-between gap-2 sm:flex">
-        <div className="font-display text-xs text-white sm:text-sm">Команды этапа · {teams.length}</div>
-        <div className="truncate text-[11px] text-mute">Перетащите в слот или нажмите</div>
+    <section ref={setNodeRef} className={clsx('h-fit rounded border bg-[#1f1610] p-2 transition', isOver ? 'border-[#c9a36b]' : 'border-[#3d2c1f]')} aria-label="Команды этапа">
+      <div className="mb-2 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c9a36b]">
+        <span>Команды · {teams.length}</span>
+        <span className="font-normal normal-case tracking-normal text-[#9c8064]">тащите в корзину</span>
       </div>
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-8 gap-1 lg:grid-cols-2 lg:gap-1.5">
         {teams.map((t) => (
-          <PoolCard
-            key={t.id}
-            team={t}
-            at={findTeam(slots, t.id)?.bucket ?? null}
-            locked={locked}
-            selected={selected === t.id}
-            hidden={dragging === t.id}
-            result={results.get(t.id)}
-            onSelect={() => onSelect(t.id)}
-          />
+          <PoolItem key={t.id} team={t} at={findTeam(slots, t.id)?.bucket ?? null} locked={locked} selected={selected === t.id} hidden={dragging === t.id} onSelect={() => onSelect(t.id)} />
         ))}
       </div>
     </section>
   );
 }
 
-function PoolCard({
-  team,
-  at,
-  locked,
-  selected,
-  hidden,
-  result,
-  onSelect,
-}: {
-  team: Team;
-  at: SwissBucket | null;
-  locked: boolean;
-  selected: boolean;
-  hidden: boolean;
-  result?: ResultBucket;
-  onSelect: () => void;
-}) {
+function PoolItem({ team, at, locked, selected, hidden, onSelect }: { team: Team; at: SwissBucket | null; locked: boolean; selected: boolean; hidden: boolean; onSelect: () => void }) {
   const { setNodeRef, listeners, attributes } = useDraggable({ id: `team|${team.id}|pool`, data: { teamId: team.id }, disabled: locked });
-  const tone = at ? TONE[SWISS_BUCKETS.find((b) => b.key === at)!.tone] : null;
   return (
     <button
       ref={setNodeRef}
@@ -315,175 +344,159 @@ function PoolCard({
       type="button"
       onClick={locked ? undefined : onSelect}
       aria-pressed={selected}
-      aria-label={`${team.name}${at ? `, в секции ${at}` : ''}`}
+      title={team.name}
+      aria-label={`${team.name}${at ? ', уже в прогнозе' : ''}`}
       className={clsx(
-        'group relative flex h-11 sm:h-[52px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 overflow-hidden rounded border bg-ink px-1 text-center transition sm:flex-row sm:justify-start sm:gap-2 sm:px-2 sm:text-left',
+        'relative flex touch-manipulation select-none flex-col items-center gap-0.5 rounded border py-1 transition lg:flex-row lg:gap-1.5 lg:px-1.5',
         locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing',
-        selected ? 'border-gold ring-1 ring-gold' : 'border-line-2 hover:border-fog/40',
-        at && !selected && 'opacity-45',
-        hidden && 'opacity-20',
+        selected ? 'border-gold bg-gold/15' : 'border-transparent hover:border-[#5a4330] hover:bg-[#2a1e16]',
+        at && !selected && 'opacity-35',
+        hidden && 'opacity-15',
       )}
     >
-      <span className="absolute inset-y-0 left-0 w-0.5" style={{ background: team.color }} aria-hidden />
-      <TeamLogo team={team} size={26} className="shrink-0" />
-      <span className="min-w-0 max-w-full">
-        <span className="hidden truncate text-[13px] font-semibold leading-tight text-white sm:block">{team.name}</span>
-        <span className="block truncate font-mono text-[10px] font-bold tracking-wider text-mute">
-          {team.tag}
-          <span className="hidden sm:inline"> · {team.region}</span>
-        </span>
-      </span>
-      {at && tone && (
-        <span className={clsx('absolute right-0.5 top-0.5 rounded-sm px-1 font-mono text-[8px] font-bold sm:right-1 sm:top-1 sm:text-[9px]', tone.bg, tone.text)}>
-          {SWISS_BUCKETS.find((b) => b.key === at)!.label}
-        </span>
-      )}
-      {result && !at && (
-        <span className="absolute right-1.5 top-1.5 rounded bg-white/5 px-1 font-mono text-[9px] text-mute">{result === 'advance' ? '3-1/3-2' : result === 'eliminated' ? 'OUT' : result}</span>
-      )}
+      <TeamLogo team={team} size={30} className="shrink-0" />
+      <span className="max-w-full truncate font-mono text-[9px] font-bold text-[#d9c4a5] lg:text-[11px]">{team.tag}</span>
+      {at && <span className={clsx('absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full', at === '0-3' ? 'bg-ruby' : 'bg-emerald')} />}
     </button>
   );
 }
 
-function Slot({
+function PoolBox({ label, matches, expected, byId }: { label: string; matches: SwissMatch[]; expected: number; byId: Map<string, Team> }) {
+  const rows = Math.max(matches.length, expected);
+  return (
+    <div className="relative rounded border border-[#4a3628] bg-[#3a2a1f] px-1.5 pb-1.5 pt-4">
+      <span className="absolute right-1.5 top-0.5 font-mono text-[10px] font-bold italic text-[#d9c4a5]">{label}</span>
+      <div className="space-y-0.5">
+        {Array.from({ length: rows }).map((_, i) => {
+          const m = matches[i];
+          if (!m) {
+            return (
+              <div key={i} className="flex h-7 items-center justify-between rounded bg-black/15 px-1.5 text-[11px] text-[#9c8064]">
+                <span>?</span>
+                <span className="font-mono">– : –</span>
+                <span>?</span>
+              </div>
+            );
+          }
+          const aWin = m.winner === m.team_a;
+          const bWin = m.winner === m.team_b;
+          return (
+            <div key={m.id} className="flex h-7 items-center justify-between gap-1 rounded px-1" title={`${byId.get(m.team_a)?.name ?? ''} — ${byId.get(m.team_b)?.name ?? ''}`}>
+              <span className={clsx(!aWin && m.winner && 'opacity-40')}>
+                <TeamLogo team={byId.get(m.team_a)} size={22} />
+              </span>
+              <span className="num whitespace-nowrap text-[12px] font-bold">
+                <span className={aWin ? 'text-white' : 'text-[#b89a7a]'}>{m.score_a ?? '–'}</span>
+                <span className="mx-0.5 text-[#9c8064]">:</span>
+                <span className={bWin ? 'text-white' : 'text-[#b89a7a]'}>{m.score_b ?? '–'}</span>
+              </span>
+              <span className={clsx(!bWin && m.winner && 'opacity-40')}>
+                <TeamLogo team={byId.get(m.team_b)} size={22} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {/* стрелки веток: победители — вверх, проигравшие — вниз */}
+      <svg className="absolute -right-2.5 top-1/4 h-3 w-3" viewBox="0 0 12 12" aria-hidden>
+        <path d="M1 9 L9 3 M5 3 H9 V7" stroke="#4ade80" strokeWidth="2" fill="none" />
+      </svg>
+      <svg className="absolute -right-2.5 bottom-1/4 h-3 w-3" viewBox="0 0 12 12" aria-hidden>
+        <path d="M1 3 L9 9 M5 9 H9 V5" stroke="#f87171" strokeWidth="2" fill="none" />
+      </svg>
+    </div>
+  );
+}
+
+function BucketBox({ title, tone, hot, muted, children }: { title: string; tone: 'in' | 'out'; hot?: boolean; muted?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={clsx(
+        'rounded border px-2 pb-2 pt-1.5 transition',
+        tone === 'in' ? 'border-[#2f7a4c] bg-[#1f4a31]' : 'border-[#7a2a38] bg-[#4d1a24]',
+        muted && 'opacity-80',
+        hot && 'ring-2 ring-gold',
+      )}
+    >
+      <div className={clsx('mb-1.5 text-center text-[10px] font-bold uppercase tracking-[0.1em]', tone === 'in' ? 'text-[#b8f0c8]' : 'text-[#f5c2c9]')}>{title}</div>
+      <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+function Emblem({ team, mark }: { team?: Team; mark?: 'hit' }) {
+  return (
+    <span className={clsx('relative grid h-10 w-10 place-items-center rounded bg-black/20', mark === 'hit' && 'ring-2 ring-emerald')} title={team?.name}>
+      <TeamLogo team={team} size={30} />
+      {mark === 'hit' && <span className="absolute -right-1 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-emerald text-[8px] font-bold text-ink">✓</span>}
+    </span>
+  );
+}
+
+function PickSlot({
   id,
   team,
-  tone,
   locked,
-  selected,
   armed,
-  result,
-  bucket,
+  selected,
   hidden,
+  verdict,
   onTap,
   onRemove,
 }: {
   id: string;
   team: Team | null;
-  tone: keyof typeof TONE;
   locked: boolean;
-  selected: boolean;
   armed: boolean;
-  result?: ResultBucket;
-  bucket: SwissBucket;
+  selected: boolean;
   hidden: boolean;
+  verdict?: 'hit' | 'miss';
   onTap: () => void;
   onRemove: () => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id, disabled: locked });
-  const t = TONE[tone];
-  const verdict = team && result ? (result === bucket ? 'hit' : 'miss') : null;
-
+  const drop = useDroppable({ id, disabled: locked });
+  const drag = useDraggable({ id: `team|${team?.id ?? id}|slot`, data: { teamId: team?.id }, disabled: !team || locked });
   return (
-    <div
-      ref={setNodeRef}
-      className={clsx(
-        'relative h-10 rounded border transition sm:h-12',
-        isOver
-          ? `${t.border} ${t.bg}`
-          : verdict === 'hit'
-            ? 'border-emerald/70 bg-emerald/10'
-            : verdict === 'miss'
-              ? 'border-ruby/70 bg-ruby/10'
-              : team
-                ? 'border-line-2 bg-carbon-2'
-                : armed
-                  ? 'border-dashed border-fog/40 bg-ink/50'
-                  : 'border-dashed border-line bg-ink/50',
-      )}
-    >
+    <div ref={drop.setNodeRef} className="relative">
       {team && !hidden ? (
-        <SlotChip
-          team={team}
-          locked={locked}
-          selected={selected}
-          toneHex={t.hex}
-          verdict={verdict}
-          onTap={onTap}
-          onRemove={onRemove}
-        />
+        <motion.button
+          ref={drag.setNodeRef}
+          {...drag.listeners}
+          {...drag.attributes}
+          type="button"
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', damping: 16, stiffness: 380 }}
+          onClick={onTap}
+          onDoubleClick={() => !locked && onRemove()}
+          title={`${team.name}${locked ? '' : ' — двойной клик, чтобы убрать'}`}
+          className={clsx(
+            'grid h-10 w-10 touch-manipulation place-items-center rounded bg-black/25',
+            !locked && 'cursor-grab active:cursor-grabbing',
+            selected && 'ring-2 ring-gold',
+            verdict === 'hit' && 'ring-2 ring-emerald',
+            verdict === 'miss' && 'ring-2 ring-ruby',
+            drop.isOver && 'ring-2 ring-gold',
+          )}
+        >
+          <TeamLogo team={team} size={30} />
+        </motion.button>
       ) : (
         <button
           type="button"
-          onClick={onTap}
           disabled={locked}
-          className="flex h-full w-full items-center justify-center gap-2 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest text-mute/70"
+          onClick={onTap}
           aria-label="Пустой слот"
+          className={clsx(
+            'grid h-10 w-10 place-items-center rounded border border-dashed text-lg leading-none',
+            drop.isOver ? 'border-gold bg-gold/20 text-gold' : armed ? 'border-white/60 text-white/80' : 'border-white/25 text-white/40',
+          )}
         >
-          {locked ? '—' : <span className={clsx('text-lg leading-none', armed ? t.text : '')}>+</span>}
+          {locked ? '' : '+'}
         </button>
       )}
-    </div>
-  );
-}
-
-function SlotChip({
-  team,
-  locked,
-  selected,
-  toneHex,
-  verdict,
-  onTap,
-  onRemove,
-}: {
-  team: Team;
-  locked: boolean;
-  selected: boolean;
-  toneHex: string;
-  verdict: 'hit' | 'miss' | null;
-  onTap: () => void;
-  onRemove: () => void;
-}) {
-  const { setNodeRef, listeners, attributes } = useDraggable({ id: `team|${team.id}|slot`, data: { teamId: team.id }, disabled: locked });
-  return (
-    <motion.div
-      ref={setNodeRef}
-      initial={{ scale: 0.86, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1, boxShadow: [`0 0 0 2px ${toneHex}`, `0 0 0 0px ${toneHex}00`] }}
-      transition={{ type: 'spring', damping: 18, stiffness: 380, boxShadow: { duration: 0.6 } }}
-      className={clsx(
-        'flex h-full items-center gap-1.5 rounded px-1.5 sm:gap-2 sm:px-2',
-        !locked && 'cursor-grab touch-manipulation active:cursor-grabbing',
-        selected && 'ring-2 ring-gold',
-      )}
-      style={verdict ? undefined : { background: `linear-gradient(90deg, ${team.color}1c, transparent 60%)` }}
-      {...listeners}
-      {...attributes}
-      onClick={onTap}
-    >
-      <TeamLogo team={team} size={28} className="shrink-0" />
-      <div className="min-w-0 flex-1">
-        <div className="hidden truncate text-[13px] font-semibold leading-tight text-white sm:block">{team.name}</div>
-        <div className="truncate font-mono text-[10px] font-bold tracking-wider text-fog sm:font-normal sm:text-mute">{team.tag}</div>
-      </div>
-      {verdict === 'hit' && <span className="font-bold text-emerald" aria-label="Угадано">✓</span>}
-      {verdict === 'miss' && <span className="font-bold text-ruby" aria-label="Ошибка">✕</span>}
-      {!locked && !verdict && (
-        <button
-          type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          className="hidden h-7 w-7 shrink-0 place-items-center rounded text-mute hover:bg-white/10 hover:text-white sm:grid"
-          aria-label={`Убрать ${team.name}`}
-        >
-          ×
-        </button>
-      )}
-    </motion.div>
-  );
-}
-
-function Ghost({ team }: { team: Team }) {
-  return (
-    <div className="flex w-56 rotate-2 items-center gap-2.5 rounded-md border border-gold bg-carbon-2 p-2.5 shadow-2xl shadow-black/70">
-      <TeamLogo team={team} size={38} />
-      <div className="min-w-0">
-        <div className="truncate text-sm font-bold text-white">{team.name}</div>
-        <div className="font-mono text-[10px] tracking-widest text-gold">{team.tag}</div>
-      </div>
+      {verdict === 'miss' && <span className="absolute -right-1 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-ruby text-[8px] font-bold text-white">✕</span>}
+      {verdict === 'hit' && <span className="absolute -right-1 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-emerald text-[8px] font-bold text-ink">✓</span>}
     </div>
   );
 }

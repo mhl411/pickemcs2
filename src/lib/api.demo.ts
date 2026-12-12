@@ -22,6 +22,8 @@ import type {
   StageTeam,
   SwissPick,
   SwissResult,
+  SwissMatch,
+  TournamentFormat,
   Team,
   TenureTier,
   TierConfig,
@@ -29,11 +31,12 @@ import type {
   Withdrawal,
 } from './types';
 import { uuid } from './format';
+import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './demo-world';
 
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 interface DemoDB {
-  v: 4;
+  v: 5;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -41,6 +44,7 @@ interface DemoDB {
   stageTeams: StageTeam[];
   swissResults: SwissResult[];
   matches: PlayoffMatch[];
+  swissMatches: SwissMatch[];
   questions: QuestionRow[];
   options: BonusOption[];
   plans: Plan[];
@@ -71,47 +75,70 @@ const TEAMS: [string, string, Region, string][] = [
   ['OG', 'OG', 'EU', '#38BDF8'], ['SAW', 'SAW', 'EU', '#E879F9'],
 ];
 
-function buildTournament(db: DemoDB, opts: {
-  slug: string; name: string; startsIn: number; base: number; vip?: boolean; location: string;
-  s1: string[]; s2: string[]; qf: [string, string][]; questions: boolean;
-}) {
+const QUESTIONS: [string, number, string[]][] = [
+  ['MVP турнира', 5, ['ZywOo', 'donk', 'm0NESY', 'sh1ro', 'ropz', 'Другой игрок']],
+  ['Карта с наибольшим числом раундов', 3, ['Mirage', 'Inferno', 'Nuke', 'Ancient', 'Anubis', 'Dust2', 'Train']],
+  ['Будут ли овертаймы в финале?', 2, ['Да', 'Нет']],
+  ['Команда с лучшим K/D на турнире', 4, ['Vitality', 'Team Spirit', 'MOUZ', 'The MongolZ', 'Другая команда']],
+];
+
+function addTournament(
+  db: DemoDB,
+  o: {
+    slug: string; name: string; startsIn: number; base: number; location: string; format: TournamentFormat; size: 4 | 8 | 16;
+    vip?: boolean; rosters?: string[][]; firstRound?: [string, string][]; questions?: boolean; played?: boolean;
+  },
+) {
   const byTag = (tag: string) => db.teams.find((t) => t.tag === tag)!.id;
-  const starts = Date.now() + opts.startsIn;
+  const strength = (id: string) => db.teams.findIndex((t) => t.id === id);
+  const starts = Date.now() + o.startsIn;
   const t: Tournament = {
-    id: uuid(), season_id: db.seasons[0].id, slug: opts.slug, name: opts.name, logo_url: null, location: opts.location,
-    status: 'upcoming', starts_at: new Date(starts).toISOString(), ends_at: new Date(starts + 11 * DAY).toISOString(),
-    base_prize_cents: opts.base, grand_pool_pct: 60, master_pool_pct: 25, is_vip: !!opts.vip, settled_at: null,
+    id: uuid(), season_id: db.seasons[0].id, slug: o.slug, name: o.name, logo_url: null, location: o.location,
+    status: o.played ? 'live' : 'upcoming', starts_at: new Date(starts).toISOString(), ends_at: new Date(starts + 12 * DAY).toISOString(),
+    base_prize_cents: o.base, grand_pool_pct: 60, master_pool_pct: 25, is_vip: !!o.vip, settled_at: null, format: o.format, playoff_size: o.size,
   };
   db.tournaments.push(t);
-  const names = ['Stage 1: Opening', 'Stage 2: Elimination', 'Stage 3: Playoffs'];
-  const stages = [0, 1, 2].map((i): Stage => ({
-    id: uuid(), tournament_id: t.id, ord: (i + 1) as 1 | 2 | 3, kind: i < 2 ? 'swiss' : 'playoffs',
-    name: names[i], lock_at: new Date(starts + i * 4 * DAY).toISOString(), status: 'open',
-  }));
+  const { stages, matches } = createStructure(t, o.played ? 'locked' : 'open');
   db.stages.push(...stages);
-  opts.s1.forEach((tag, i) => db.stageTeams.push({ stage_id: stages[0].id, team_id: byTag(tag), seed: i + 1 }));
-  opts.s2.forEach((tag, i) => db.stageTeams.push({ stage_id: stages[1].id, team_id: byTag(tag), seed: i + 1 }));
-  const rounds: [1 | 2 | 3, number][] = [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [3, 1]];
-  for (const [round, slot] of rounds) {
-    const pair = round === 1 ? opts.qf[slot - 1] : null;
-    db.matches.push({
-      id: uuid(), stage_id: stages[2].id, round, slot,
-      team_a: pair ? byTag(pair[0]) : null, team_b: pair ? byTag(pair[1]) : null, winner: null,
+  db.matches.push(...matches);
+  const bucketStages = stages.filter((s) => s.kind === 'swiss');
+
+  if (o.played) {
+    // «сыгранный» Major: 32 команды, лучшие 8 приглашены в Stage 3, следующие 8 — в Stage 2
+    const ids = db.teams.map((x) => x.id);
+    const entry: DemoDB['entries'][string] = { swiss: [], playoffs: [], bonus: [] };
+    let carry = ids.slice(16, 32);
+    const invited = [ids.slice(8, 16), ids.slice(0, 8)];
+    bucketStages.forEach((st, i) => {
+      const roster = i === 0 ? carry : [...invited[i - 1], ...carry];
+      roster.forEach((team_id, k) => db.stageTeams.push({ stage_id: st.id, team_id, seed: k + 1 }));
+      const sim = simulateSwiss(st.id, roster, strength, 77 + i * 13);
+      db.swissMatches.push(...sim.matches);
+      db.swissResults.push(...sim.results);
+      entry.swiss.push(...demoSwissPicks(st.id, roster, strength, st));
+      carry = sim.advanced;
+    });
+    entry.playoffs = playPlayoffs(matches, carry, strength, 311);
+    db.entries[t.id] = entry;
+  } else {
+    (o.rosters ?? []).forEach((tags, i) => {
+      const st = bucketStages[i];
+      if (st) tags.forEach((tag, k) => db.stageTeams.push({ stage_id: st.id, team_id: byTag(tag), seed: k + 1 }));
+    });
+    const first = matches.filter((m) => m.round === 1).sort((a, b) => a.slot - b.slot);
+    (o.firstRound ?? []).forEach(([a, b], i) => {
+      if (first[i]) {
+        first[i].team_a = byTag(a);
+        first[i].team_b = byTag(b);
+      }
     });
   }
-  if (opts.questions) {
-    const qs: [string, number, string[]][] = [
-      ['MVP турнира', 5, ['ZywOo', 'donk', 'm0NESY', 'sh1ro', 'ropz', 'Другой игрок']],
-      ['Карта с наибольшим числом раундов', 3, ['Mirage', 'Inferno', 'Nuke', 'Ancient', 'Anubis', 'Dust2', 'Train']],
-      ['Будут ли овертаймы в Гранд-финале?', 2, ['Да', 'Нет']],
-      ['Команда с лучшим K/D на турнире', 4, ['Vitality', 'Team Spirit', 'MOUZ', 'The MongolZ', 'Другая команда']],
-    ];
-    qs.forEach(([prompt, points, opts2], i) => {
-      const q: QuestionRow = {
-        id: uuid(), tournament_id: t.id, ord: i + 1, prompt, points, lock_at: t.starts_at, correct_option_id: null, is_void: false,
-      };
+
+  if (o.questions) {
+    QUESTIONS.forEach(([prompt, points, labels], i) => {
+      const q: QuestionRow = { id: uuid(), tournament_id: t.id, ord: i + 1, prompt, points, lock_at: t.starts_at, correct_option_id: null, is_void: false };
       db.questions.push(q);
-      opts2.forEach((label, j) => db.options.push({ id: uuid(), question_id: q.id, label, team_id: null, ord: j + 1 }));
+      labels.forEach((label, j) => db.options.push({ id: uuid(), question_id: q.id, label, team_id: null, ord: j + 1 }));
     });
   }
 }
@@ -120,7 +147,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 4,
+    v: 5,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -128,7 +155,7 @@ function seed(): DemoDB {
       payout_table: [35, 20, 12, 8, 6, 5, 4, 4, 3, 3], pts_swiss_30: 5, pts_swiss_advance: 2, pts_swiss_03: 5,
       pts_playoff_qf: 3, pts_playoff_sf: 5, pts_playoff_final: 10, stage_multipliers: [1, 1.25, 1.5], bonus_multiplier: 1, vip_multiplier: 1.5,
     }],
-    tournaments: [], stages: [], stageTeams: [], swissResults: [], matches: [], questions: [], options: [],
+    tournaments: [], stages: [], stageTeams: [], swissResults: [], matches: [], swissMatches: [], questions: [], options: [],
     plans: [{ id: uuid(), code: 'club-monthly', title: 'Клубная подписка · месяц', price_cents: 999, currency: 'USD', period_months: 1, is_active: true, sort: 1 }],
     tiers: [
       { tier: 'contender', title: 'Contender', min_months: 1, season_bonus_pct: 0, shields_per_season: 0, priority_payout: false, vip_access: false, gold_frame: false },
@@ -145,17 +172,30 @@ function seed(): DemoDB {
     session: { userId: 'demo-user', email: 'demo@pickem.club' },
   };
 
-  buildTournament(db, {
-    slug: 'winter-clash-2026', name: 'Winter Clash 2026', startsIn: 3 * DAY + 5 * 3_600_000, base: 500000, location: 'LAN · Арена',
-    s1: ['3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'LVG', 'TYL', 'NRG', 'B8', 'WC', 'M80'],
-    s2: ['FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'NRG', 'B8'],
-    qf: [['VIT', 'FUR'], ['MGLZ', 'G2'], ['TS', 'FAZE'], ['NAVI', 'MOUZ']], questions: true,
+  const S1 = ['3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'LVG', 'TYL', 'NRG', 'B8', 'WC', 'M80'];
+  const S2 = ['FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'NRG', 'B8'];
+  const S3 = ['VIT', 'MOUZ', 'TS', 'NAVI', 'FAZE', 'G2', 'MGLZ', 'AUR', 'FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER'];
+
+  addTournament(db, {
+    slug: 'autumn-major-2026', name: 'Autumn Major 2026', startsIn: -11 * DAY, base: 1000000, location: 'LAN · Арена',
+    format: 'major', size: 8, played: true,
   });
-  buildTournament(db, {
+  addTournament(db, {
+    slug: 'winter-clash-2026', name: 'Winter Clash 2026', startsIn: 3 * DAY + 5 * 3_600_000, base: 500000, location: 'LAN · Арена',
+    format: 'major', size: 8, rosters: [S1, S2, S3], firstRound: [['VIT', 'FUR'], ['MGLZ', 'G2'], ['TS', 'FAZE'], ['NAVI', 'MOUZ']], questions: true,
+  });
+  addTournament(db, {
+    slug: 'spring-league-2027', name: 'Spring League 2027', startsIn: 9 * DAY, base: 200000, location: 'Online · Лига',
+    format: 'groups_playoffs', size: 8, rosters: [S3],
+  });
+  addTournament(db, {
+    slug: 'community-cup-16', name: 'Community Cup', startsIn: 5 * DAY, base: 100000, location: 'Online · Кубок',
+    format: 'single_elim', size: 16,
+    firstRound: [['VIT', 'B8'], ['AUR', 'EF'], ['NAVI', 'COL'], ['FAZE', 'LGC'], ['MOUZ', 'GL'], ['G2', 'BIG'], ['TS', 'NRG'], ['MGLZ', 'HER']],
+  });
+  addTournament(db, {
     slug: 'legends-invitational', name: 'Legends Invitational', startsIn: 21 * DAY, base: 1500000, vip: true, location: 'VIP · Закрытый',
-    s1: ['VIT', 'MOUZ', 'TS', 'NAVI', 'FAZE', 'G2', 'MGLZ', 'AUR', 'FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER'],
-    s2: ['VIT', 'MOUZ', 'TS', 'NAVI', 'FAZE', 'G2', 'MGLZ', 'AUR', 'FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER'],
-    qf: [['VIT', 'AUR'], ['MOUZ', 'MGLZ'], ['TS', 'G2'], ['NAVI', 'FAZE']], questions: false,
+    format: 'major', size: 8, rosters: [S3, S3, S3], firstRound: [['VIT', 'AUR'], ['MOUZ', 'MGLZ'], ['TS', 'G2'], ['NAVI', 'FAZE']],
   });
 
   db.withdrawals = [
@@ -172,7 +212,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 4) return db;
+      if (db.v === 5) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
@@ -253,6 +293,7 @@ export function createDemoApi(): Api {
         stageTeams: db.stageTeams.filter((st) => ids.includes(st.stage_id)).sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0)),
         swissResults: db.swissResults.filter((r) => ids.includes(r.stage_id)),
         matches: db.matches.filter((m) => ids.includes(m.stage_id)).sort((a, b) => a.round - b.round || a.slot - b.slot),
+        swissMatches: db.swissMatches.filter((m) => ids.includes(m.stage_id)).sort((a, b) => a.round - b.round || a.ord - b.ord),
         questions: db.questions
           .filter((q) => q.tournament_id === tournament.id)
           .sort((a, b) => a.ord - b.ord)
@@ -418,17 +459,13 @@ export function createDemoApi(): Api {
         const row: Tournament = {
           id: uuid(), season_id: db.seasons[0]?.id ?? null, logo_url: null, location: null, status: 'draft',
           ends_at: new Date(starts + 11 * DAY).toISOString(), base_prize_cents: 0, grand_pool_pct: 60, master_pool_pct: 25,
-          is_vip: false, settled_at: null, slug: `t-${Date.now()}`, name: 'Новый турнир', starts_at: new Date(starts).toISOString(), ...t,
+          is_vip: false, settled_at: null, slug: `t-${Date.now()}`, name: 'Новый турнир', starts_at: new Date(starts).toISOString(),
+          format: 'major', playoff_size: 8, ...t,
         } as Tournament;
         db.tournaments.push(row);
-        const names = ['Stage 1: Opening', 'Stage 2: Elimination', 'Stage 3: Playoffs'];
-        const stages = [0, 1, 2].map((i): Stage => ({
-          id: uuid(), tournament_id: row.id, ord: (i + 1) as 1 | 2 | 3, kind: i < 2 ? 'swiss' : 'playoffs',
-          name: names[i], lock_at: new Date(starts + i * 4 * DAY).toISOString(), status: 'draft',
-        }));
+        const { stages, matches } = createStructure(row, 'draft');
         db.stages.push(...stages);
-        ([[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [3, 1]] as [1 | 2 | 3, number][]).forEach(([round, slot]) =>
-          db.matches.push({ id: uuid(), stage_id: stages[2].id, round, slot, team_a: null, team_b: null, winner: null }));
+        db.matches.push(...matches);
         commit();
         return row;
       },
@@ -438,6 +475,7 @@ export function createDemoApi(): Api {
         db.stages = db.stages.filter((s) => s.tournament_id !== id);
         db.stageTeams = db.stageTeams.filter((s) => !sids.includes(s.stage_id));
         db.matches = db.matches.filter((m) => !sids.includes(m.stage_id));
+        db.swissMatches = db.swissMatches.filter((m) => !sids.includes(m.stage_id));
         const qids = db.questions.filter((q) => q.tournament_id === id).map((q) => q.id);
         db.questions = db.questions.filter((q) => q.tournament_id !== id);
         db.options = db.options.filter((o) => !qids.includes(o.question_id));
@@ -467,14 +505,46 @@ export function createDemoApi(): Api {
         // зеркало серверного триггера propagate
         let m = db.matches.find((x) => x.id === matchId)!;
         m.winner = teamId;
-        while (m.round < 3) {
-          const next = db.matches.find((x) => x.stage_id === m.stage_id && x.round === m.round + 1 && x.slot === Math.ceil(m.slot / 2))!;
+        for (;;) {
+          const next = db.matches.find((x) => x.stage_id === m.stage_id && x.round === m.round + 1 && x.slot === Math.ceil(m.slot / 2));
+          if (!next) break;
           if (m.slot % 2 === 1) next.team_a = m.winner;
           else next.team_b = m.winner;
           if (next.winner && next.winner !== next.team_a && next.winner !== next.team_b) next.winner = null;
           m = next;
         }
         commit();
+      },
+      async setMatchScore(matchId, a, b) {
+        const m = db.matches.find((x) => x.id === matchId)!;
+        m.score_a = a;
+        m.score_b = b;
+        commit();
+      },
+      async saveSwissMatch(m) {
+        if (m.id) Object.assign(db.swissMatches.find((x) => x.id === m.id)!, m);
+        else db.swissMatches.push({ id: uuid(), ord: 0, best_of: 1, score_a: null, score_b: null, winner: null, ...m } as SwissMatch);
+        commit();
+      },
+      async deleteSwissMatch(id) {
+        db.swissMatches = db.swissMatches.filter((m) => m.id !== id);
+        commit();
+      },
+      async deriveSwissResults(stageId) {
+        // зеркало серверного admin_derive_swiss_results (не денежная операция)
+        const rec = new Map<string, { w: number; l: number }>();
+        for (const st of db.stageTeams.filter((x) => x.stage_id === stageId)) rec.set(st.team_id, { w: 0, l: 0 });
+        for (const m of db.swissMatches.filter((x) => x.stage_id === stageId && x.winner)) {
+          const loser = m.winner === m.team_a ? m.team_b : m.team_a;
+          if (rec.has(m.winner!)) rec.get(m.winner!)!.w++;
+          if (rec.has(loser)) rec.get(loser)!.l++;
+        }
+        const res = [...rec.entries()]
+          .filter(([, r]) => r.w >= 3 || r.l >= 3)
+          .map(([team_id, r]) => ({ stage_id: stageId, team_id, bucket: (r.w >= 3 && r.l === 0 ? '3-0' : r.w >= 3 ? 'advance' : r.w === 0 ? '0-3' : 'eliminated') as SwissResult['bucket'] }));
+        db.swissResults = [...db.swissResults.filter((r) => r.stage_id !== stageId), ...res];
+        commit();
+        return { count: res.length, complete: res.length === rec.size };
       },
       async setSwissResults(stageId, results) {
         db.swissResults = [...db.swissResults.filter((r) => r.stage_id !== stageId), ...results.map((r) => ({ ...r, stage_id: stageId }))];

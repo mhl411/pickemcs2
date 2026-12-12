@@ -28,11 +28,25 @@ export const RESULT_LABEL: Record<ResultBucket, string> = {
   eliminated: 'Вылет 1-3 / 2-3',
 };
 
-export const ROUND_LABEL: Record<1 | 2 | 3, string> = {
-  1: 'Quarterfinals',
-  2: 'Semifinals',
-  3: 'Grand Final',
+/** Название раунда плей-офф по расстоянию до финала */
+export function roundLabel(round: number, totalRounds: number): string {
+  const toFinal = totalRounds - round;
+  return ['Финал', 'Полуфиналы', 'Четвертьфиналы', '1/8 финала'][toFinal] ?? `Раунд ${round}`;
+}
+
+export const FORMAT_LABEL: Record<'major' | 'groups_playoffs' | 'single_elim', string> = {
+  major: 'Major: 3 × Swiss + Playoffs',
+  groups_playoffs: 'Группы + Playoffs',
+  single_elim: 'Single Elimination',
 };
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+/** Подпись вкладки этапа в стиле турнирного хаба: ЭТАП I / ЭТАП II / … / ПЛЕЙ-ОФФ */
+export function stageTabLabel(st: { kind: string; variant?: string; ord: number }, bucketIndex: number): string {
+  if (st.kind === 'playoffs') return 'Плей-офф';
+  if (st.variant === 'groups') return 'Группы';
+  return `Этап ${ROMAN[bucketIndex] ?? bucketIndex + 1}`;
+}
 
 export const TIER_META: Record<TenureTier, { title: string; range: string; color: string; ring: string }> = {
   contender: { title: 'Contender', range: '1-й месяц', color: '#9AA4B2', ring: 'ring-slate-400/40' },
@@ -85,7 +99,7 @@ export const ERROR_TEXT: Record<string, string> = {
   TOURNAMENT_SETTLED: 'Турнир уже рассчитан — результаты заблокированы',
   TEAM_HAS_PICKS: 'На команду уже есть прогнозы — удалить нельзя',
   STAGES_NOT_LOCKED: 'Не все этапы заблокированы',
-  SWISS_RESULTS_INCOMPLETE: 'Итоги швейцарки неполные (нужно 2 / 7 / 2 / 5)',
+  SWISS_RESULTS_INCOMPLETE: 'Итоги этапа неполные: число команд в корзинах не совпадает с настройкой этапа',
   PLAYOFF_RESULTS_INCOMPLETE: 'Не все матчи плей-офф имеют победителя',
   BONUS_RESULTS_INCOMPLETE: 'Не у всех бонусных вопросов отмечен ответ',
   SEASON_REQUIRED: 'Турнир не привязан к сезону',
@@ -108,6 +122,7 @@ export const ERROR_TEXT: Record<string, string> = {
   INVALID_TRANSITION: 'Недопустимая смена статуса',
   NO_ACTIVE_SUBSCRIPTION: 'Нет активной подписки',
   PLAN_NOT_FOUND: 'Тариф не найден',
+  DERIVE_SWISS_ONLY: 'Корзины по матчам считаются только для швейцарки',
   DEMO_SERVER_ONLY: 'Операция выполняется только на сервере (RPC). Подключите Supabase.',
 };
 

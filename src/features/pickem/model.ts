@@ -7,14 +7,23 @@ export interface SlotRef {
   index: number;
 }
 
-export const emptySlots = (): SwissSlots => ({
-  '3-0': Array(2).fill(null),
-  advance: Array(7).fill(null),
-  '0-3': Array(2).fill(null),
+/** Число слотов в корзинах этапа (настраивается в админке; по умолчанию швейцарка 2 / 6 / 2) */
+export interface SlotConfig {
+  slots_30: number;
+  slots_adv: number;
+  slots_03: number;
+}
+export const DEFAULT_CFG: SlotConfig = { slots_30: 2, slots_adv: 6, slots_03: 2 };
+export const totalSlots = (c: SlotConfig) => c.slots_30 + c.slots_adv + c.slots_03;
+
+export const emptySlots = (c: SlotConfig = DEFAULT_CFG): SwissSlots => ({
+  '3-0': Array(c.slots_30).fill(null),
+  advance: Array(c.slots_adv).fill(null),
+  '0-3': Array(c.slots_03).fill(null),
 });
 
-export function slotsFromPicks(picks: SwissPick[]): SwissSlots {
-  const s = emptySlots();
+export function slotsFromPicks(picks: SwissPick[], c: SlotConfig = DEFAULT_CFG): SwissSlots {
+  const s = emptySlots(c);
   for (const p of picks) {
     const i = s[p.bucket].indexOf(null);
     if (i >= 0) s[p.bucket][i] = p.team_id;
@@ -89,7 +98,8 @@ export function setWinner(matches: PlayoffMatch[], picks: PlayoffPicks, matchId:
   const n = { ...picks };
   if (teamId) n[matchId] = teamId;
   else delete n[matchId];
-  for (const round of [2, 3] as const) {
+  const rounds = [...new Set(matches.map((m) => m.round))].filter((x) => x > 1).sort((a, b) => a - b);
+  for (const round of rounds) {
     for (const m of matches.filter((x) => x.round === round)) {
       const [a, b] = matchTeams(matches, n, m);
       if (n[m.id] && n[m.id] !== a && n[m.id] !== b) delete n[m.id];

@@ -18,6 +18,7 @@ import type {
   SettleSummary,
   Stage,
   SwissBucket,
+  SwissMatch,
   Team,
   TierConfig,
   Tournament,
@@ -39,10 +40,14 @@ export interface AdminApi {
   deleteTeam(id: string): Promise<void>;
   saveTournament(t: Partial<Tournament>): Promise<Tournament>;
   deleteTournament(id: string): Promise<void>;
-  saveStage(id: string, patch: Partial<Pick<Stage, 'name' | 'lock_at' | 'status'>>): Promise<void>;
+  saveStage(id: string, patch: Partial<Pick<Stage, 'name' | 'lock_at' | 'status' | 'team_count' | 'slots_30' | 'slots_adv' | 'slots_03'>>): Promise<void>;
   setStageTeams(stageId: string, teamIds: string[]): Promise<void>;
   setMatchTeams(matchId: string, teamA: string | null, teamB: string | null): Promise<void>;
   setMatchWinner(matchId: string, teamId: string | null): Promise<void>;
+  setMatchScore(matchId: string, scoreA: number | null, scoreB: number | null): Promise<void>;
+  saveSwissMatch(m: Partial<SwissMatch>): Promise<void>;
+  deleteSwissMatch(id: string): Promise<void>;
+  deriveSwissResults(stageId: string): Promise<{ count: number; complete: boolean }>;
   setSwissResults(stageId: string, results: { team_id: string; bucket: ResultBucket }[]): Promise<void>;
   saveQuestion(q: Partial<Omit<BonusQuestion, 'options'>>): Promise<string>;
   deleteQuestion(id: string): Promise<void>;

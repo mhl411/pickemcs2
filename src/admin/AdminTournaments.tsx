@@ -5,9 +5,9 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Badge, Button, Empty, Field, Loader, Modal, Panel, SectionTitle, Tabs, Toggle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
-import { RESULT_LABEL, ROUND_LABEL } from '../lib/constants';
+import { FORMAT_LABEL, RESULT_LABEL, roundLabel, stageTabLabel } from '../lib/constants';
 import { ask, dateTime, fromLocalInput, money, num, toLocalInput } from '../lib/format';
-import type { ResultBucket, Season, SettleSummary, Stage, StageStatus, Team, Tournament, TournamentBundle, TournamentStatus } from '../lib/types';
+import type { ResultBucket, Season, SettleSummary, Stage, StageStatus, SwissMatch, Team, Tournament, TournamentBundle, TournamentFormat, TournamentStatus } from '../lib/types';
 
 type Sub = 'main' | 'stages' | 'bonus' | 'results';
 
@@ -154,6 +154,8 @@ function TournamentForm({
       is_vip: false,
       location: '',
       logo_url: '',
+      format: 'major',
+      playoff_size: 8,
     },
   );
   const [busy, setBusy] = useState(false);
@@ -203,6 +205,22 @@ function TournamentForm({
                 {s.name}
               </option>
             ))}
+          </select>
+        </Field>
+        <Field label="Формат сетки" hint={t ? 'Задаётся при создании' : 'Этапы и сетка создадутся автоматически'}>
+          <select className="field" value={f.format} disabled={!!t} onChange={(e) => set({ format: e.target.value as TournamentFormat })}>
+            {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((k) => (
+              <option key={k} value={k}>
+                {FORMAT_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Плей-офф, команд">
+          <select className="field" value={f.playoff_size} disabled={!!t} onChange={(e) => set({ playoff_size: Number(e.target.value) as 4 | 8 | 16 })}>
+            <option value={4}>4 (полуфиналы)</option>
+            <option value={8}>8 (с четвертьфиналов)</option>
+            <option value={16}>16 (с 1/8 финала)</option>
           </select>
         </Field>
         <Field label="Статус">
@@ -307,7 +325,17 @@ function StagesEditor({ b, teams, teamMap, reload }: { b: TournamentBundle; team
 
 function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: TournamentBundle; teams: Team[]; teamMap: Map<string, Team>; reload: () => Promise<void> }) {
   const { toast, fail } = useApp();
-  const [meta, setMeta] = useState({ name: stage.name, lock_at: stage.lock_at, status: stage.status });
+  const [meta, setMeta] = useState({
+    name: stage.name,
+    lock_at: stage.lock_at,
+    status: stage.status,
+    team_count: stage.team_count,
+    slots_30: stage.slots_30,
+    slots_adv: stage.slots_adv,
+    slots_03: stage.slots_03,
+  });
+  const bucketIndex = b.stages.filter((x) => x.kind === 'swiss' && x.ord < stage.ord).length;
+  const cap = meta.team_count;
   const current = useMemo(
     () => b.stageTeams.filter((x) => x.stage_id === stage.id).sort((a, c) => (a.seed ?? 99) - (c.seed ?? 99)).map((x) => x.team_id),
     [b.stageTeams, stage.id],
@@ -343,18 +371,18 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
   return (
     <Panel className="p-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Badge className="border-gold/40 bg-gold/10 text-gold">Stage {stage.ord}</Badge>
+        <Badge className="border-gold/40 bg-gold/10 text-gold">{stageTabLabel(stage, bucketIndex)}</Badge>
         <Field label="Название" className="min-w-[220px] flex-1">
           <input className="field" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
         </Field>
         <Field label="Lock (дедлайн)">
           <input type="datetime-local" className="field" value={toLocalInput(meta.lock_at)} onChange={(e) => setMeta({ ...meta, lock_at: fromLocalInput(e.target.value) })} />
         </Field>
-        <Field label="Статус">
+        <Field label="Приём прогнозов">
           <select className="field" value={meta.status} onChange={(e) => setMeta({ ...meta, status: e.target.value as StageStatus })}>
-            <option value="draft">draft — скрыт</option>
-            <option value="open">open — приём прогнозов</option>
-            <option value="locked">locked — закрыт</option>
+            <option value="draft">Черновик — скрыт</option>
+            <option value="open">Прогнозы открыты</option>
+            <option value="locked">Прогнозы закрыты</option>
             <option value="settled" disabled>
               settled — рассчитан
             </option>
@@ -364,13 +392,34 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
           Сохранить
         </Button>
       </div>
+      {stage.kind === 'swiss' && (
+        <div className="mt-3 flex flex-wrap items-end gap-3 rounded border border-line bg-ink/50 p-3">
+          <span className="label w-full">
+            Корзины прогноза · {stage.variant === 'groups' ? 'групповой этап: «кто пройдёт»' : 'швейцарка до 3 побед / 3 поражений'}
+          </span>
+          {(
+            [
+              ['team_count', 'Команд'],
+              ...(stage.variant === 'groups' ? [['slots_adv', 'Проходят']] : [['slots_30', 'Слотов 3:0'], ['slots_adv', 'Слотов 3:1 / 3:2'], ['slots_03', 'Слотов 0:3']]),
+            ] as [keyof typeof meta, string][]
+          ).map(([k, label]) => (
+            <Field key={k} label={label}>
+              <input className="field h-10 w-24 py-1" inputMode="numeric" value={meta[k] as number} onChange={(e) => setMeta({ ...meta, [k]: Number(e.target.value) || 0 })} />
+            </Field>
+          ))}
+          <span className="pb-2 text-xs text-mute">
+            Слотов в прогнозе: <b className="num text-fog">{meta.slots_30 + meta.slots_adv + meta.slots_03}</b> · вылет без прогноза:{' '}
+            <b className="num text-fog">{meta.team_count - meta.slots_30 - meta.slots_adv - meta.slots_03}</b>
+          </span>
+        </div>
+      )}
 
       {stage.kind === 'swiss' ? (
         <div className="mt-5 grid gap-4 xl:grid-cols-2">
           <div>
             <div className="mb-2 flex items-center justify-between">
               <span className="label">Состав этапа (порядок = посев)</span>
-              <span className={clsx('font-mono text-sm font-bold', roster.length === 16 ? 'text-emerald' : 'text-gold')}>{roster.length}/16</span>
+              <span className={clsx('font-mono text-sm font-bold', roster.length === cap ? 'text-emerald' : 'text-gold')}>{roster.length}/{cap}</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
               {roster.map((id, i) => (
@@ -388,11 +437,11 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" loading={busy === 'roster'} disabled={roster.length > 16} onClick={() => run('roster', () => api.admin.setStageTeams(stage.id, roster), 'Состав сохранён')}>
+              <Button size="sm" loading={busy === 'roster'} disabled={roster.length > cap} onClick={() => run('roster', () => api.admin.setStageTeams(stage.id, roster), 'Состав сохранён')}>
                 Сохранить состав
               </Button>
               {advancedFromPrev.length > 0 && (
-                <Button size="sm" variant="outline" onClick={() => setRoster([...new Set([...roster, ...advancedFromPrev])].slice(0, 16))}>
+                <Button size="sm" variant="outline" onClick={() => setRoster([...new Set([...roster, ...advancedFromPrev])].slice(0, cap))}>
                   + Прошедшие из Stage {stage.ord - 1} ({advancedFromPrev.length})
                 </Button>
               )}
@@ -412,7 +461,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
               {pool.map((t) => (
                 <button
                   key={t.id}
-                  disabled={roster.length >= 16}
+                  disabled={roster.length >= cap}
                   onClick={() => setRoster([...roster, t.id])}
                   className="flex items-center gap-2 rounded-lg border border-line bg-carbon-2 px-2 py-1.5 text-left text-xs hover:border-gold/60 disabled:opacity-40"
                 >
@@ -423,20 +472,22 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
             </div>
           </div>
         </div>
-      ) : (
+      ) : null}
+      {stage.kind === 'swiss' && <SwissMatchesEditor stage={stage} b={b} teamMap={teamMap} roster={current} reload={reload} />}
+      {stage.kind === 'playoffs' && (
         <div className="mt-5">
-          <div className="label mb-2">Пары четвертьфиналов</div>
+          <div className="label mb-2">Пары первого раунда · {roundLabel(1, Math.max(...b.matches.filter((m) => m.stage_id === stage.id).map((m) => m.round)))}</div>
           <div className="grid gap-3 md:grid-cols-2">
             {matches.map((m, i) => (
               <div key={m.id} className="flex items-center gap-2 rounded-md border border-line bg-ink p-2">
-                <span className="w-10 font-mono text-xs text-mute">QF{m.slot}</span>
+                <span className="w-8 font-mono text-xs text-mute">#{m.slot}</span>
                 {[0, 1].map((side) => (
                   <select
                     key={side}
                     className="field h-10 py-1 text-sm"
                     value={pairs[i]?.[side] ?? ''}
                     onChange={(e) => setPairs(pairs.map((p, j) => (j === i ? (side === 0 ? [e.target.value, p[1]] : [p[0], e.target.value]) : p)))}
-                    aria-label={`QF${m.slot} команда ${side + 1}`}
+                    aria-label={`Пара ${m.slot}, команда ${side + 1}`}
                   >
                     <option value="">— TBD —</option>
                     {teams.map((t) => (
@@ -577,8 +628,13 @@ function QuestionEditor({
 }
 
 // =========================================================================== Результаты и расчёт
-const RESULT_KEYS: ResultBucket[] = ['3-0', 'advance', '0-3', 'eliminated'];
-const RESULT_LIMIT: Record<ResultBucket, number> = { '3-0': 2, advance: 7, '0-3': 2, eliminated: 5 };
+const ALL_RESULT_KEYS: ResultBucket[] = ['3-0', 'advance', '0-3', 'eliminated'];
+const resultLimits = (st: Stage): Record<ResultBucket, number> => ({
+  '3-0': st.slots_30,
+  advance: st.slots_adv,
+  '0-3': st.slots_03,
+  eliminated: st.team_count - st.slots_30 - st.slots_adv - st.slots_03,
+});
 
 function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Map<string, Team>; reload: () => Promise<void> }) {
   const { toast, fail } = useApp();
@@ -591,14 +647,15 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
   const swissStages = b.stages.filter((s) => s.kind === 'swiss');
   const playoffStage = b.stages.find((s) => s.kind === 'playoffs');
   const matches = b.matches.filter((m) => m.stage_id === playoffStage?.id);
+  const totalRounds = Math.max(0, ...matches.map((m) => m.round));
 
   const checks = [
     { ok: b.stages.every((s) => Date.now() >= Date.parse(s.lock_at)), label: 'Все этапы прошли дедлайн (lock)' },
     ...swissStages.map((s) => ({
-      ok: b.swissResults.filter((r) => r.stage_id === s.id).length === 16,
-      label: `${s.name}: итоги 2 / 7 / 2 / 5`,
+      ok: b.swissResults.filter((r) => r.stage_id === s.id).length === s.team_count,
+      label: `${s.name}: итоги всех ${s.team_count} команд`,
     })),
-    { ok: matches.length === 7 && matches.every((m) => m.winner), label: 'Плей-офф: все 7 победителей' },
+    { ok: matches.length > 0 && matches.every((m) => m.winner), label: `Плей-офф: победители всех ${matches.length} матчей` },
     { ok: b.questions.every((q) => q.is_void || q.correct_option_id), label: 'Бонусы: ответы отмечены' },
     { ok: !!b.tournament.season_id, label: 'Турнир привязан к сезону' },
   ];
@@ -628,38 +685,15 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
       {playoffStage && (
         <Panel className="p-4">
           <div className="label mb-3 text-gold">{playoffStage.name}: победители матчей</div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {([1, 2, 3] as const).map((round) => (
-              <div key={round} className="space-y-2">
-                <div className="label">{ROUND_LABEL[round]}</div>
+          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${totalRounds}, minmax(0, 1fr))` }}>
+            {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => (
+              <div key={round} className="min-w-0 space-y-2">
+                <div className="label">{roundLabel(round, totalRounds)}</div>
                 {matches
                   .filter((m) => m.round === round)
                   .sort((a, c) => a.slot - c.slot)
                   .map((m) => (
-                    <div key={m.id} className="rounded-md border border-line bg-ink p-1.5">
-                      {[m.team_a, m.team_b].map((tid, i) => (
-                        <button
-                          key={i}
-                          disabled={!tid || settled}
-                          onClick={async () => {
-                            try {
-                              await api.admin.setMatchWinner(m.id, m.winner === tid ? null : tid);
-                              await reload();
-                            } catch (e) {
-                              fail(e);
-                            }
-                          }}
-                          className={clsx(
-                            'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition',
-                            m.winner && m.winner === tid ? 'bg-emerald/15 text-emerald' : 'text-fog hover:bg-white/5',
-                          )}
-                        >
-                          <TeamLogo team={tid ? teamMap.get(tid) : null} size={22} />
-                          <span className="truncate">{tid ? teamMap.get(tid)?.name : 'TBD'}</span>
-                          {m.winner && m.winner === tid && <span className="ml-auto font-mono text-[10px] font-bold">WIN</span>}
-                        </button>
-                      ))}
-                    </div>
+                    <PlayoffResultRow key={m.id} m={m} teamMap={teamMap} disabled={settled} reload={reload} />
                   ))}
               </div>
             ))}
@@ -785,6 +819,8 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
   const [busy, setBusy] = useState(false);
   useEffect(() => setRes(initial), [initial]);
 
+  const RESULT_LIMIT = resultLimits(stage);
+  const RESULT_KEYS = ALL_RESULT_KEYS.filter((k) => RESULT_LIMIT[k] > 0);
   const counts = RESULT_KEYS.map((k) => Object.values(res).filter((v) => v === k).length);
   const complete = RESULT_KEYS.every((k, i) => counts[i] === RESULT_LIMIT[k]);
 
@@ -827,7 +863,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
                         : 'border-line text-mute hover:text-fog',
                     )}
                   >
-                    {k === 'advance' ? '3-1/3-2' : k === 'eliminated' ? 'OUT' : k}
+                    {k === 'advance' ? (stage.variant === 'groups' ? 'ПРОШЁЛ' : '3-1/3-2') : k === 'eliminated' ? 'OUT' : k}
                   </button>
                 ))}
               </div>
@@ -858,5 +894,216 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
         {!complete && <span className="text-xs text-mute">Для расчёта нужно ровно 2 / 7 / 2 / 5.</span>}
       </div>
     </Panel>
+  );
+}
+
+// =========================================================================== Плей-офф: победитель + счёт серии
+function PlayoffResultRow({ m, teamMap, disabled, reload }: { m: TournamentBundle['matches'][number]; teamMap: Map<string, Team>; disabled: boolean; reload: () => Promise<void> }) {
+  const { fail } = useApp();
+  const [sa, setSa] = useState(m.score_a?.toString() ?? '');
+  const [sb, setSb] = useState(m.score_b?.toString() ?? '');
+  useEffect(() => {
+    setSa(m.score_a?.toString() ?? '');
+    setSb(m.score_b?.toString() ?? '');
+  }, [m.score_a, m.score_b]);
+
+  const commitScore = async () => {
+    const a = sa === '' ? null : Number(sa);
+    const b2 = sb === '' ? null : Number(sb);
+    if (a === m.score_a && b2 === m.score_b) return;
+    try {
+      await api.admin.setMatchScore(m.id, a, b2);
+      // победитель по счёту серии, если он однозначен
+      if (a != null && b2 != null && a !== b2 && m.team_a && m.team_b) await api.admin.setMatchWinner(m.id, a > b2 ? m.team_a : m.team_b);
+      await reload();
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  return (
+    <div className="rounded border border-line bg-ink p-1.5">
+      {([
+        [m.team_a, sa, setSa],
+        [m.team_b, sb, setSb],
+      ] as const).map(([tid, val, setVal], i) => (
+        <div key={i} className="flex items-center gap-1.5">
+          <button
+            disabled={!tid || disabled}
+            onClick={async () => {
+              try {
+                await api.admin.setMatchWinner(m.id, m.winner === tid ? null : tid);
+                await reload();
+              } catch (e) {
+                fail(e);
+              }
+            }}
+            className={clsx('flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-left text-sm transition', m.winner && m.winner === tid ? 'bg-emerald/15 text-emerald' : 'text-fog hover:bg-white/5')}
+          >
+            <TeamLogo team={tid ? teamMap.get(tid) : null} size={20} />
+            <span className="truncate">{tid ? teamMap.get(tid)?.name : '? Неизвестно'}</span>
+          </button>
+          <input
+            className="field num h-8 w-11 px-1 py-0 text-center"
+            inputMode="numeric"
+            value={val}
+            disabled={!tid || disabled}
+            onChange={(e) => setVal(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            onBlur={commitScore}
+            aria-label="Счёт серии"
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// =========================================================================== Матчи швейцарки / групп
+const SWISS_POOLS = ['0:0', '1:0', '0:1', '2:0', '1:1', '0:2', '2:1', '1:2', '2:2'];
+
+function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stage; b: TournamentBundle; teamMap: Map<string, Team>; roster: string[]; reload: () => Promise<void> }) {
+  const { toast, fail } = useApp();
+  const groups = stage.variant === 'groups';
+  const list = b.swissMatches.filter((m) => m.stage_id === stage.id);
+  const [form, setForm] = useState({ pool: groups ? 'A' : '0:0', team_a: '', team_b: '', score_a: '', score_b: '', best_of: '1' });
+  const [busy, setBusy] = useState(false);
+  const settled = !!b.tournament.settled_at;
+  const pools = groups ? [...new Set(['A', 'B', 'C', 'D', ...list.map((m) => m.pool)])] : SWISS_POOLS;
+  const roundOf = (pool: string) => (groups ? 1 : pool.split(':').reduce((n, x) => n + Number(x), 0) + 1);
+
+  const add = async () => {
+    if (!form.team_a || !form.team_b || form.team_a === form.team_b) return toast('Выберите две разные команды', 'error');
+    const sa = form.score_a === '' ? null : Number(form.score_a);
+    const sb = form.score_b === '' ? null : Number(form.score_b);
+    setBusy(true);
+    try {
+      await api.admin.saveSwissMatch({
+        stage_id: stage.id,
+        round: roundOf(form.pool),
+        pool: form.pool,
+        ord: list.filter((m) => m.pool === form.pool).length,
+        team_a: form.team_a,
+        team_b: form.team_b,
+        score_a: sa,
+        score_b: sb,
+        best_of: Number(form.best_of) as SwissMatch['best_of'],
+        winner: sa != null && sb != null && sa !== sb ? (sa > sb ? form.team_a : form.team_b) : null,
+      });
+      setForm({ ...form, team_a: '', team_b: '', score_a: '', score_b: '' });
+      await reload();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 rounded border border-line bg-ink/40 p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className="label">{groups ? 'Матчи групп' : 'Матчи швейцарки · пулы 0:0 → 2:2'} · {list.length}</span>
+        {!groups && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            disabled={settled || !list.length}
+            onClick={async () => {
+              try {
+                const r = await api.admin.deriveSwissResults(stage.id);
+                toast(`Корзины пересчитаны: ${r.count} команд${r.complete ? ' — все определены' : ''}`, 'success');
+                await reload();
+              } catch (e) {
+                fail(e);
+              }
+            }}
+          >
+            Корзины по матчам
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {pools
+          .filter((p) => list.some((m) => m.pool === p))
+          .map((p) => (
+            <div key={p} className="rounded border border-line bg-carbon p-2">
+              <div className="mb-1 font-mono text-[11px] font-bold text-gold">{groups ? `Группа ${p}` : p}</div>
+              {list
+                .filter((m) => m.pool === p)
+                .sort((x, y) => x.ord - y.ord)
+                .map((m) => (
+                  <div key={m.id} className="flex items-center gap-1.5 py-0.5 text-xs">
+                    <TeamLogo team={teamMap.get(m.team_a)} size={18} />
+                    <span className={clsx('w-10 truncate', m.winner === m.team_a ? 'text-white' : 'text-mute')}>{teamMap.get(m.team_a)?.tag}</span>
+                    <span className="num font-bold text-fog">
+                      {m.score_a ?? '–'}:{m.score_b ?? '–'}
+                    </span>
+                    <span className={clsx('w-10 truncate text-right', m.winner === m.team_b ? 'text-white' : 'text-mute')}>{teamMap.get(m.team_b)?.tag}</span>
+                    <TeamLogo team={teamMap.get(m.team_b)} size={18} />
+                    <button
+                      disabled={settled}
+                      className="ml-auto text-mute hover:text-ruby"
+                      aria-label="Удалить матч"
+                      onClick={async () => {
+                        try {
+                          await api.admin.deleteSwissMatch(m.id);
+                          await reload();
+                        } catch (e) {
+                          fail(e);
+                        }
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+            </div>
+          ))}
+      </div>
+      {!settled && (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <Field label={groups ? 'Группа' : 'Пул'}>
+            {groups ? (
+              <input className="field h-10 w-20 py-1" value={form.pool} maxLength={8} onChange={(e) => setForm({ ...form, pool: e.target.value.toUpperCase() })} />
+            ) : (
+              <select className="field h-10 w-24 py-1" value={form.pool} onChange={(e) => setForm({ ...form, pool: e.target.value })}>
+                {SWISS_POOLS.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {(['team_a', 'team_b'] as const).map((k, i) => (
+            <Field key={k} label={i ? 'Команда B' : 'Команда A'}>
+              <select className="field h-10 w-40 py-1" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })}>
+                <option value="">—</option>
+                {roster.map((id) => (
+                  <option key={id} value={id}>
+                    {teamMap.get(id)?.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ))}
+          <Field label="Счёт">
+            <div className="flex items-center gap-1">
+              <input className="field num h-10 w-14 py-1 text-center" inputMode="numeric" value={form.score_a} onChange={(e) => setForm({ ...form, score_a: e.target.value.replace(/\D/g, '') })} />
+              <span className="text-mute">:</span>
+              <input className="field num h-10 w-14 py-1 text-center" inputMode="numeric" value={form.score_b} onChange={(e) => setForm({ ...form, score_b: e.target.value.replace(/\D/g, '') })} />
+            </div>
+          </Field>
+          <Field label="Bo">
+            <select className="field h-10 w-16 py-1" value={form.best_of} onChange={(e) => setForm({ ...form, best_of: e.target.value })}>
+              <option>1</option>
+              <option>3</option>
+              <option>5</option>
+            </select>
+          </Field>
+          <Button size="sm" loading={busy} onClick={add}>
+            + Матч
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

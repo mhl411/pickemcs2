@@ -7,6 +7,7 @@ export type SeasonStatus = 'draft' | 'active' | 'finished' | 'settled';
 export type WithdrawalStatus = 'new' | 'processing' | 'completed' | 'failed' | 'rejected';
 export type PayoutMethod = 'usdt_trc20' | 'usdt_ton' | 'btc' | 'skrill_email';
 export type MembershipStatus = 'none' | 'active' | 'canceled' | 'expired';
+export type TournamentFormat = 'major' | 'groups_playoffs' | 'single_elim';
 export type Region = 'EU' | 'CIS' | 'NA' | 'SA' | 'ASIA' | 'OCE' | 'MENA';
 
 export interface Team {
@@ -53,16 +54,24 @@ export interface Tournament {
   master_pool_pct: number;
   is_vip: boolean;
   settled_at: string | null;
+  format: TournamentFormat;
+  playoff_size: 4 | 8 | 16;
 }
 
 export interface Stage {
   id: string;
   tournament_id: string;
-  ord: 1 | 2 | 3;
+  ord: number;
   kind: 'swiss' | 'playoffs';
+  /** swiss — классическая швейцарка с корзинами 3-0 / 3-1·3-2 / 0-3; groups — групповой этап «кто пройдёт» */
+  variant: 'swiss' | 'groups';
   name: string;
   lock_at: string;
   status: StageStatus;
+  team_count: number;
+  slots_30: number;
+  slots_adv: number;
+  slots_03: number;
 }
 
 export interface StageTeam {
@@ -80,10 +89,27 @@ export interface SwissResult {
 export interface PlayoffMatch {
   id: string;
   stage_id: string;
-  round: 1 | 2 | 3;
+  round: number;
   slot: number;
   team_a: string | null;
   team_b: string | null;
+  winner: string | null;
+  score_a: number | null;
+  score_b: number | null;
+}
+
+/** Матч швейцарки: pool — счёт команд перед матчем ('0:0' … '2:2') */
+export interface SwissMatch {
+  id: string;
+  stage_id: string;
+  round: number;
+  pool: string;
+  ord: number;
+  team_a: string;
+  team_b: string;
+  score_a: number | null;
+  score_b: number | null;
+  best_of: 1 | 3 | 5;
   winner: string | null;
 }
 
@@ -113,6 +139,7 @@ export interface TournamentBundle {
   stageTeams: StageTeam[];
   swissResults: SwissResult[];
   matches: PlayoffMatch[];
+  swissMatches: SwissMatch[];
   questions: BonusQuestion[];
 }
 

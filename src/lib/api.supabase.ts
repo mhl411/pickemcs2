@@ -84,10 +84,11 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       const tournament = normTournament(t);
       const stages = must(await sb.from('stages').select('*').eq('tournament_id', tournament.id).order('ord')) as any[];
       const ids = stages.map((s) => s.id);
-      const [stageTeams, swissResults, matches, questions] = await Promise.all([
+      const [stageTeams, swissResults, matches, swissMatches, questions] = await Promise.all([
         sb.from('stage_teams').select('*').in('stage_id', ids).order('seed'),
         sb.from('swiss_results').select('*').in('stage_id', ids),
         sb.from('playoff_matches').select('*').in('stage_id', ids).order('round').order('slot'),
+        sb.from('swiss_matches').select('*').in('stage_id', ids).order('round').order('ord'),
         sb.from('bonus_questions').select('*, options:bonus_options(*)').eq('tournament_id', tournament.id).order('ord'),
       ]);
       return {
@@ -96,6 +97,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         stageTeams: must(stageTeams) as StageTeam[],
         swissResults: must(swissResults) as any[],
         matches: must(matches) as any[],
+        swissMatches: must(swissMatches) as any[],
         questions: (must(questions) as any[]).map((q) => ({
           ...q,
           options: [...(q.options ?? [])].sort((a: any, b: any) => a.ord - b.ord),
@@ -233,6 +235,19 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       },
       async setMatchWinner(matchId, teamId) {
         must(await sb.from('playoff_matches').update({ winner: teamId }).eq('id', matchId));
+      },
+      async setMatchScore(matchId, scoreA, scoreB) {
+        must(await sb.from('playoff_matches').update({ score_a: scoreA, score_b: scoreB }).eq('id', matchId));
+      },
+      async saveSwissMatch(m) {
+        const { id, ...rest } = m;
+        must(id ? await sb.from('swiss_matches').update(rest).eq('id', id) : await sb.from('swiss_matches').insert(rest));
+      },
+      async deleteSwissMatch(id) {
+        must(await sb.from('swiss_matches').delete().eq('id', id));
+      },
+      async deriveSwissResults(stageId) {
+        return rpc<{ count: number; complete: boolean }>('admin_derive_swiss_results', { p_stage_id: stageId });
       },
       async setSwissResults(stageId, results) {
         await rpc('admin_set_swiss_results', { p_stage_id: stageId, p_results: results });

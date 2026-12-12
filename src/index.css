@@ -132,6 +132,13 @@
     letter-spacing: 0.03em;
     font-weight: 600;
   }
+  /* тёплая «турнирная» подложка доски этапа */
+  .warm-board {
+    background:
+      radial-gradient(120% 80% at 0% 0%, rgb(120 72 30 / 0.18), transparent 60%),
+      repeating-linear-gradient(135deg, rgb(255 220 170 / 0.018) 0 10px, transparent 10px 20px),
+      #17110c;
+  }
   .num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
