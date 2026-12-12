@@ -90,7 +90,7 @@ export function ClubPage() {
             <RewardRow label={`Major Legend · ${tierOf('legend')?.min_months ?? 7}+ мес.`} value={`+${tierOf('legend')?.season_bonus_pct ?? 30}% · VIP-пулы`} />
           </div>
           <p className="mt-2 text-[11px] leading-snug text-fog">
-            <b className="text-gold">«Щит от 1 ошибки»</b> прощает одну ошибку в сетке (с ранга Elite, раз в сезон); закрытые VIP-пулы — для Major Legend.
+            <b className="text-gold">«Щит от 1 ошибки»</b> снимает одну ошибку и поднимает на тир выше в каждом турнире (с ранга Elite); закрытые VIP-пулы — для Major Legend.
           </p>
         </>
       }
@@ -183,7 +183,7 @@ export function ClubPage() {
           {club?.club_active && (
             <li className="flex flex-wrap gap-1 pt-0.5 text-[11px]">
               <Perk on>+{num(club.season_bonus_pct)}% к очкам</Perk>
-              <Perk on={club.shields_total > 0}>Щит {club.shields_total > 0 ? `${club.shields_total - club.shields_used}/${club.shields_total}` : ''}</Perk>
+              <Perk on={club.shields_total > 0}>Щит от 1 ошибки</Perk>
               <Perk on={club.vip_access}>VIP-пулы</Perk>
             </li>
           )}
@@ -305,7 +305,7 @@ export function ClubPage() {
                   <ul className="mt-1.5 space-y-0.5 text-[11px] leading-snug text-fog">
                     {!t.season_bonus_pct && <li>Все турниры и пулы</li>}
                     {t.priority_payout && <li>Приоритетный вывод</li>}
-                    {t.shields_per_season > 0 && <li>«Щит от {t.shields_per_season} ошибки» / сезон</li>}
+                    {t.shields_per_season > 0 && <li>«Щит от 1 ошибки» в каждом турнире</li>}
                     {t.vip_access && <li>Закрытые VIP-пулы</li>}
                     {t.gold_frame && <li>Золотая рамка</li>}
                   </ul>
@@ -335,7 +335,7 @@ export function ClubPage() {
           {club?.club_active && (
             <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
               <Perk on>+{num(club.season_bonus_pct)}% к очкам</Perk>
-              <Perk on={club.shields_total > 0}>Щит {club.shields_total > 0 ? `${club.shields_total - club.shields_used}/${club.shields_total}` : ''}</Perk>
+              <Perk on={club.shields_total > 0}>Щит от 1 ошибки</Perk>
               <Perk on={club.vip_access}>VIP-пулы</Perk>
             </div>
           )}

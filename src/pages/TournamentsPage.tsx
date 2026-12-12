@@ -7,6 +7,7 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { useCountdown } from '../hooks/useCountdown';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { TIER_LABEL } from '../lib/tiers';
 import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { TierBadge } from '../components/club';
@@ -102,32 +103,37 @@ function TournamentsBriefing({ t }: { t: Tournament | null }) {
   return (
     <Briefing
       title="Как работает турнирный Pick'Em"
-      headline={p ? <>Куш за 100% исходов <b className="num text-gold">{dollars(p.grand_cents)}</b></> : 'Сетка 3-0 · 3-1/3-2 · 0-3 и плей-офф'}
+      headline={p ? <>Джекпот за 0 ошибок <b className="num text-gold">{dollars(p.jackpot_cents)}</b></> : 'Сетка 3-0 · 3-1/3-2 · 0-3 и плей-офф'}
       points={[
         <>
-          Расставьте команды по слотам сетки — <b className="text-white">3-0</b>, <b className="text-white">3-1 / 3-2</b>, <b className="text-white">0-3</b> и плей-офф — до
-          закрытия таймера этапа.
+          Слоты <b className="text-white">3-0</b>, <b className="text-white">3-1 / 3-2</b>, <b className="text-white">0-3</b> и плей-офф — до таймера этапа.
         </>,
-        <>Призовой фонд собирается от числа зашедших VIP-игроков, в выплаты уходит {num(rtp)}% (RTP).</>,
-        <>Фонд делят идеальные сетки (0 ошибок), сетки с 1 ошибкой и сезонный топ.</>,
+        <>Пул — {num(rtp)}% от вкладов VIP-игроков, делится по тирам 0–4 ошибок.</>,
+        <>
+          <b className="text-sky">«Щит от 1 ошибки»</b> (Elite / Legend) поднимает на тир выше.
+        </>,
       ]}
       rewardLabel={t ? `Фонд · ${t.name}` : 'Призовой фонд турнира'}
       reward={
         p && t ? (
           <>
-            <LiveAmount cents={p.total_cents} format={dollars} className="text-[28px] font-bold leading-none text-white" />
+            <LiveAmount cents={p.total_cents} format={dollars} className="text-[24px] font-bold leading-none text-white" />
             <div className="mt-1 text-[11px] text-mute">
               {num(p.vip_entrants)} VIP × {money(p.entry_contribution_cents)} · RTP {num(rtp)}%
               {p.carryover_cents > 0 && <> · перенос {dollars(p.carryover_cents)}</>}
             </div>
             <div className="mt-2 rounded-sm border border-gold/40 bg-gold/10 px-2.5 py-2">
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">100% исходов · 0 ошибок</div>
-              <div className="num text-xl font-bold leading-tight text-gold">{dollars(p.grand_cents)}</div>
-              <div className="text-[11px] text-mute">ориентировочно, делится поровну между идеальными сетками</div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">Джекпот · 0 ошибок</div>
+              <div className="num text-xl font-bold leading-tight text-gold">{dollars(p.jackpot_cents)}</div>
+              <div className="text-[11px] text-mute">
+                {num(p.tiers[0]?.pct ?? 40)}% пула{p.carryover_cents > 0 ? ` + перенос ${dollars(p.carryover_cents)}` : ''} · не выигран — копится
+              </div>
             </div>
-            <div className="mt-2">
-              <RewardRow label="1 ошибка" value={dollars(p.master_cents)} />
-              <RewardRow label="В сезонный фонд (топ)" value={dollars(p.season_share_cents)} />
+            <div className="mt-1.5">
+              {p.tiers.slice(1).map((x) => (
+                <RewardRow key={x.errors} label={`${TIER_LABEL[x.errors]} · ${num(x.pct)}%`} value={dollars(x.total_cents)} />
+              ))}
+              <RewardRow label={TIER_LABEL[5]} value={`+${num(p.five_error_bonus_points)} очк.`} />
             </div>
             <Link to={`/tournaments/${t.slug}`} className="mt-3 flex h-10 w-full items-center justify-center rounded bg-gold font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400">
               Собрать сетку
@@ -175,7 +181,7 @@ function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?
         </div>
         <div className="shrink-0 text-right">
           <div className="num text-[15px] font-bold leading-none text-white">{pool ? dollars(pool.total_cents) : '—'}</div>
-          <div className="num text-[11px] text-emerald">{pool ? `100% · ${dollars(pool.grand_cents)}` : ''}</div>
+          <div className="num text-[11px] text-emerald">{pool ? `джекпот ${dollars(pool.grand_cents)}` : ''}</div>
         </div>
       </div>
       {roster.length > 0 && (
@@ -375,8 +381,8 @@ function PrizeBlock({ pool, featured }: { pool: PoolInfo | null | undefined; fea
         </div>
       </div>
       <div className="bg-[#0f1520] px-3 py-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">{pool.settled ? 'Выплата за 100%' : 'Куш за 100%'}</div>
-        <div className={clsx('num mt-1 font-bold leading-none text-emerald', featured ? 'text-2xl sm:text-3xl' : 'text-xl')}>до {dollars(perfect)}</div>
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">Джекпот · 0 ошибок</div>
+        <div className={clsx('num mt-1 font-bold leading-none text-emerald', featured ? 'text-2xl sm:text-3xl' : 'text-xl')}>{dollars(perfect)}</div>
         <div className="mt-1 text-[11px] text-mute">1 ошибка — {dollars(pool.master_cents)}</div>
       </div>
     </div>

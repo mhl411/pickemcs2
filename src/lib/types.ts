@@ -53,6 +53,10 @@ export interface Tournament {
   ends_at: string;
   base_prize_cents: number;
   grand_pool_pct: number;
+  /** доли тиров 0–4 ошибок, % от current_tier_pool */
+  tier_pcts: number[];
+  /** бонус сезонных очков за ровно 5 ошибок */
+  five_error_bonus_points: number;
   master_pool_pct: number;
   is_vip: boolean;
   settled_at: string | null;
@@ -188,7 +192,41 @@ export interface MyEntry {
   score: EntryScore | null;
 }
 
+export interface PoolTier {
+  errors: number;
+  pct: number;
+  base_cents: number;
+  incoming_cents: number;
+  total_cents: number;
+  winners: number;
+  share_cents: number;
+  paid_cents: number;
+  moved_cents: number;
+  moved_to: string | null;
+}
+
+export interface SettlementPreview {
+  results_complete: boolean;
+  settled: boolean;
+  vip_entrants: number;
+  tier_pool_cents: number;
+  carryover_in_cents: number;
+  distribution: { tiers: PoolTier[]; paid_cents: number; carryover_out_cents: number; remainder_cents: number };
+  five_error_count: number;
+  five_error_bonus_points: number;
+  shields: number;
+  beyond_five: number;
+  non_club: number;
+}
+
 export interface PoolInfo {
+  /** current_tier_pool = floor(VIP × вклад × RTP), без переноса */
+  tier_pool_cents: number;
+  /** джекпот за 0 ошибок: 40% пула + весь входящий перенос */
+  jackpot_cents: number;
+  tiers: PoolTier[];
+  tier_pcts: number[];
+  five_error_bonus_points: number;
   vip_entrants: number;
   entry_contribution_cents: number;
   gross_cents: number;
@@ -319,6 +357,7 @@ export interface SettleSummary {
   master_winners?: number;
   rollover_cents?: number;
   shields_used?: number;
+  distribution?: { tiers: PoolTier[]; paid_cents: number; carryover_out_cents: number; remainder_cents: number };
   already_settled?: boolean;
   [k: string]: unknown;
 }

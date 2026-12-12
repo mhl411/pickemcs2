@@ -2,6 +2,7 @@ import type {
   AccountSummary,
   FinanceHistory,
   PickemHistoryRow,
+  SettlementPreview,
   StagePickDetail,
   UserDossier,
   BonusAnswer,
@@ -60,6 +61,8 @@ export interface AdminApi {
   deleteOption(id: string): Promise<void>;
   setCorrectOption(questionId: string, optionId: string | null, isVoid?: boolean): Promise<void>;
   settleTournament(id: string): Promise<SettleSummary>;
+  /** предпросмотр расчёта по тирам (ничего не начисляет) */
+  previewSettlement(id: string): Promise<SettlementPreview>;
   saveSeason(s: Partial<Season>): Promise<Season>;
   settleSeason(id: string): Promise<SettleSummary>;
   savePlan(p: Partial<Plan>): Promise<void>;

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal, Spinner } from './ui';
 import { TeamLogo } from './TeamLogo';
+import { TIER_TONE, errorTierLabel } from '../lib/tiers';
 import { PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateShort, dateTime, money, num } from '../lib/format';
 import type {
@@ -23,8 +24,9 @@ import type {
  */
 
 export const LEDGER_LABEL: Record<string, string> = {
-  prize_grand: 'Grand Pick’Em Pool',
-  prize_master: 'Master Pool',
+  prize_grand: 'Джекпот · 0 ошибок',
+  prize_master: 'Master Pool (до 0011)',
+  prize_tier: 'Тир ошибок 1–4',
   prize_season: 'Сезонный фонд',
   withdrawal_hold: 'Заявка на вывод',
   withdrawal_refund: 'Возврат по заявке',
@@ -190,9 +192,14 @@ export function PickemHistory({
                   </span>
                   {r.settled ? (
                     <span>
-                      Итог: {pts(r.raw_points)} × {num(r.multiplier ?? 1, 2)} = <b className="text-gold">{pts(r.season_points)}</b> · ошибок {r.effective_mistakes}
-                      {r.shield_used && <span className="text-sky"> (щит снял 1)</span>}
-                      {r.pool && <span className="text-emerald"> · {r.pool === 'grand' ? 'Grand Pool' : 'Master Pool'}</span>}
+                      Ошибок <b className="text-fog">{r.mistakes}</b>
+                      {r.shield_used && <span className="text-sky"> → щит → {r.effective_mistakes}</span>} · тир{' '}
+                      <b style={{ color: r.effective_mistakes != null && r.effective_mistakes <= 5 ? TIER_TONE[r.effective_mistakes] : undefined }}>
+                        {r.is_club ? errorTierLabel(r.effective_mistakes) : 'вне пула'}
+                      </b>
+                      {r.prize_cents > 0 && <b className="text-emerald"> · {money(r.prize_cents)}</b>}
+                      {' · '}в сезон <b className="text-gold">{pts(r.season_points)}</b> очк.
+                      {r.is_club && r.effective_mistakes === 5 && <span className="text-sky"> (вкл. бонус за 5 ошибок)</span>}
                     </span>
                   ) : (
                     <span>Турнир ещё не рассчитан — очки предварительные, без бонуса выслуги.</span>

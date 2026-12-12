@@ -10,6 +10,7 @@ import { Badge, Button, Empty, Loader, Panel } from '../../components/ui';
 import { PrizePool } from '../../components/PrizePool';
 import { LockTimer } from '../../components/LockTimer';
 import { useCountdown } from '../../hooks/useCountdown';
+import { poolLabel } from '../../lib/tiers';
 import { TierBadge } from '../../components/club';
 import { dateShort, money, num } from '../../lib/format';
 import { FORMAT_LABEL, stageTabLabel } from '../../lib/constants';
@@ -477,7 +478,7 @@ function TopBar({
   const figures: { label: string; value: ReactNode; sub?: string; tone: string }[] = [
     { label: 'VIP-участники', value: pool ? num(pool.vip_entrants) : '—', sub: pool ? `× ${money(pool.entry_contribution_cents)} в банк` : undefined, tone: 'text-fog' },
     { label: `Фонд · RTP ${pool ? num(pool.rtp_bps / 100) : 90}%`, value: pool ? dollars(pool.total_cents) : '—', sub: pool?.carryover_cents ? `вкл. перенос ${dollars(pool.carryover_cents)}` : 'от VIP-участников', tone: 'text-white' },
-    { label: '100% исходов', value: perfect?.value ?? '—', sub: perfect?.sub, tone: 'text-gold' },
+    { label: 'Джекпот · 0 ошибок', value: perfect?.value ?? '—', sub: pool?.carryover_cents ? `вкл. перенос ${dollars(pool.carryover_cents)}` : perfect?.sub, tone: 'text-gold' },
     { label: '1 ошибка', value: one?.value ?? '—', sub: one?.sub, tone: 'text-emerald' },
   ];
 
@@ -626,11 +627,7 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
         <b className="text-emerald">Участвуете в призовом пуле.</b>
         <TierBadge tier={club.tier} />
         {club.season_bonus_pct > 0 && <span className="text-mute">+{num(club.season_bonus_pct)}% к сезонным очкам</span>}
-        {club.shields_total > 0 && (
-          <span className="text-mute">
-            · Щит от ошибки: {club.shields_total - club.shields_used}/{club.shields_total}
-          </span>
-        )}
+        {club.shields_total > 0 && <span className="text-sky">· «Щит от 1 ошибки» активен</span>}
         {isVip && <span className="text-gold">· VIP-доступ</span>}
       </span>
     );
@@ -663,7 +660,7 @@ function ScoreCard({ score }: { score: NonNullable<import('../../lib/types').MyE
           <div className={clsx('font-display text-2xl', score.prize_cents ? 'text-emerald' : 'text-mute')}>
             {score.prize_cents ? money(score.prize_cents) : '—'}
           </div>
-          {score.pool && <div className="text-[11px] text-mute">{score.pool === 'grand' ? 'Grand Pick’Em Pool' : 'Master Pool'}</div>}
+          {score.pool && <div className="text-[11px] text-mute">{poolLabel(score.pool)}</div>}
         </div>
       </div>
     </Panel>
@@ -691,8 +688,8 @@ function RulesCard({ season, always }: { season: import('../../lib/types').Seaso
         ))}
       </div>
       <p className="mt-3 text-xs leading-relaxed text-mute">
-        Ошибка — неверный или пустой слот в корзинах этапов и в плей-офф. <b className="text-gold">0 ошибок</b> — доля Grand Pick’Em Pool, <b className="text-emerald">1 ошибка</b> — доля Master
-        Pool. Очки всех турниров суммируются в сезонный рейтинг с бонусом выслуги.
+        Ошибка — неверный или пустой слот в корзинах этапов и в плей-офф. Пул делится по тирам: <b className="text-gold">0 ошибок</b> — джекпот (40% + перенос),
+        1 / 2 / 3 / 4 ошибки — 25 / 17 / 13 / 5%, <b className="text-sky">5 ошибок</b> — бонус сезонных очков. Очки всех турниров суммируются в сезонный рейтинг с бонусом выслуги.
       </p>
     </div>
   );
@@ -722,7 +719,7 @@ function PhoneHead({
   const { club, session } = useApp();
   const figures = [
     { k: `Фонд · RTP ${pool ? num(pool.rtp_bps / 100) : 90}%`, v: pool ? dollars(pool.total_cents) : '—', c: 'text-white' },
-    { k: '100% исходов', v: pool ? dollars(pool.grand_cents) : '—', c: 'text-gold' },
+    { k: 'Джекпот 0 ош.', v: pool ? dollars(pool.grand_cents) : '—', c: 'text-gold' },
     { k: '1 ошибка', v: pool ? dollars(pool.master_cents) : '—', c: 'text-emerald' },
   ];
   return (

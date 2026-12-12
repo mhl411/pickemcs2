@@ -50,7 +50,7 @@ export function PayoutsPage() {
 
   const min = settings.data?.min_withdrawal_cents ?? 1000;
   const sumKinds = (kinds: string[]) => (ledger.data ?? []).filter((l) => kinds.includes(l.kind)).reduce((n, l) => n + l.amount_cents, 0);
-  const wonTournaments = sumKinds(['prize_grand', 'prize_master']);
+  const wonTournaments = sumKinds(['prize_grand', 'prize_master', 'prize_tier']);
   const wonSeason = sumKinds(['prize_season']);
   const available = club?.wallet.available_cents ?? 0;
   const cents = Math.round(Number(amount.replace(',', '.')) * 100) || 0;

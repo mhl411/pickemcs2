@@ -32,12 +32,13 @@ import type {
 } from './types';
 import type { AccountSummary, PickemHistoryRow, PickemStageHistory, StagePickDetail, VerificationStatus } from './types';
 import { uuid } from './format';
+import { DEFAULT_TIER_PCTS, tierDistribution } from './tiers';
 import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './demo-world';
 
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 interface DemoDB {
-  v: 8;
+  v: 9;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -96,7 +97,7 @@ function addTournament(
   const t: Tournament = {
     id: uuid(), season_id: db.seasons[0].id, slug: o.slug, name: o.name, logo_url: null, location: o.location,
     status: o.played ? 'live' : 'upcoming', starts_at: new Date(starts).toISOString(), ends_at: new Date(starts + 12 * DAY).toISOString(),
-    base_prize_cents: 0, grand_pool_pct: 60, master_pool_pct: 25, is_vip: !!o.vip, settled_at: null, format: o.format, playoff_size: o.size,
+    base_prize_cents: 0, grand_pool_pct: 40, master_pool_pct: 25, tier_pcts: [...DEFAULT_TIER_PCTS], five_error_bonus_points: 250, is_vip: !!o.vip, settled_at: null, format: o.format, playoff_size: o.size,
     vip_entry_contribution_cents: o.vip ? 1000 : 400, rtp_bps: 9000, carryover_enabled: true, carryover_in_cents: Math.round(o.base / 10), carryover_out_cents: 0,
   };
   db.tournaments.push(t);
@@ -149,7 +150,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 8,
+    v: 9,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -214,7 +215,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 8) return db;
+      if (db.v === 9) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
@@ -412,14 +413,18 @@ export function createDemoApi(): Api {
       const me = db.session && e && (e.swiss.length || e.playoffs.length) && (db.club.status === 'active' || db.club.status === 'canceled') ? 1 : 0;
       const vip = (t.is_vip ? 36 : 1183) + me;
       const gross = vip * t.vip_entry_contribution_cents;
-      const total = Math.floor((gross * t.rtp_bps) / 10000) + t.carryover_in_cents;
-      const grand = Math.floor((total * t.grand_pool_pct) / 100);
-      const master = Math.floor((total * t.master_pool_pct) / 100);
+      const pool = Math.floor((gross * t.rtp_bps) / 10000);
+      const total = pool + t.carryover_in_cents;
+      const pcts = t.tier_pcts ?? DEFAULT_TIER_PCTS;
+      const dist = tierDistribution(pool, t.carryover_in_cents, pcts);
+      const grand = dist.tiers[0].total_cents;
+      const master = dist.tiers[1].total_cents;
       return delay({
+        tier_pool_cents: pool, jackpot_cents: grand, tiers: dist.tiers, tier_pcts: pcts, five_error_bonus_points: t.five_error_bonus_points ?? 250,
         vip_entrants: vip, entry_contribution_cents: t.vip_entry_contribution_cents, gross_cents: gross, rtp_bps: t.rtp_bps,
         carryover_cents: t.carryover_in_cents, carryover_enabled: t.carryover_enabled, carryover_out_cents: t.carryover_out_cents,
         base_cents: t.carryover_in_cents, contributions_cents: total - t.carryover_in_cents, total_cents: total, grand_cents: grand, master_cents: master,
-        season_share_cents: total - grand - master, grand_pct: t.grand_pool_pct, master_pct: t.master_pool_pct,
+        season_share_cents: dist.remainder_cents, grand_pct: pcts[0], master_pct: pcts[1],
         entries: vip + 101, settled: !!t.settled_at, grand_winners: 0, master_winners: 0,
       });
     },
@@ -585,7 +590,7 @@ export function createDemoApi(): Api {
         const starts = Date.parse(t.starts_at ?? new Date().toISOString());
         const row: Tournament = {
           id: uuid(), season_id: db.seasons[0]?.id ?? null, logo_url: null, location: null, status: 'draft',
-          ends_at: new Date(starts + 11 * DAY).toISOString(), base_prize_cents: 0, grand_pool_pct: 60, master_pool_pct: 25,
+          ends_at: new Date(starts + 11 * DAY).toISOString(), base_prize_cents: 0, grand_pool_pct: 40, master_pool_pct: 25, tier_pcts: [...DEFAULT_TIER_PCTS], five_error_bonus_points: 250,
           is_vip: false, settled_at: null, slug: `t-${Date.now()}`, name: 'Новый турнир', starts_at: new Date(starts).toISOString(),
           format: 'major', playoff_size: 8, vip_entry_contribution_cents: 400, rtp_bps: 9000, carryover_enabled: true,
           carryover_in_cents: 0, carryover_out_cents: 0, ...t,
@@ -719,6 +724,7 @@ export function createDemoApi(): Api {
         commit();
       },
       settleTournament: serverOnly,
+      previewSettlement: serverOnly,
       async saveSeason(s) {
         if (s.id) {
           const i = db.seasons.findIndex((x) => x.id === s.id);

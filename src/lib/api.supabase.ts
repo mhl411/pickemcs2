@@ -4,6 +4,7 @@ import type {
   AccountSummary,
   FinanceHistory,
   PickemHistoryRow,
+  SettlementPreview,
   StagePickDetail,
   UserDossier,
   BonusQuestion,
@@ -47,7 +48,10 @@ const normSeason = (s: any): Season => ({
   stage_multipliers: (s.stage_multipliers ?? []).map(Number),
 });
 const normTournament = (t: any): Tournament =>
-  nums(t, ['base_prize_cents', 'grand_pool_pct', 'master_pool_pct', 'vip_entry_contribution_cents', 'rtp_bps', 'carryover_in_cents', 'carryover_out_cents']) as Tournament;
+  ({
+    ...nums(t, ['base_prize_cents', 'grand_pool_pct', 'master_pool_pct', 'vip_entry_contribution_cents', 'rtp_bps', 'carryover_in_cents', 'carryover_out_cents', 'five_error_bonus_points']),
+    tier_pcts: (t.tier_pcts ?? [40, 25, 17, 13, 5]).map(Number),
+  }) as Tournament;
 
 export function createSupabaseApi(url: string, anonKey: string): Api {
   const sb: SupabaseClient = createClient(url, anonKey, {
@@ -299,6 +303,9 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         must(
           await sb.from('bonus_questions').update({ correct_option_id: optionId, is_void: isVoid }).eq('id', questionId),
         );
+      },
+      async previewSettlement(id) {
+        return rpc<SettlementPreview>('admin_preview_settlement', { p_tournament_id: id });
       },
       async settleTournament(id) {
         return rpc<SettleSummary>('settle_tournament', { p_tournament_id: id });

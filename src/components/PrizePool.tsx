@@ -2,6 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useEffect } from 'react';
 import type { PoolInfo } from '../lib/types';
 import { money, num } from '../lib/format';
+import { TIER_LABEL, TIER_TONE } from '../lib/tiers';
 
 function AnimatedMoney({ cents }: { cents: number }) {
   const mv = useMotionValue(0);
@@ -15,72 +16,75 @@ function AnimatedMoney({ cents }: { cents: number }) {
 
 /** Витрина динамического призового пула. Все цифры приходят из RPC get_tournament_pool. */
 export function PrizePool({ pool }: { pool: PoolInfo }) {
-  const seasonPct = Math.max(0, 100 - pool.grand_pct - pool.master_pct);
-  const rows = [
-    { name: 'Grand Pick’Em Pool', sub: 'идеальная сетка · 0 ошибок', cents: pool.grand_cents, pct: pool.grand_pct, color: '#F59E0B', winners: pool.grand_winners },
-    { name: 'Master Pool', sub: 'ровно 1 ошибка', cents: pool.master_cents, pct: pool.master_pct, color: '#10B981', winners: pool.master_winners },
-    { name: 'Сезонный фонд', sub: 'топ сезонной таблицы', cents: pool.season_share_cents, pct: seasonPct, color: '#60A5FA', winners: null },
-  ];
-
+  const tiers = pool.tiers ?? [];
   return (
     <section className="panel tac-corners p-5" aria-label="Призовой пул">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="label text-gold">Prize pool</div>
-          <div className="num mt-1 text-4xl font-bold leading-none text-white sm:text-[44px]">
-            <AnimatedMoney cents={pool.total_cents} />
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <div className="label text-gold">Джекпот · 0 ошибок</div>
+          <div className="num mt-1 text-3xl font-bold leading-none text-gold sm:text-[36px]">
+            <AnimatedMoney cents={pool.jackpot_cents ?? pool.grand_cents} />
+          </div>
+          <div className="mt-1 text-[11px] text-mute">
+            {num(tiers[0]?.pct ?? 40)}% пула{pool.carryover_cents > 0 && <> + перенос <b className="text-gold">{money(pool.carryover_cents)}</b></>}
           </div>
         </div>
-        <div className="text-right">
-          <div className="label">VIP-участников</div>
-          <div className="num mt-1 text-xl font-bold text-fog">{num(pool.vip_entrants)}</div>
+        <div className="ml-auto text-right">
+          <div className="label">Пул · RTP {num(pool.rtp_bps / 100)}%</div>
+          <div className="num mt-1 text-lg font-bold text-white">{money(pool.tier_pool_cents ?? pool.total_cents - pool.carryover_cents)}</div>
+          <div className="num text-[11px] text-mute">
+            {num(pool.vip_entrants)} VIP × {money(pool.entry_contribution_cents)}
+          </div>
         </div>
       </div>
-
-      {/* формула банка: всё считает сервер, здесь только витрина */}
-      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs">
-        {[
-          ['VIP-участники', `${num(pool.vip_entrants)} × ${money(pool.entry_contribution_cents)}`, 'text-fog'],
-          ['Контур', money(pool.gross_cents), 'text-fog'],
-          [`RTP ${num(pool.rtp_bps / 100)}%`, money(pool.total_cents - pool.carryover_cents), 'text-emerald'],
-          ['Перенос', `+${money(pool.carryover_cents)}`, 'text-sky'],
-        ].map(([k, v, c]) => (
-          <div key={k} className="bg-carbon px-3 py-2">
-            <dt className="text-mute">{k}</dt>
-            <dd className={`num mt-0.5 font-bold ${c}`}>{v}</dd>
-          </div>
-        ))}
-      </dl>
 
       <div className="mt-4 flex h-1.5 overflow-hidden rounded-sm bg-ink">
-        {rows.map((r) => (
-          <motion.div key={r.name} initial={{ width: 0 }} animate={{ width: `${r.pct}%` }} transition={{ duration: 0.9, ease: 'easeOut' }} style={{ background: r.color }} />
+        {tiers.map((t) => (
+          <motion.div key={t.errors} initial={{ width: 0 }} animate={{ width: `${t.pct}%` }} transition={{ duration: 0.9, ease: 'easeOut' }} style={{ background: TIER_TONE[t.errors] }} />
         ))}
       </div>
 
+      {/* лестница тиров: суммы и победителей считает сервер */}
       <ul className="mt-3 divide-y divide-line">
-        {rows.map((r) => (
-          <li key={r.name} className="flex items-center gap-3 py-2.5">
-            <span className="h-7 w-0.5 shrink-0" style={{ background: r.color }} aria-hidden />
+        {tiers.map((t) => (
+          <li key={t.errors} className="flex items-center gap-3 py-2">
+            <span className="h-6 w-0.5 shrink-0" style={{ background: TIER_TONE[t.errors] }} aria-hidden />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
-                <span className="truncate text-sm font-semibold text-white">{r.name}</span>
-                <span className="num text-[11px] text-mute">{num(r.pct)}%</span>
+                <span className="truncate text-sm font-semibold text-white">{TIER_LABEL[t.errors]}</span>
+                <span className="num text-[11px] text-mute">{num(t.pct)}%</span>
               </div>
               <div className="truncate text-[11px] text-mute">
-                {r.sub}
-                {pool.settled && r.winners != null && <span className="text-fog"> · победителей: {r.winners}</span>}
+                {pool.settled
+                  ? t.winners
+                    ? `${t.winners} побед. · по ${money(t.share_cents)}`
+                    : t.moved_to === 'carryover'
+                      ? 'нет победителей → перенос'
+                      : 'нет победителей → каскад ниже'
+                  : t.errors === 0
+                    ? 'делится поровну · без победителя переносится целиком'
+                    : t.errors === 4
+                      ? 'делится поровну · без победителей → перенос'
+                      : 'делится поровну · без победителей → в следующий тир'}
               </div>
             </div>
-            <span className="num shrink-0 text-base font-bold" style={{ color: r.color }}>
-              {money(r.cents)}
+            <span className="num shrink-0 text-base font-bold" style={{ color: TIER_TONE[t.errors] }}>
+              {money(t.total_cents)}
             </span>
           </li>
         ))}
+        <li className="flex items-center gap-3 py-2">
+          <span className="h-6 w-0.5 shrink-0 bg-[#7d8899]" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold text-white">{TIER_LABEL[5]}</div>
+            <div className="truncate text-[11px] text-mute">без денег · бонус в сезонный рейтинг × выслуга</div>
+          </div>
+          <span className="num shrink-0 text-base font-bold text-sky">+{num(pool.five_error_bonus_points ?? 250)} очк.</span>
+        </li>
       </ul>
       <p className="mt-2 text-[11px] leading-relaxed text-mute">
-        Банк = floor(VIP-участники × вклад × RTP) + перенос. Тиры делятся поровну с округлением вниз — выплаты никогда не превышают банк. Если в тире нет
-        победителей, его доля {pool.carryover_enabled ? 'переносится в следующий турнир' : 'уходит в сезонный фонд'}. Расчёт выполняется только на сервере.
+        Пул = floor(VIP × вклад × RTP). <b className="text-sky">«Щит от 1 ошибки»</b> (Elite 4+ мес., Major Legend 7+ мес.) снимает одну ошибку и поднимает на тир выше.
+        Деление поровну с округлением вниз; выплаты + перенос никогда не превышают пул и входящий перенос — расчёт только на сервере.
       </p>
     </section>
   );

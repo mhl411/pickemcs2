@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
+import { DEFAULT_TIER_PCTS, TIER_LABEL, TIER_TONE } from '../lib/tiers';
 import { Badge, Button, Empty, Field, Loader, Modal, Panel, SectionTitle, Tabs, Toggle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { FORMAT_LABEL, RESULT_LABEL, roundLabel, stageTabLabel } from '../lib/constants';
@@ -159,8 +160,10 @@ function TournamentForm({
       rtp_bps: 9000,
       carryover_enabled: true,
       carryover_in_cents: 0,
-      grand_pool_pct: 60,
+      grand_pool_pct: 40,
       master_pool_pct: 25,
+      tier_pcts: [...DEFAULT_TIER_PCTS],
+      five_error_bonus_points: 250,
       is_vip: false,
       location: '',
       logo_url: '',
@@ -171,13 +174,18 @@ function TournamentForm({
   const [busy, setBusy] = useState(false);
   const pool = useAsync(() => (t ? api.getPool(t.id) : Promise.resolve(null)), [t?.id]);
   const set = (p: Partial<Tournament>) => setF((x) => ({ ...x, ...p }));
-  const seasonPct = 100 - Number(f.grand_pool_pct ?? 0) - Number(f.master_pool_pct ?? 0);
+  const pcts = f.tier_pcts ?? DEFAULT_TIER_PCTS;
+  const seasonPct = Math.round((100 - pcts.reduce((a, b) => a + Number(b || 0), 0)) * 100) / 100;
+  const setPct = (i: number, v: number) => set({ tier_pcts: pcts.map((x, k) => (k === i ? v : x)) });
 
   const save = async () => {
     setBusy(true);
     try {
       const saved = await api.admin.saveTournament({
         ...f,
+        // совместимость старых колонок с лестницей тиров
+        grand_pool_pct: pcts[0],
+        master_pool_pct: pcts[1],
         slug: (f.slug || f.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         logo_url: f.logo_url || null,
         location: f.location || null,
@@ -276,12 +284,27 @@ function TournamentForm({
               onChange={(e) => set({ carryover_in_cents: Math.max(0, Math.round(Number(e.target.value) * 100) || 0) })}
             />
           </Field>
-          <Field label="Grand Pool, %" hint="0 ошибок">
-            <input className="field" inputMode="decimal" value={f.grand_pool_pct ?? 0} onChange={(e) => set({ grand_pool_pct: Number(e.target.value) || 0 })} />
+          <Field label="Бонус за 5 ошибок, очков" hint="× множитель выслуги, без денег">
+            <input
+              className="field"
+              inputMode="numeric"
+              value={f.five_error_bonus_points ?? 250}
+              onChange={(e) => set({ five_error_bonus_points: Math.min(10000, Math.max(0, Math.round(Number(e.target.value)) || 0)) })}
+            />
           </Field>
-          <Field label="Master Pool, %" hint="1 ошибка">
-            <input className="field" inputMode="decimal" value={f.master_pool_pct ?? 0} onChange={(e) => set({ master_pool_pct: Number(e.target.value) || 0 })} />
+          <Field label="Исходящий перенос, USD" hint="записывается расчётом">
+            <input className="field" disabled value={money(f.carryover_out_cents ?? 0)} />
           </Field>
+        </div>
+        <div className="mt-3">
+          <div className="label mb-1.5">Доли тиров ошибок, % от пула (RTP)</div>
+          <div className="grid grid-cols-5 gap-2">
+            {TIER_LABEL.slice(0, 5).map((l, i) => (
+              <Field key={l} label={l} hint={i === 0 ? '+ весь перенос' : i === 4 ? 'пусто → перенос' : 'пусто → каскад ниже'}>
+                <input className="field" inputMode="decimal" value={pcts[i] ?? 0} onChange={(e) => setPct(i, Math.max(0, Number(e.target.value.replace(',', '.')) || 0))} />
+              </Field>
+            ))}
+          </div>
         </div>
         {pool.data && (
           <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs sm:grid-cols-4">
@@ -290,7 +313,7 @@ function TournamentForm({
                 ['VIP-участников', num(pool.data.vip_entrants), 'text-fog'],
                 ['Контур (N × вклад)', money(pool.data.gross_cents), 'text-fog'],
                 [`distributable_pool · RTP ${num(pool.data.rtp_bps / 100)}%`, money(pool.data.total_cents), 'text-white'],
-                ['Grand / Master', `${money(pool.data.grand_cents)} / ${money(pool.data.master_cents)}`, 'text-gold'],
+                ['Джекпот 0 ошибок', money(pool.data.jackpot_cents), 'text-gold'],
               ] as const
             ).map(([k, v, c]) => (
               <div key={k} className="bg-carbon px-3 py-2">
@@ -301,7 +324,7 @@ function TournamentForm({
           </div>
         )}
         <div className={clsx('mt-2 text-xs', seasonPct < 0 ? 'text-ruby' : 'text-mute')}>
-          Остаток в сезонный фонд: <b>{num(seasonPct)}%</b>. Банк = floor(VIP × вклад × RTP) + перенос; расчёт и начисление — во вкладке «Результаты и расчёт».
+          Σ долей {num(100 - seasonPct)}% · остаток в сезонный фонд: <b>{num(seasonPct)}%</b>. Пул = floor(VIP × вклад × RTP); перенос целиком идёт в тир 0 ошибок. Расчёт и начисление — во вкладке «Результаты и расчёт».
         </div>
         <div className="mt-3">
           <Toggle checked={f.carryover_enabled ?? true} onChange={(v) => set({ carryover_enabled: v })} label="Невыигранные доли переносить в следующий турнир (иначе — в сезонный фонд)" />
@@ -775,6 +798,8 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
         </Panel>
       )}
 
+      <SettlementPreviewPanel tournamentId={b.tournament.id} settled={settled} />
+
       {/* ---- Расчёт ---- */}
       <Panel corners className="p-4">
         <div className="flex flex-wrap items-start gap-5">
@@ -788,8 +813,8 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
               ))}
             </ul>
             <p className="mt-3 text-xs leading-relaxed text-mute">
-              Выполняется одной транзакцией в Postgres (<code className="font-mono">settle_tournament</code>): очки, «Щит от ошибки», множители выслуги, деление Grand и
-              Master Pool, перенос остатка в сезонный фонд. Повторный запуск идемпотентен — призы не начисляются дважды.
+              Выполняется одной транзакцией в Postgres (<code className="font-mono">settle_tournament</code>, FOR UPDATE): ошибки по сетке, «Щит от 1 ошибки»,
+              лестница тиров 0–4 ошибок с каскадом, бонус очков за 5 ошибок, перенос джекпота. Повторный запуск идемпотентен — призы не начисляются дважды.
             </p>
           </div>
           <Button size="lg" disabled={!ready || settled} onClick={() => setSettleOpen(true)}>
@@ -824,8 +849,9 @@ function SummaryView({ s }: { s: SettleSummary }) {
     ['distributable_pool', money(s.pool_cents ?? 0)],
     ['Выплачено', money(Number(s.paid_cents ?? 0))],
     ['Перенос дальше', money(Number(s.carryover_out_cents ?? 0))],
-    ['Grand: победителей', `${s.grand_winners ?? 0} · ${money(s.grand_cents ?? 0)}`],
-    ['Master: победителей', `${s.master_winners ?? 0} · ${money(s.master_cents ?? 0)}`],
+    ...((s.distribution?.tiers ?? []) as { errors: number; winners: number; share_cents: number }[]).map(
+      (t) => [`${TIER_LABEL[t.errors]}: победителей`, `${t.winners} · по ${money(t.share_cents)}`] as [string, string],
+    ),
     ['В сезонный фонд', money(s.rollover_cents ?? 0)],
     ['Щитов применено', num(s.shields_used ?? 0)],
   ];
@@ -1135,5 +1161,91 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
         </div>
       )}
     </div>
+  );
+}
+
+// =========================================================================== предпросмотр тиров
+
+/** Предпросмотр расчёта: сколько человек в каждом тире и сколько получит каждый (RPC admin_preview_settlement, без записи) */
+function SettlementPreviewPanel({ tournamentId, settled }: { tournamentId: string; settled: boolean }) {
+  const [n, setN] = useState(0);
+  const p = useAsync(() => (n ? api.admin.previewSettlement(tournamentId) : Promise.resolve(null)), [tournamentId, n]);
+  const d = p.data;
+  return (
+    <Panel className="p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="label text-gold">Предпросмотр по тирам ошибок</div>
+        <Button size="sm" variant="outline" className="ml-auto" loading={p.loading && !!n} onClick={() => setN((x) => x + 1)}>
+          {d ? 'Пересчитать предпросмотр' : 'Показать предпросмотр'}
+        </Button>
+      </div>
+      {!!p.error && <div className="mt-2 text-sm text-amber-100">Предпросмотр считает сервер (admin_preview_settlement) — доступен при подключённом Supabase.</div>}
+      {d && (
+        <div className="mt-3 space-y-2">
+          {!d.results_complete && !settled && <div className="rounded border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs text-amber-100">Итоги внесены не полностью — цифры предварительные.</div>}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
+            <span>VIP-участников: <b className="num text-fog">{num(d.vip_entrants)}</b></span>
+            <span>Пул (RTP): <b className="num text-fog">{money(d.tier_pool_cents)}</b></span>
+            <span>Перенос в тир 0: <b className="num text-gold">{money(d.carryover_in_cents)}</b></span>
+            <span>Щитов сработает: <b className="num text-sky">{d.shields}</b></span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr className="border-b border-line text-left">
+                  <th className="label py-2 font-normal">Тир</th>
+                  <th className="label py-2 text-right font-normal">Доля</th>
+                  <th className="label py-2 text-right font-normal">Сумма тира</th>
+                  <th className="label py-2 text-right font-normal">Человек</th>
+                  <th className="label py-2 text-right font-normal">Каждому</th>
+                  <th className="label py-2 pl-3 font-normal">Если пусто</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.distribution.tiers.map((t) => (
+                  <tr key={t.errors} className="border-b border-line/50">
+                    <td className="py-1.5 font-semibold" style={{ color: TIER_TONE[t.errors] }}>{TIER_LABEL[t.errors]}</td>
+                    <td className="num py-1.5 text-right text-fog">{num(t.pct)}%</td>
+                    <td className="num py-1.5 text-right text-white">
+                      {money(t.total_cents)}
+                      {t.incoming_cents > 0 && <span className="ml-1 text-[11px] text-mute">(+{money(t.incoming_cents)})</span>}
+                    </td>
+                    <td className="num py-1.5 text-right text-fog">{t.winners}</td>
+                    <td className="num py-1.5 text-right font-bold text-emerald">{t.winners ? money(t.share_cents) : '—'}</td>
+                    <td className="py-1.5 pl-3 text-xs text-mute">
+                      {t.winners ? '' : t.moved_to === 'carryover' ? `→ перенос ${money(t.moved_cents)}` : `→ каскад в ${TIER_LABEL[t.errors + 1]}`}
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="py-1.5 font-semibold text-mute">{TIER_LABEL[5]}</td>
+                  <td className="num py-1.5 text-right text-mute">0%</td>
+                  <td className="py-1.5 text-right text-sky" colSpan={2}>+{num(d.five_error_bonus_points)} очк. × выслуга</td>
+                  <td className="num py-1.5 text-right text-fog">{d.five_error_count} чел.</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-xs">
+            {(
+              [
+                ['Выплатится', money(d.distribution.paid_cents), 'text-emerald'],
+                ['Перенос в следующий турнир', money(d.distribution.carryover_out_cents), 'text-gold'],
+                ['В сезонный фонд (остаток)', money(d.distribution.remainder_cents), 'text-sky'],
+              ] as const
+            ).map(([k, v, c]) => (
+              <div key={k} className="bg-carbon px-3 py-2">
+                <div className="text-mute">{k}</div>
+                <div className={clsx('num font-bold', c)}>{v}</div>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-mute">
+            Сумма выплат + перенос ≤ пул + входящий перенос — проверяется в базе при расчёте. Вне пула: {d.non_club} (без подписки), более 5 ошибок: {d.beyond_five}.
+          </p>
+        </div>
+      )}
+    </Panel>
   );
 }

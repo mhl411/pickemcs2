@@ -214,6 +214,8 @@ update public.playoff_matches set winner = team_a where stage_id = :'s4' and rou
 update public.bonus_questions q set correct_option_id = o.id
   from public.bonus_options o where o.question_id = q.id and o.ord = 1 and q.tournament_id = :'t';
 
+-- предпросмотр перед расчётом: те же тиры, что и у расчёта
+select (public.admin_preview_settlement(:'t') -> 'distribution' ->> 'paid_cents')::bigint as preview_paid \gset
 select public.settle_tournament(:'t') as summary \gset
 \echo :summary
 select (public.settle_tournament(:'t') ->> 'already_settled')::boolean as idem \gset
@@ -223,19 +225,20 @@ do $$
 declare
   v_t uuid := (select id from public.tournaments where slug = 'winter-clash-2026');
   v_pool bigint := (select (public.get_tournament_pool(v_t) ->> 'total_cents')::bigint);
-  v_grand bigint := floor(v_pool * 60 / 100.0);
-  v_master bigint := floor(v_pool * 25 / 100.0);
+  v_grand bigint := floor(v_pool * 40 / 100.0);     -- тир 0 ошибок: 40% (+ перенос, здесь 0)
+  v_master bigint := floor(v_pool * 25 / 100.0);    -- тир 1 ошибка: 25%
+  v_carry bigint := floor(v_pool * 17 / 100.0) + floor(v_pool * 13 / 100.0) + floor(v_pool * 5 / 100.0);
   r record;
 begin
-  -- u2 и u5 — идеальные сетки, делят Grand; u4 без подписки — ничего
+  -- u2 и u5 — идеальные сетки, делят тир 0; u4 без подписки — ничего
   select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000b2';
-  assert r.mistakes = 0 and r.pool = 'grand' and r.prize_cents = v_grand / 2, 'u2 grand: ' || row_to_json(r);
+  assert r.mistakes = 0 and r.error_tier = 0 and r.pool = 'tier0' and r.prize_cents = v_grand / 2, 'u2 tier0: ' || row_to_json(r);
   assert r.multiplier = 1.10 and r.season_points = round(r.raw_points * 1.1, 2), 'u2 veteran x1.10';
   assert r.total_slots = 37, 'слотов 37 (3×10 + 7)';
 
   select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000c3';
-  assert r.mistakes = 2 and r.shield_used and r.effective_mistakes = 1 and r.pool = 'master', 'u3 щит → master: ' || row_to_json(r);
-  assert r.prize_cents = v_master, 'u3 забирает весь master pool';
+  assert r.mistakes = 2 and r.shield_used and r.effective_mistakes = 1 and r.error_tier = 1 and r.pool = 'tier1', 'u3 щит → тир 1: ' || row_to_json(r);
+  assert r.prize_cents = v_master, 'u3 забирает весь тир 1';
   assert r.multiplier = 1.20, 'u3 elite x1.20';
 
   select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000d4';
@@ -243,7 +246,10 @@ begin
 
   assert (select available_cents from public.wallets where user_id = '00000000-0000-0000-0000-0000000000e5') = v_grand / 2, 'u5 wallet';
   assert (select used from public.season_shields where user_id = '00000000-0000-0000-0000-0000000000c3') = 1, 'щит списан';
-  assert (select count(*) from public.ledger where kind in ('prize_grand', 'prize_master')) = 3, 'ровно 3 начисления';
+  assert (select count(*) from public.ledger where kind in ('prize_grand', 'prize_tier')) = 3, 'ровно 3 начисления';
+  -- тиры 2–4 без победителей: каскад 17% → 13% → 5% и в перенос следующего турнира
+  assert (select carryover_out_cents from public.tournaments where id = v_t) = v_carry, 'каскад тиров 2–4 в перенос: ' || v_carry;
+  assert (select sum(prize_cents) from public.entry_scores where tournament_id = v_t) + v_carry <= v_pool, 'выплаты + перенос ≤ банка';
   assert (select settled_at is not null from public.tournaments where id = v_t), 'турнир закрыт';
   -- 3 VIP-участника с прогнозом (u2, u3, u5), u4 без подписки не считается: floor(3 × $100 × 90%) = $270
   assert v_pool = 27000, 'distributable_pool = floor(3 × 10000 × 0.9): ' || v_pool;
@@ -251,6 +257,8 @@ begin
   assert (select sum(prize_cents) from public.entry_scores where tournament_id = v_t) <= v_pool, 'выплаты ≤ банка';
 end $$;
 
+select (:'summary'::jsonb -> 'distribution' ->> 'paid_cents')::bigint = :preview_paid as preview_match \gset
+\if :preview_match \else \echo 'FAIL: предпросмотр не совпал с расчётом' \quit \endif
 \if :idem
 \else
   \echo 'FAIL: settle_tournament не идемпотентен' \quit
@@ -315,7 +323,7 @@ declare
   w record;
 begin
   select * into w from public.wallets where user_id = '00000000-0000-0000-0000-0000000000b2';
-  assert w.held_cents = 0 and w.available_cents = floor(v_pool * 60 / 100.0)::bigint / 2 - 2000, 'кошелёк после выплаты: ' || row_to_json(w);
+  assert w.held_cents = 0 and w.available_cents = floor(v_pool * 40 / 100.0)::bigint / 2 - 2000, 'кошелёк после выплаты: ' || row_to_json(w);
   assert (select status from public.withdrawals) = 'completed', 'заявка завершена';
   assert (select count(*) from public.audit_log where action in ('payout_details_collision', 'steam_collision')) = 2, 'сигналы мультиаккаунта';
 end $$;
@@ -405,11 +413,15 @@ declare
   v_a public.tournaments%rowtype;
 begin
   select * into v_a from public.tournaments where slug = 'carry-a';
-  -- 1 VIP × $10 × 90% = $9 → Grand 60% ($5.40) + Master 25% ($2.25) без победителей → перенос $7.65, сезон $1.35
-  assert v_a.carryover_out_cents = 765, 'перенос 765: ' || v_a.carryover_out_cents;
+  -- 1 VIP × $10 × 90% = $9; у участника 3 ошибки из 3 (contender, без щита):
+  --   тир 0 (40% = $3.60) без победителей → перенос; тиры 1 и 2 ($2.25 + $1.53) каскадом в тир 3 ($1.17) → $4.95 участнику;
+  --   тир 4 ($0.45) без победителей → перенос. Итого перенос $4.05
+  assert v_a.carryover_out_cents = 405, 'перенос 405: ' || v_a.carryover_out_cents;
   assert v_a.carryover_to is not null, 'есть турнир-получатель';
-  assert (select carryover_in_cents from public.tournaments where id = v_a.carryover_to) >= 765, 'получатель увеличил банк';
-  assert (select coalesce(sum(prize_cents), 0) from public.entry_scores where tournament_id = v_a.id) = 0, 'никому не выплачено';
+  assert (select carryover_in_cents from public.tournaments where id = v_a.carryover_to) >= 405, 'получатель увеличил банк';
+  assert (select sum(prize_cents) from public.entry_scores where tournament_id = v_a.id) = 495, 'тир 3 с каскадом = 495';
+  assert (select error_tier from public.entry_scores where tournament_id = v_a.id) = 3, 'тир 3 ошибки';
+  assert (select sum(prize_cents) from public.entry_scores where tournament_id = v_a.id) + v_a.carryover_out_cents <= 900, 'инвариант';
 end $$;
 
 -- ---------------------------------------------------------------- аккаунт / профиль
@@ -440,6 +452,27 @@ select (:'acc'::jsonb ->> 'username') is not null as acc_ok,
 select 1 / (case when :'acc_ok'::boolean and :'acc_rank1'::boolean and :'acc_accuracy'::boolean and :'hist_ok'::boolean
                   and :'hist_all_correct'::boolean and :'hist_points_match'::boolean and :'fin_ok'::boolean and :'dossier_ok'::boolean
                  then 1 else 0 end) as account_checks;
+
+-- ---------------------------------------------------------------- лестница тиров (чистая функция)
+do $$
+declare d jsonb;
+begin
+  -- все тиры с победителями: 40/25/17/13/5 от $1000 + перенос $50 в тир 0
+  d := public._tier_distribution(100000, 5000, '{40,25,17,13,5}', '{1,2,1,1,1}');
+  assert (d -> 'tiers' -> 0 ->> 'share_cents')::bigint = 45000, 'тир0 = 40% + перенос';
+  assert (d -> 'tiers' -> 1 ->> 'share_cents')::bigint = 12500, 'тир1 делится поровну';
+  assert (d ->> 'carryover_out_cents')::bigint = 0 and (d ->> 'paid_cents')::bigint = 105000, 'всё выплачено';
+  -- нет победителя за 0 ошибок: джекпот целиком переносится, ниже не раздаётся
+  d := public._tier_distribution(100000, 5000, '{40,25,17,13,5}', '{0,1,0,0,0}');
+  assert (d ->> 'carryover_out_cents')::bigint = 45000 + 17000 + 13000 + 5000, 'тир0 + каскад 2→3→4 в перенос';
+  assert (d -> 'tiers' -> 1 ->> 'paid_cents')::bigint = 25000, 'тир1 не получает джекпот';
+  -- каскад: тир 1 пуст → его доля уходит в тир 2
+  d := public._tier_distribution(100000, 0, '{40,25,17,13,5}', '{1,0,1,0,0}');
+  assert (d -> 'tiers' -> 2 ->> 'paid_cents')::bigint = 42000, 'тир2 = 17% + 25% каскад';
+  -- деление с остатком: копейки уходят в перенос, инвариант соблюдён
+  d := public._tier_distribution(1001, 0, '{40,25,17,13,5}', '{3,0,0,0,7}');
+  assert (d ->> 'paid_cents')::bigint + (d ->> 'carryover_out_cents')::bigint + (d ->> 'remainder_cents')::bigint = 1001, 'весь банк учтён';
+end $$;
 
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
