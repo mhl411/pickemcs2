@@ -1,37 +1,63 @@
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
-import { Badge, Empty, Loader, SectionTitle } from '../components/ui';
-import { LockTimer } from '../components/LockTimer';
-import { dateShort, money } from '../lib/format';
-import type { Tournament } from '../lib/types';
+import { useCountdown } from '../hooks/useCountdown';
+import { Empty, Loader } from '../components/ui';
+import { TeamLogo } from '../components/TeamLogo';
+import { TierBadge } from '../components/club';
+import { money, num } from '../lib/format';
+import type { PoolInfo, Stage, Team, Tournament, TournamentBundle } from '../lib/types';
+
+/*
+ * Вход на сайт: баннеры турниров в духе брифинга CS2 Major —
+ * формат и статус, одна строка «что ждёт внутри», полоса участников и крупный призовой фонд.
+ */
+
+const isLocked = (s: Stage) => s.status === 'locked' || s.status === 'settled' || Date.now() >= Date.parse(s.lock_at);
+const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
 
 export function TournamentsPage() {
   const list = useAsync(() => api.listTournaments(), []);
+  const teams = useAsync(() => api.listTeams(), []);
   if (list.loading && !list.data) return <Loader />;
+
   const items = (list.data ?? []).filter((t) => t.status !== 'draft');
-  const active = items.filter((t) => t.status !== 'finished');
+  const live = items.filter((t) => t.status !== 'finished').sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const done = items.filter((t) => t.status === 'finished');
+  // главный баннер — ближайший открытый не-VIP турнир
+  const featured = live.find((t) => !t.is_vip && t.status === 'upcoming') ?? live[0];
+  const rest = live.filter((t) => t !== featured);
+  const teamMap = new Map((teams.data ?? []).map((t) => [t.id, t]));
 
   return (
-    <div className="space-y-8">
-      <SectionTitle kicker="Counter-Strike 2 · Major" title="Турниры / Pick’Em" right={<span className="text-sm text-mute">Opening → Elimination → Playoffs → Major Champion</span>} />
+    <div className="space-y-3">
       {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
-      {active.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {active.map((t, i) => (
-            <Card key={t.id} t={t} i={i} featured={i === 0} />
+
+      {featured && (
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <TournamentBanner t={featured} teamMap={teamMap} index={1} featured />
+          <SectionBanners />
+        </div>
+      )}
+
+      {rest.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          {rest.map((t, i) => (
+            <TournamentBanner key={t.id} t={t} teamMap={teamMap} index={i + 2} />
           ))}
         </div>
       )}
+
       {done.length > 0 && (
         <div>
-          <div className="label mb-3">Завершённые</div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="label mb-2">Завершённые</div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {done.map((t, i) => (
-              <Card key={t.id} t={t} i={i} />
+              <TournamentBanner key={t.id} t={t} teamMap={teamMap} index={rest.length + i + 2} />
             ))}
           </div>
         </div>
@@ -40,49 +66,247 @@ export function TournamentsPage() {
   );
 }
 
-function Card({ t, i, featured }: { t: Tournament; i: number; featured?: boolean }) {
-  const stages = ['Stage 1: Opening', 'Stage 2: Elimination', 'Stage 3: Playoffs'];
+// =============================================================================== баннер турнира
+
+function formatTag(t: Tournament, b: TournamentBundle | null | undefined, current?: Stage): string {
+  if (current?.kind === 'playoffs' || t.format === 'single_elim') return `Playoffs • ${t.playoff_size} teams • Bo3`;
+  if (current?.variant === 'groups' || t.format === 'groups_playoffs') return `Groups • ${current?.team_count ?? 16} teams`;
+  const n = b?.stages.filter((s) => s.kind === 'swiss').length ?? 3;
+  return `Swiss ×${n} • ${current?.team_count ?? 16} teams`;
+}
+
+function hookLine(t: Tournament, current: Stage | undefined, allLocked: boolean): string {
+  if (t.status === 'finished' || t.settled_at) return 'Итоги подведены — смотри попадания и выплаты победителям';
+  if (allLocked) return 'Прогнозы закрыты — следи за попаданиями своей сетки по ходу матчей';
+  if (current?.kind === 'playoffs') return 'Проведи команды через плей-офф до чемпиона, пока не закрылся приём';
+  if (current?.variant === 'groups') return `Выбери ${current.slots_adv} команд, которые выйдут из групп, и собери плей-офф`;
+  return 'Собери сетку 3:0 / 3:1·3:2 / 0:3 и плей-офф до дедлайна';
+}
+
+function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; teamMap: Map<string, Team>; index: number; featured?: boolean }) {
+  const data = useAsync(() => Promise.all([api.getBundle(t.slug), api.getPool(t.id)]), [t.slug, t.id]);
+  const [bundle, pool] = data.data ?? [null, null];
+  const stages = bundle?.stages ?? [];
+  const current = stages.find((s) => !isLocked(s)) ?? stages[stages.length - 1];
+  const allLocked = stages.length > 0 && stages.every(isLocked);
+  const open = !allLocked && t.status !== 'finished';
+  const max = featured ? 12 : 8;
+
+  const roster = bundle
+    ? (() => {
+        const first = stages.find((s) => s.kind === 'swiss');
+        if (first) return bundle.stageTeams.filter((x) => x.stage_id === first.id).map((x) => x.team_id);
+        return bundle.matches.filter((m) => m.round === 1).flatMap((m) => [m.team_a, m.team_b]).filter((x): x is string => !!x);
+      })()
+    : [];
+
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={clsx(featured && 'md:col-span-2')}>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 6) * 0.04 }} className="h-full min-w-0">
       <Link
         to={`/tournaments/${t.slug}`}
-        className={clsx('panel group block overflow-hidden transition hover:border-line-2', featured && 'tac-corners grid-glow', t.is_vip && 'border-gold/40')}
+        className={clsx(
+          'group relative flex h-full flex-col overflow-hidden rounded-md border bg-[#121824] transition-colors duration-200',
+          'hover:border-gold/70 focus-visible:border-gold focus-visible:outline-none',
+          t.is_vip ? 'border-gold/35' : 'border-[#232d3d]',
+        )}
+        aria-label={`${t.name}: открыть Pick'Em`}
       >
-        <div className={clsx('flex flex-wrap items-start gap-4 p-5', featured && 'sm:p-7')}>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">CS2 Major</span>
-              {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP</Badge>}
-              <Badge>{dateShort(t.starts_at)}</Badge>
-              {t.location && <Badge>{t.location}</Badge>}
-            </div>
-            <h3 className={clsx('mt-3 font-display leading-[0.95] text-white', featured ? 'text-4xl sm:text-6xl' : 'text-3xl')}>{t.name}</h3>
+        <BannerBackdrop featured={featured} />
+        <CornerMarks code={`T-${String(index).padStart(2, '0')}`} slug={t.slug} />
+
+        <div className={clsx('relative flex flex-1 flex-col gap-3 p-4', featured && 'sm:p-6')}>
+          <div className="flex flex-wrap items-center gap-2 pr-16">
+            <StatusPill open={open} finished={t.status === 'finished' || !!t.settled_at} live={t.status === 'live'} />
+            <span className="rounded-sm border border-[#2e3a4e] bg-black/30 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-fog">
+              {formatTag(t, bundle, current)}
+            </span>
+            {t.is_vip && <span className="rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink">VIP · Legend</span>}
           </div>
-          <div className="text-right">
-            <div className="label">Вклад VIP · RTP</div>
-            <div className="num text-2xl font-bold text-gold">
-              {money(t.vip_entry_contribution_cents)} · {t.rtp_bps / 100}%
+
+          <div>
+            <h2 className={clsx('font-display leading-[0.95] text-white', featured ? 'text-3xl sm:text-5xl' : 'text-2xl')}>{t.name}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
+              {current && <span className="text-fog">{current.kind === 'playoffs' ? 'Плей-офф' : current.name}</span>}
+              {t.location && <span>{t.location}</span>}
+              {open && current && <LockCountdown at={current.lock_at} />}
             </div>
-            {t.status !== 'finished' && (
-              <div className="mt-2">
-                <LockTimer lockAt={t.starts_at} compact />
-              </div>
-            )}
+          </div>
+
+          <p className={clsx('text-sm leading-snug text-[#c3cad6]', featured && 'sm:text-base')}>{hookLine(t, current, allLocked)}</p>
+
+          {roster.length > 0 && (
+            <div className="flex items-center gap-1 overflow-hidden">
+              {roster.slice(0, max).map((id) => (
+                <span key={id} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-[#232d3d] bg-black/30" title={teamMap.get(id)?.name}>
+                  <TeamLogo team={teamMap.get(id)} size={24} />
+                </span>
+              ))}
+              {roster.length > max && <span className="num pl-1 text-xs text-mute">+{roster.length - max}</span>}
+            </div>
+          )}
+
+          <div className="mt-auto">
+            <PrizeBlock pool={pool} featured={featured} />
           </div>
         </div>
-        <div className="grid grid-cols-3 border-t border-line text-[11px]">
-          {stages.map((s, k) => (
-            <div key={s} className={clsx('px-3 py-2.5 sm:px-5', k > 0 && 'border-l border-line')}>
-              <div className="font-bold uppercase tracking-[0.12em] text-mute">Stage {k + 1}</div>
-              <div className="truncate font-display text-sm text-fog">{s.replace(/^Stage \d: /, '')}</div>
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center justify-between border-t border-line bg-ink/40 px-5 py-3 text-sm">
-          <span className="text-mute">{t.status === 'finished' ? 'Итоги и призы' : 'Собрать Pick’Em'}</span>
-          <span className="font-display text-gold transition group-hover:translate-x-1">Открыть →</span>
+
+        <div className="relative flex items-center justify-between border-t border-[#232d3d] bg-black/25 px-4 py-2.5 text-sm">
+          <span className="font-display text-fog transition-colors group-hover:text-white">{open ? 'Собрать Pick’Em' : 'Открыть сетку'}</span>
+          <span className="flex items-center gap-1 font-display text-gold">
+            Войти
+            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">▸</span>
+          </span>
         </div>
       </Link>
     </motion.div>
+  );
+}
+
+function PrizeBlock({ pool, featured }: { pool: PoolInfo | null | undefined; featured?: boolean }) {
+  if (!pool) return <div className="h-[86px] rounded border border-[#232d3d] bg-black/20" />;
+  const perfect = pool.settled && pool.grand_winners > 0 ? Math.floor(pool.grand_cents / pool.grand_winners) : pool.grand_cents;
+  return (
+    <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-px overflow-hidden rounded border border-[#2a3446] bg-[#2a3446]">
+      <div className="relative bg-[#0b0f17] px-3 py-2.5">
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold">Призовой фонд</div>
+        <div className={clsx('num mt-1 font-bold leading-none text-white', featured ? 'text-3xl sm:text-4xl' : 'text-2xl')}>{dollars(pool.total_cents)}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-mute">
+          <span>
+            <b className="num text-fog">{num(pool.vip_entrants)}</b> VIP · RTP {num(pool.rtp_bps / 100)}%
+          </span>
+          {pool.carryover_cents > 0 && (
+            <span className="rounded-sm bg-gold/15 px-1 font-bold text-gold" title="Невыигранный банк прошлых турниров">
+              джекпот +{dollars(pool.carryover_cents)}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="bg-[#0f1520] px-3 py-2.5">
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">{pool.settled ? 'Выплата за 100%' : 'Куш за 100%'}</div>
+        <div className={clsx('num mt-1 font-bold leading-none text-emerald', featured ? 'text-2xl sm:text-3xl' : 'text-xl')}>до {dollars(perfect)}</div>
+        <div className="mt-1 text-[11px] text-mute">1 ошибка — {dollars(pool.master_cents)}</div>
+      </div>
+    </div>
+  );
+}
+
+function StatusPill({ open, finished, live }: { open: boolean; finished: boolean; live: boolean }) {
+  if (finished) return <span className="rounded-sm border border-[#2e3a4e] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-mute">Final</span>;
+  return (
+    <span
+      className={clsx(
+        'flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]',
+        open ? 'border-emerald/50 bg-emerald/10 text-emerald' : 'border-ruby/40 bg-ruby/10 text-red-300',
+      )}
+    >
+      <span className={clsx('h-1.5 w-1.5 rounded-full', open ? 'bg-emerald' : 'bg-ruby')} />
+      {open ? 'Open' : live ? 'Locked · Live' : 'Locked'}
+    </span>
+  );
+}
+
+function LockCountdown({ at }: { at: string }) {
+  const c = useCountdown(at);
+  if (c.done) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    <span className={clsx('num font-bold', c.total < 3_600_000 ? 'text-red-300' : 'text-gold')}>
+      lock {c.days > 0 ? `${c.days}д ` : ''}
+      {pad(c.hours)}:{pad(c.minutes)}:{pad(c.seconds)}
+    </span>
+  );
+}
+
+/** Фактура: сетка-миллиметровка, мягкий янтарный свет из угла, диагональная штриховка справа */
+function BannerBackdrop({ featured }: { featured?: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      <div className="grid-glow absolute inset-0 opacity-70" />
+      <div
+        className="absolute inset-0 opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: `radial-gradient(${featured ? '70% 90%' : '80% 100%'} at 100% 0%, rgb(245 158 11 / 0.10), transparent 60%)` }}
+      />
+      <div className="absolute -right-10 top-0 h-full w-40 rotate-12 opacity-[0.06]" style={{ background: 'repeating-linear-gradient(90deg, #F59E0B 0 2px, transparent 2px 10px)' }} />
+    </div>
+  );
+}
+
+/** Микро-маркировки в углах, как на брифинге: код слота и координаты сетки */
+function CornerMarks({ code, slug }: { code: string; slug: string }) {
+  const seed = [...slug].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const coord = `${(seed % 90).toString().padStart(2, '0')}.${(seed % 7) + 1}N · ${(seed % 180).toString().padStart(3, '0')}.${(seed % 9) + 1}E`;
+  const tick = 'absolute h-2.5 w-2.5 border-[#3a475d] transition-colors duration-200 group-hover:border-gold';
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      <span className={clsx(tick, 'left-1.5 top-1.5 border-l border-t')} />
+      <span className={clsx(tick, 'right-1.5 top-1.5 border-r border-t')} />
+      <span className={clsx(tick, 'bottom-1.5 left-1.5 border-b border-l')} />
+      <span className={clsx(tick, 'bottom-1.5 right-1.5 border-b border-r')} />
+      <span className="absolute right-4 top-3 font-mono text-[9px] tracking-[0.15em] text-[#56637a] group-hover:text-gold/80">{code}</span>
+      <span className="absolute bottom-[46px] right-4 hidden font-mono text-[9px] tracking-[0.12em] text-[#3d485c] sm:block">{coord}</span>
+    </div>
+  );
+}
+
+// =============================================================================== баннеры разделов
+
+function SectionBanners() {
+  const { session, club } = useApp();
+  const seasons = useAsync(() => api.listSeasons(), []);
+  const season = seasons.data?.find((s) => s.status === 'active') ?? seasons.data?.[0];
+  const fund = season ? season.prize_fund_cents + season.rollover_cents : null;
+
+  const items: { to: string; code: string; title: string; hook: string; figure: ReactNode; figLabel: string; tone: string }[] = [
+    {
+      to: '/season',
+      code: 'S-01',
+      title: 'Сезонный рейтинг',
+      hook: 'Очки всех турниров сезона в одной таблице — топ делит фонд',
+      figure: fund != null ? dollars(fund) : '—',
+      figLabel: 'фонд сезона',
+      tone: 'text-sky',
+    },
+    {
+      to: '/club',
+      code: 'C-01',
+      title: 'Клубная подписка',
+      hook: club?.club_active ? 'Не прерывай подписку — выслуга даёт бонус к очкам и щит' : 'Качай выслугу подписки и забирай бонус в сезоне',
+      figure: club?.tier ? <TierBadge tier={club.tier} /> : '+30%',
+      figLabel: club?.tier ? `${club.streak_months} мес. подряд` : 'бонус Legend',
+      tone: 'text-gold',
+    },
+    {
+      to: '/payouts',
+      code: 'P-01',
+      title: 'Выплаты и заявки',
+      hook: session ? 'Призы с пулов турниров и сезона — вывод на свой кошелёк' : 'Выигрыши зачисляются на баланс и выводятся заявкой',
+      figure: money(club?.wallet.available_cents ?? 0),
+      figLabel: 'доступно',
+      tone: 'text-emerald',
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1">
+      {items.map((it) => (
+        <Link key={it.to} to={it.to} className="group relative flex items-center gap-3 overflow-hidden rounded-md border border-[#232d3d] bg-[#121824] p-3.5 transition-colors hover:border-gold/70">
+          <BannerBackdrop />
+          <span className="pointer-events-none absolute right-2.5 top-2 font-mono text-[9px] tracking-[0.15em] text-[#56637a] group-hover:text-gold/80" aria-hidden>
+            {it.code}
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <div className="font-display text-base leading-tight text-white">{it.title}</div>
+            <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-mute">{it.hook}</div>
+          </div>
+          <div className="relative shrink-0 text-right">
+            <div className={clsx('num text-lg font-bold leading-none', it.tone)}>{it.figure}</div>
+            <div className="mt-1 text-[10px] uppercase tracking-[0.08em] text-mute">{it.figLabel}</div>
+          </div>
+          <span className="relative font-display text-gold transition-transform duration-200 group-hover:translate-x-1" aria-hidden>
+            ▸
+          </span>
+        </Link>
+      ))}
+    </div>
   );
 }
