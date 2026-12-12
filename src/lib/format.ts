@@ -45,3 +45,13 @@ export function plural(n: number, forms: [string, string, string]): string {
   if (b === 1) return forms[0];
   return forms[2];
 }
+
+/** Подтверждение действия. В песочницах, где window.confirm заблокирован, считаем ответ положительным. */
+export function ask(message: string): boolean {
+  try {
+    if (window.self !== window.top) return true;
+    return window.confirm(message);
+  } catch {
+    return true;
+  }
+}

@@ -6,7 +6,7 @@ import { useAsync } from '../hooks/useAsync';
 import { Badge, Button, Empty, Field, Loader, Modal, Panel, SectionTitle, Tabs, Toggle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { RESULT_LABEL, ROUND_LABEL } from '../lib/constants';
-import { dateTime, fromLocalInput, money, num, toLocalInput } from '../lib/format';
+import { ask, dateTime, fromLocalInput, money, num, toLocalInput } from '../lib/format';
 import type { ResultBucket, Season, SettleSummary, Stage, StageStatus, Team, Tournament, TournamentBundle, TournamentStatus } from '../lib/types';
 
 type Sub = 'main' | 'stages' | 'bonus' | 'results';
@@ -253,7 +253,7 @@ function TournamentForm({
             size="sm"
             disabled={!!t.settled_at}
             onClick={async () => {
-              if (!confirm(`Удалить турнир «${t.name}» со всеми этапами и прогнозами?`)) return;
+              if (!ask(`Удалить турнир «${t.name}» со всеми этапами и прогнозами?`)) return;
               try {
                 await api.admin.deleteTournament(t.id);
                 toast('Турнир удалён', 'success');
@@ -527,7 +527,7 @@ function QuestionEditor({
         <Button size="sm" variant="outline" disabled={!dirty || disabled} onClick={() => act(() => api.admin.saveQuestion({ id: q.id, ...f }), 'Вопрос сохранён')}>
           Сохранить
         </Button>
-        <Button size="sm" variant="ghost" className="text-ruby" disabled={disabled} onClick={() => confirm('Удалить вопрос?') && act(() => api.admin.deleteQuestion(q.id), 'Вопрос удалён')}>
+        <Button size="sm" variant="ghost" className="text-ruby" disabled={disabled} onClick={() => ask("Удалить вопрос?") && act(() => api.admin.deleteQuestion(q.id), 'Вопрос удалён')}>
           Удалить
         </Button>
       </div>

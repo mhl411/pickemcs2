@@ -5,6 +5,7 @@ import { useAsync } from '../hooks/useAsync';
 import { Button, Field, Loader, Modal, Panel, SectionTitle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { REGIONS } from '../lib/constants';
+import { ask } from '../lib/format';
 import type { Region, Team } from '../lib/types';
 
 const blank: Partial<Team> = { name: '', tag: '', region: 'EU', color: '#F59E0B', logo_url: '' };
@@ -37,7 +38,7 @@ export function AdminTeams() {
   };
 
   const remove = async (t: Team) => {
-    if (!confirm(`Удалить ${t.name}?`)) return;
+    if (!ask(`Удалить ${t.name}?`)) return;
     try {
       await api.admin.deleteTeam(t.id);
       toast('Команда удалена', 'success');

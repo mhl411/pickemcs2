@@ -1,5 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+// VITE_ROUTER=memory — для встраивания в песочницы (iframe без управляемого URL)
+const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : BrowserRouter;
 import { MotionConfig } from 'framer-motion';
 import { AppProvider } from './lib/app-context';
 import { SiteLayout } from './components/Layout';
@@ -19,7 +22,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AppProvider>
-        <BrowserRouter>
+        <Router>
           <Routes>
             <Route element={<SiteLayout />}>
               <Route index element={<Navigate to="/tournaments" replace />} />
@@ -41,7 +44,7 @@ export function App() {
               }
             />
           </Routes>
-        </BrowserRouter>
+        </Router>
       </AppProvider>
     </MotionConfig>
   );
