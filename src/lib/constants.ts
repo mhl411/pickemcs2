@@ -52,17 +52,17 @@ export const TIER_META: Record<TenureTier, { title: string; range: string; color
   contender: { title: 'Contender', range: '1-й месяц', color: '#9AA4B2', ring: 'ring-slate-400/40' },
   veteran: { title: 'Veteran', range: '2–3 месяца', color: '#38BDF8', ring: 'ring-sky-400/50' },
   elite: { title: 'Elite', range: '4–6 месяцев', color: '#C084FC', ring: 'ring-purple-400/60' },
-  legend: { title: 'Legend', range: '7+ месяцев', color: '#F59E0B', ring: 'ring-amber-400/80' },
+  legend: { title: 'Major Legend', range: '7+ месяцев', color: '#F59E0B', ring: 'ring-amber-400/80' },
 };
 
 export const TIER_ORDER: TenureTier[] = ['contender', 'veteran', 'elite', 'legend'];
 
-export const WITHDRAWAL_STATUS: { key: WithdrawalStatus; label: string; tone: string }[] = [
-  { key: 'new', label: 'Новые', tone: 'text-gold border-gold/40 bg-gold/10' },
-  { key: 'processing', label: 'В обработке', tone: 'text-sky border-sky/40 bg-sky/10' },
-  { key: 'completed', label: 'Завершенные', tone: 'text-emerald border-emerald/40 bg-emerald/10' },
-  { key: 'failed', label: 'С ошибкой', tone: 'text-ember border-ember/40 bg-ember/10' },
-  { key: 'rejected', label: 'Отклоненные', tone: 'text-ruby border-ruby/40 bg-ruby/10' },
+export const WITHDRAWAL_STATUS: { key: WithdrawalStatus; label: string; one: string; tone: string }[] = [
+  { key: 'new', label: 'Новые', one: 'Новая', tone: 'text-gold border-gold/40 bg-gold/10' },
+  { key: 'processing', label: 'В обработке', one: 'В работе', tone: 'text-sky border-sky/40 bg-sky/10' },
+  { key: 'completed', label: 'Завершенные', one: 'Завершена', tone: 'text-emerald border-emerald/40 bg-emerald/10' },
+  { key: 'failed', label: 'С ошибкой', one: 'С ошибкой', tone: 'text-ember border-ember/40 bg-ember/10' },
+  { key: 'rejected', label: 'Отклоненные', one: 'Отклонена', tone: 'text-ruby border-ruby/40 bg-ruby/10' },
 ];
 
 export const PAYOUT_METHODS: { key: PayoutMethod; label: string; placeholder: string }[] = [
@@ -82,7 +82,7 @@ export const ERROR_TEXT: Record<string, string> = {
   STAGE_NOT_FOUND: 'Этап не найден',
   STAGE_LOCKED: 'Этап заблокирован — дедлайн прошёл',
   TOURNAMENT_CLOSED: 'Турнир закрыт для прогнозов',
-  VIP_ONLY: 'VIP-турнир доступен только рангу Legend',
+  VIP_ONLY: 'VIP-турнир доступен только рангу Major Legend',
   INVALID_BUCKET: 'Недопустимая секция',
   DUPLICATE_TEAM: 'Команда выбрана дважды',
   BUCKET_OVERFLOW: 'Секция переполнена',

@@ -250,7 +250,7 @@ export function SwissBoard({
             transition={{ type: 'spring', damping: 26, stiffness: 340 }}
             className="fixed inset-x-0 bottom-0 z-50 border-t border-gold/40 bg-[#14100c] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black"
           >
-            <div className="safe-x mx-auto flex max-w-[1500px] flex-wrap items-center gap-2 pt-3">
+            <div className="safe-x mx-auto flex max-w-[1640px] flex-wrap items-center gap-2 pt-3">
               <div className="flex min-w-0 items-center gap-2 pr-2">
                 <TeamLogo team={byId.get(selected)} size={32} />
                 <div className="min-w-0">

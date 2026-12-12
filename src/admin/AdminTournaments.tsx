@@ -301,7 +301,7 @@ function TournamentForm({
           <Toggle checked={f.carryover_enabled ?? true} onChange={(v) => set({ carryover_enabled: v })} label="Невыигранные доли переносить в следующий турнир (иначе — в сезонный фонд)" />
         </div>
         <div className="mt-2">
-          <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label="Закрытый VIP-турнир (только Legend, повышенный множитель очков)" />
+          <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label="Закрытый VIP-турнир (только Major Legend, повышенный множитель очков)" />
         </div>
       </div>
 

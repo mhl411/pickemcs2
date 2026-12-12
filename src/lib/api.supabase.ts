@@ -117,7 +117,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     },
     async leaderboard(seasonId, limit = 100) {
       const rows = await rpc<any[]>('season_leaderboard', { p_season_id: seasonId, p_limit: limit });
-      return rows.map((r) => nums(r, ['rank', 'points', 'tournaments', 'perfect'])) as LeaderRow[];
+      return rows.map((r) => nums(r, ['rank', 'points', 'tournaments', 'perfect', 'accuracy_pct', 'prize_cents'])) as LeaderRow[];
     },
     async listPlans() {
       return (must(await sb.from('subscription_plans').select('*').order('sort')) as any[]).map((p) =>

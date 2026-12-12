@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Button, Empty, Field, Panel, SectionTitle } from '../components/ui';
+import { SectionIcon } from '../components/icons';
 import { ERROR_TEXT, PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateTime, money, uuid } from '../lib/format';
 import type { PayoutMethod, RpcResult } from '../lib/types';
@@ -20,7 +21,7 @@ const LEDGER_LABEL: Record<string, string> = {
 
 export function StatusPill({ status }: { status: string }) {
   const s = WITHDRAWAL_STATUS.find((x) => x.key === status);
-  return <span className={clsx('whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold', s?.tone)}>{s?.label ?? status}</span>;
+  return <span className={clsx('whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold', s?.tone)}>{s?.one ?? status}</span>;
 }
 
 export function PayoutsPage() {
@@ -57,6 +58,9 @@ export function PayoutsPage() {
   };
 
   const min = settings.data?.min_withdrawal_cents ?? 1000;
+  const sumKinds = (kinds: string[]) => (ledger.data ?? []).filter((l) => kinds.includes(l.kind)).reduce((n, l) => n + l.amount_cents, 0);
+  const wonTournaments = sumKinds(['prize_grand', 'prize_master']);
+  const wonSeason = sumKinds(['prize_season']);
   const available = club?.wallet.available_cents ?? 0;
   const cents = Math.round(Number(amount.replace(',', '.')) * 100) || 0;
   const checklist = useMemo(
@@ -84,27 +88,48 @@ export function PayoutsPage() {
 
   return (
     <div className="space-y-3">
-      <SectionTitle kicker="Payouts · Balance" title="Выплаты и заявки" />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex items-center gap-2">
+          <SectionIcon name="payouts" className="h-5 w-5 text-gold" />
+          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Выплаты и заявки</h1>
+        </div>
+        <span className="flex items-center gap-1.5 text-xs text-mute">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald" />
+          Все начисления проводятся сервером · леджер с защитой от повторов
+        </span>
+      </div>
 
       <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* ---- Баланс и условия вывода ---- */}
-        <Panel corners className="p-4">
-          <div className="label text-gold">Доступно к выводу</div>
-          <div className="num mt-1 text-3xl font-bold leading-none text-emerald sm:text-4xl">{money(available)}</div>
-          <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs">
-            <div className="bg-carbon px-2.5 py-1.5">
-              <dt className="text-mute">В заявках</dt>
-              <dd className="num font-bold text-gold">{money(club?.wallet.held_cents ?? 0)}</dd>
-            </div>
-            <div className="bg-carbon px-2.5 py-1.5">
-              <dt className="text-mute">Выиграно всего</dt>
-              <dd className="num font-bold text-fog">{money(club?.wallet.lifetime_won_cents ?? 0)}</dd>
-            </div>
+        <section
+          className="relative overflow-hidden rounded-md border border-[#2a3446] p-4"
+          style={{ background: 'linear-gradient(160deg, rgb(16 185 129 / 0.08), transparent 50%), #121824' }}
+          aria-label="Призовой баланс"
+        >
+          <span className="pointer-events-none absolute right-3 top-2.5 font-mono text-[9px] tracking-[0.16em] text-[#56637a]" aria-hidden>
+            WALLET · USD
+          </span>
+          <div className="label text-emerald">Доступно к выводу</div>
+          <div className="num mt-1 text-4xl font-bold leading-none text-white sm:text-[44px]">{money(available)}</div>
+          <dl className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-[11px]">
+            {[
+              ['Турниры', money(wonTournaments), 'text-gold'],
+              ['Сезон', money(wonSeason), 'text-sky'],
+              ['В заявках', money(club?.wallet.held_cents ?? 0), 'text-fog'],
+            ].map(([k, v, c]) => (
+              <div key={k} className="bg-[#0b0f17] px-2 py-1.5">
+                <dt className="text-mute">{k}</dt>
+                <dd className={clsx('num font-bold', c)}>{v}</dd>
+              </div>
+            ))}
           </dl>
-          <div className="label mb-1.5 mt-3">Условия вывода</div>
+          <div className="mt-1 text-[11px] text-mute">
+            Всего выиграно: <b className="num text-fog">{money(club?.wallet.lifetime_won_cents ?? 0)}</b>
+          </div>
+          <div className="label mb-1.5 mt-3">Верификация и условия</div>
             <ul className="grid grid-cols-2 gap-1.5 text-xs lg:grid-cols-1">
                 {checklist.map((c) => (
-                  <li key={c.label} className={clsx('flex items-center gap-2 rounded-lg border px-2.5 py-2', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
+                  <li key={c.label} className={clsx('flex items-center gap-2 rounded border px-2.5 py-1.5', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
                     <span>{c.ok ? '✓' : '○'}</span>
                     {c.link && !c.ok ? (
                       <Link to={c.link} className="underline-offset-2 hover:underline">
@@ -118,8 +143,11 @@ export function PayoutsPage() {
               </ul>
           <div className="mt-2 text-[11px] text-mute">
             Одна открытая заявка · {club?.priority_payout ? <span className="text-sky">приоритетная очередь по рангу</span> : 'приоритет — с ранга Veteran'}
+            {club?.steam_id && (
+              <span className={clsx('ml-1', club.steam_verified ? 'text-emerald' : 'text-gold')}>· Steam {club.steam_verified ? 'подтверждён' : 'на проверке'}</span>
+            )}
           </div>
-        </Panel>
+        </section>
 
         {/* ---- Заявка ---- */}
         <Panel className="p-4">

@@ -120,7 +120,7 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
             <span className="rounded-sm border border-[#2e3a4e] bg-black/30 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-fog">
               {formatTag(t, bundle, current)}
             </span>
-            {t.is_vip && <span className="rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink">VIP · Legend</span>}
+            {t.is_vip && <span className="rounded-sm bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink">VIP · Major Legend</span>}
           </div>
 
           <div>
@@ -272,7 +272,7 @@ function SectionBanners() {
       title: 'Клубная подписка',
       hook: club?.club_active ? 'Не прерывай подписку — выслуга даёт бонус к очкам и щит' : 'Качай выслугу подписки и забирай бонус в сезоне',
       figure: club?.tier ? <TierBadge tier={club.tier} /> : '+30%',
-      figLabel: club?.tier ? `${club.streak_months} мес. подряд` : 'бонус Legend',
+      figLabel: club?.tier ? `${club.streak_months} мес. подряд` : 'бонус Major Legend',
       tone: 'text-gold',
     },
     {

@@ -240,6 +240,10 @@ export interface LeaderRow {
   points: number;
   tournaments: number;
   perfect: number;
+  /** доля угаданных слотов, % */
+  accuracy_pct: number | null;
+  /** призовые за сезон (турнирные пулы + сезонный фонд), центы */
+  prize_cents: number;
 }
 
 export interface TierConfig {

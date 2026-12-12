@@ -1,11 +1,14 @@
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { SECTIONS } from '../lib/constants';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
-import { money, plural } from '../lib/format';
-import { TierBadge, TierIcon } from './club';
+import { money } from '../lib/format';
+import { TierIcon } from './club';
+import { SectionIcon, UserIcon } from './icons';
+import { TIER_META } from '../lib/constants';
 
 export function Logo() {
   return (
@@ -27,26 +30,35 @@ export function Logo() {
 
 /** Вкладки разделов. Используется и сайтом, и админкой — поэтому названия идентичны. */
 export function SectionNav({ base, layoutKey }: { base: string; layoutKey: string }) {
+  const loc = useLocation();
+  const ref = useRef<HTMLElement>(null);
+  // на мобильном активная вкладка всегда в зоне видимости горизонтальной ленты
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [loc.pathname]);
+
   return (
-    <nav className="no-scrollbar flex gap-0.5 overflow-x-auto" aria-label="Разделы">
+    <nav ref={ref} className="no-scrollbar flex gap-0.5 overflow-x-auto" aria-label="Разделы">
       {SECTIONS.map((s) => (
         <NavLink
           key={s.key}
           to={`${base}/${s.path}`}
           className={({ isActive }) =>
             clsx(
-              'relative shrink-0 whitespace-nowrap px-3 py-2 font-display sm:py-2.5 text-[15px] font-medium uppercase tracking-[0.04em] transition',
-              isActive ? 'text-white' : 'text-mute hover:text-fog',
+              'group relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-2 py-2 font-display text-[13px] font-medium tracking-[0.03em] lg:px-2.5 lg:text-[14px] transition-colors sm:py-2.5',
+              isActive ? 'text-white' : 'text-mute hover:bg-white/[0.03] hover:text-fog',
             )
           }
         >
           {({ isActive }) => (
             <>
+              <SectionIcon name={s.key} className={clsx('h-4 w-4 transition-colors', isActive ? 'text-gold' : 'text-[#56637a] group-hover:text-fog')} />
               <span className="relative">{s.label}</span>
               {isActive && (
                 <motion.span
                   layoutId={`nav-${layoutKey}`}
-                  className="absolute inset-x-3 bottom-0 h-0.5 bg-gold"
+                  className="absolute inset-x-2 bottom-0 h-0.5 bg-gold shadow-[0_0_8px_rgb(245_158_11/0.6)]"
                   transition={{ type: 'spring', damping: 32, stiffness: 420 }}
                 />
               )}
@@ -56,6 +68,15 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
       ))}
     </nav>
   );
+}
+
+/** Сброс вертикального скролла при смене раздела */
+export function ScrollReset() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
 }
 
 function HeaderClub() {
@@ -68,39 +89,35 @@ function HeaderClub() {
     );
   }
   return (
-    <div className="flex items-center gap-2">
-      <Link
-        to="/club"
-        className={clsx('flex items-center gap-1.5 rounded-md border bg-carbon px-2 py-1.5 sm:hidden', club?.gold_frame ? 'border-gold/70' : 'border-line')}
-        aria-label={`Выслуга: ${club?.streak_months ?? 0} мес.`}
-      >
-        <span className="num text-sm font-bold text-white">{club?.streak_months ?? 0}м</span>
-        {club?.tier && <TierIcon tier={club.tier} className="h-4 w-4" />}
-      </Link>
+    <div className="flex items-center gap-1.5">
       <Link
         to="/club"
         className={clsx(
-          'hidden items-center gap-2 rounded-md border bg-carbon px-2.5 py-1.5 sm:flex',
+          'group flex items-stretch overflow-hidden rounded-sm border bg-[#121824] transition-colors hover:border-gold/60',
           club?.gold_frame ? 'border-gold/70' : 'border-line',
         )}
-        title="Непрерывная выслуга"
+        title="Ранг выслуги и призовой баланс"
       >
-        <div className="text-right leading-tight">
-          <div className="num text-sm font-bold text-white">
-            {club?.streak_months ?? 0}
-            <span className="ml-1 font-sans text-[10px] font-semibold text-mute">
-              {plural(club?.streak_months ?? 0, ['мес.', 'мес.', 'мес.'])} подряд
+        <span className="flex items-center gap-1.5 px-2 py-1.5">
+          {club?.tier ? <TierIcon tier={club.tier} className="h-5 w-5" /> : <span className="h-2 w-2 rounded-full bg-mute" />}
+          <span className="hidden leading-none sm:block">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: club?.tier ? TIER_META[club.tier].color : '#7d8899' }}>
+              {club?.tier ? TIER_META[club.tier].title : 'Без клуба'}
             </span>
-          </div>
-        </div>
-        <TierBadge tier={club?.tier} />
+            <span className="num block text-[10px] text-mute">{club?.streak_months ?? 0} мес. подряд</span>
+          </span>
+          <span className="num text-xs font-bold text-white sm:hidden">{club?.streak_months ?? 0}м</span>
+        </span>
+        <span className="flex flex-col justify-center border-l border-line bg-[#0b0f17] px-2 py-1 text-right leading-none">
+          <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-mute sm:block">Баланс</span>
+          <span className="num text-sm font-bold text-emerald">{money(club?.wallet.available_cents ?? 0)}</span>
+        </span>
       </Link>
-      <Link to="/payouts" className="rounded-md border border-line bg-carbon px-2.5 py-1.5 text-right leading-tight" title="Призовой баланс">
-        <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-mute">Баланс</div>
-        <div className="num text-sm font-bold text-emerald">{money(club?.wallet.available_cents ?? 0)}</div>
+      <Link to="/login" className="grid h-9 w-9 place-items-center rounded-sm border border-line bg-[#121824] text-mute transition-colors hover:border-gold/60 hover:text-white" title="Профиль" aria-label="Профиль">
+        <UserIcon />
       </Link>
       {club?.is_admin && (
-        <Link to="/admin/tournaments" className="hidden rounded-md border border-line px-3 py-2 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60 md:block">
+        <Link to="/admin/tournaments" className="hidden h-9 items-center rounded-sm border border-line px-2.5 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60 md:flex">
           Админ
         </Link>
       )}
@@ -114,17 +131,18 @@ export function SiteLayout() {
   return (
     <div className="min-h-dvh">
       {api.mode === 'demo' && <DemoBanner />}
-      <header className="sticky top-0 z-40 border-b border-line bg-[#0b0f15]">
-        <div className="safe-x mx-auto flex max-w-[1500px] items-center gap-4 py-2 sm:py-3">
+      <header className="sticky top-0 z-40 border-b border-line bg-[#0b0f17]">
+        <ScrollReset />
+        <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-2 sm:py-3">
           <Logo />
-          <div className="hidden min-w-0 flex-1 xl:block">
+          <div className="hidden min-w-0 flex-1 min-[1600px]:block">
             <SectionNav base="" layoutKey="site" />
           </div>
           <div className="ml-auto">
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto max-w-[1500px] pb-1 xl:hidden">
+        <div className="safe-x mx-auto max-w-[1640px] pb-1 min-[1600px]:hidden">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
@@ -133,11 +151,11 @@ export function SiteLayout() {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="safe-x mx-auto max-w-[1500px] py-3 safe-bottom sm:py-4"
+        className="safe-x mx-auto max-w-[1640px] py-3 safe-bottom sm:py-4"
       >
         <Outlet />
       </motion.main>
-      <footer className="safe-x mx-auto max-w-[1500px] border-t border-line py-6 text-xs text-mute safe-bottom">
+      <footer className="safe-x mx-auto max-w-[1640px] border-t border-line py-6 text-xs text-mute safe-bottom">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>CS2 Pick’Em Club — конкурс прогнозистов по очкам, без букмекерских коэффициентов.</span>
           {club?.is_admin && (
@@ -154,7 +172,7 @@ export function SiteLayout() {
 export function DemoBanner() {
   return (
     <div className="relative z-50 border-b border-gold/30 bg-gold/10 text-amber-100">
-      <div className="safe-x mx-auto flex max-w-[1500px] items-center gap-3 py-1.5 text-[11px] font-semibold">
+      <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-3 py-1.5 text-[11px] font-semibold">
         <span className="hazard h-3 w-6 shrink-0 rounded-sm" aria-hidden />
         <span className="truncate">
           Демо-режим: данные в браузере, расчёт призов и вывод недоступны. Подключите Supabase в <code className="font-mono">.env</code>.

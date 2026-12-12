@@ -265,7 +265,11 @@ select tests.expect_error(format('update public.playoff_matches set winner = tea
 -- Рейтинг сезона
 -- ---------------------------------------------------------------------
 select tests.as_user(null);
-select rank, username, tier, points from public.season_leaderboard((select id from public.seasons limit 1), 10);
+select rank, username, tier, points, accuracy_pct, prize_cents from public.season_leaderboard((select id from public.seasons limit 1), 10);
+do $$ begin
+  assert (select accuracy_pct from public.season_leaderboard((select id from public.seasons limit 1), 1)) = 100.0, 'точность идеальной сетки 100%';
+  assert (select prize_cents from public.season_leaderboard((select id from public.seasons limit 1), 1)) > 0, 'призовые в лидерборде';
+end $$;
 
 -- ---------------------------------------------------------------------
 -- Вывод призов: Steam, реквизиты (уникальность), заявка, идемпотентность, статусы

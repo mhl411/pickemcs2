@@ -386,7 +386,7 @@ function TopBar({
               {t.status === 'live' && <span className="h-1.5 w-1.5 rounded-full bg-ruby" />}
               {statusLabel}
             </Badge>
-            {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP · Legend</Badge>}
+            {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP · Major Legend</Badge>}
             {session && (
               <span className={clsx('text-[11px]', club?.club_active ? 'text-emerald' : 'text-mute')}>
                 {vipBlocked ? 'только просмотр' : club?.club_active ? '● в призовом пуле' : '○ без подписки — вне пула'}
@@ -497,7 +497,7 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
     tone = 'border-gold/60';
     body = (
       <>
-        <b className="text-gold">Закрытый VIP-турнир.</b> Доступен рангу Legend (7+ месяцев непрерывной подписки). Смотреть сетку можно, участвовать —
+        <b className="text-gold">Закрытый VIP-турнир.</b> Доступен рангу Major Legend (7+ месяцев непрерывной подписки). Смотреть сетку можно, участвовать —
         нет.
       </>
     );

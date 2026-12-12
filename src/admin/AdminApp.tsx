@@ -1,7 +1,7 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
-import { DemoBanner, Logo, SectionNav } from '../components/Layout';
+import { DemoBanner, Logo, ScrollReset, SectionNav } from '../components/Layout';
 import { Empty, Loader } from '../components/ui';
 import { AdminTournaments } from './AdminTournaments';
 import { AdminSeason } from './AdminSeason';
@@ -20,22 +20,23 @@ export default function AdminApp() {
   return (
     <div className="min-h-dvh">
       {api.mode === 'demo' && <DemoBanner />}
-      <header className="sticky top-0 z-40 border-b border-line bg-[#0b0f15]">
-        <div className="safe-x mx-auto flex max-w-[1500px] items-center gap-4 py-3">
+      <header className="sticky top-0 z-40 border-b border-line bg-[#0b0f17]">
+        <ScrollReset />
+        <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-3">
           <Logo />
           <span className="rounded-sm border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Admin</span>
-          <div className="hidden min-w-0 flex-1 xl:block">
+          <div className="hidden min-w-0 flex-1 min-[1600px]:block">
             <SectionNav base="/admin" layoutKey="admin" />
           </div>
           <Link to="/tournaments" className="ml-auto whitespace-nowrap text-xs font-bold uppercase tracking-wider text-mute hover:text-white">
             ← На сайт
           </Link>
         </div>
-        <div className="safe-x mx-auto max-w-[1500px] pb-2 xl:hidden">
+        <div className="safe-x mx-auto max-w-[1640px] pb-2 min-[1600px]:hidden">
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>
-      <main className="safe-x mx-auto max-w-[1500px] py-3 safe-bottom sm:py-4">
+      <main className="safe-x mx-auto max-w-[1640px] py-3 safe-bottom sm:py-4">
         {!ready ? (
           <Loader />
         ) : !session || !club?.is_admin ? (

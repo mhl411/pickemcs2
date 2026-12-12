@@ -36,7 +36,7 @@ import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 interface DemoDB {
-  v: 6;
+  v: 7;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -148,7 +148,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 6,
+    v: 7,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -162,7 +162,7 @@ function seed(): DemoDB {
       { tier: 'contender', title: 'Contender', min_months: 1, season_bonus_pct: 0, shields_per_season: 0, priority_payout: false, vip_access: false, gold_frame: false },
       { tier: 'veteran', title: 'Veteran', min_months: 2, season_bonus_pct: 10, shields_per_season: 0, priority_payout: true, vip_access: false, gold_frame: false },
       { tier: 'elite', title: 'Elite', min_months: 4, season_bonus_pct: 20, shields_per_season: 1, priority_payout: true, vip_access: false, gold_frame: false },
-      { tier: 'legend', title: 'Legend', min_months: 7, season_bonus_pct: 30, shields_per_season: 1, priority_payout: true, vip_access: true, gold_frame: true },
+      { tier: 'legend', title: 'Major Legend', min_months: 7, season_bonus_pct: 30, shields_per_season: 1, priority_payout: true, vip_access: true, gold_frame: true },
     ],
     settings: { id: 1, pool_contribution_pct: 0, renewal_grace_days: 3, min_withdrawal_cents: 1000, max_open_withdrawals: 1, carryover_bank_cents: 0 },
     entries: {},
@@ -213,7 +213,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 6) return db;
+      if (db.v === 7) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
@@ -328,6 +328,7 @@ export function createDemoApi(): Api {
     async leaderboard() {
       const rows: LeaderRow[] = LEADERS.map(([username, tier, points, tournaments, perfect], i) => ({
         rank: i + 1, user_id: username === 'demo_player' ? 'demo-user' : `u-${i}`, username, avatar_url: null, tier, gold_frame: tier === 'legend', points, tournaments, perfect,
+        accuracy_pct: Math.round((52 + points / 13 + perfect * 3) * 10) / 10, prize_cents: Math.max(0, Math.round(points * 14 + perfect * 4200 - 2600)) * 10,
       }));
       return delay(rows);
     },
