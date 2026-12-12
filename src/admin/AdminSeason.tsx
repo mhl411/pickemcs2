@@ -35,7 +35,7 @@ export function AdminSeason() {
           </Button>
         }
       />
-      <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Panel className="h-fit p-2">
           {seasons.data?.map((x) => (
             <button
@@ -79,6 +79,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
       ends_at: new Date(Date.now() + 120 * 86_400_000).toISOString(),
       prize_fund_cents: 100000,
       payout_table: [35, 20, 12, 8, 6, 5, 4, 4, 3, 3],
+      prize_note: '',
       pts_swiss_30: 5,
       pts_swiss_advance: 2,
       pts_swiss_03: 5,
@@ -159,6 +160,19 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
         <Field label="Распределение фонда по местам, %" hint={`Сумма ${num(parsed.reduce((a, b) => a + b, 0))}% (≤ 100). Мест: ${parsed.length}`} className="mt-3">
           <input className={clsx('field font-mono', !tableOk && 'border-ruby')} value={table} onChange={(e) => setTable(e.target.value)} />
         </Field>
+        <Field
+          label="Описание призов сезонного фонда"
+          hint={`Показывается в брифинге вкладки «Сезонный рейтинг» под разбивкой наград. ${(f.prize_note ?? '').length}/280`}
+          className="mt-3"
+        >
+          <textarea
+            className="field min-h-[72px] resize-y"
+            maxLength={280}
+            placeholder="Например: чемпион сезона получает 35% фонда и золотую рамку профиля"
+            value={f.prize_note ?? ''}
+            onChange={(e) => set({ prize_note: e.target.value })}
+          />
+        </Field>
       </Panel>
 
       <Panel className="p-4">
@@ -191,7 +205,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
 
       <div className="sticky bottom-0 z-10 flex flex-wrap justify-between gap-2 rounded border border-line bg-carbon px-3 py-2.5">
         {s ? (
-          <Button variant="outline" disabled={s.status === 'settled'} onClick={() => setSettleOpen(true)}>
+          <Button variant="outline" className="!h-auto min-h-11 min-w-0 !whitespace-normal py-2 text-left leading-tight" disabled={s.status === 'settled'} onClick={() => setSettleOpen(true)}>
             Рассчитать сезон и выплатить топу
           </Button>
         ) : (

@@ -36,7 +36,7 @@ import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 interface DemoDB {
-  v: 7;
+  v: 8;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -148,12 +148,12 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 7,
+    v: 8,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
       ends_at: new Date(monthStart + 120 * DAY).toISOString(), status: 'active', prize_fund_cents: 250000, rollover_cents: 48210,
-      payout_table: [35, 20, 12, 8, 6, 5, 4, 4, 3, 3], pts_swiss_30: 5, pts_swiss_advance: 2, pts_swiss_03: 5,
+      payout_table: [35, 20, 12, 8, 6, 5, 4, 4, 3, 3], prize_note: 'Чемпион сезона получает 35% фонда и золотую рамку профиля. Призы топ-10 зачисляются на баланс сразу после расчёта сезона.', pts_swiss_30: 5, pts_swiss_advance: 2, pts_swiss_03: 5,
       pts_playoff_qf: 3, pts_playoff_sf: 5, pts_playoff_final: 10, stage_multipliers: [1, 1.25, 1.5], bonus_multiplier: 1, vip_multiplier: 1.5,
     }],
     tournaments: [], stages: [], stageTeams: [], swissResults: [], matches: [], swissMatches: [], questions: [], options: [],
@@ -213,7 +213,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 7) return db;
+      if (db.v === 8) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */

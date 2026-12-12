@@ -6,6 +6,7 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Button, Empty, Field, Panel, SectionTitle } from '../components/ui';
 import { SectionIcon } from '../components/icons';
+import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { ERROR_TEXT, PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateTime, money, uuid } from '../lib/format';
 import type { PayoutMethod, RpcResult } from '../lib/types';
@@ -99,6 +100,36 @@ export function PayoutsPage() {
         </span>
       </div>
 
+      <BriefingLayout
+        briefing={
+          <Briefing
+            title="Как устроены начисления и вывод"
+            headline={<>Доступно к выводу <b className="num text-emerald">{money(available)}</b> · минимум {money(min)}</>}
+            points={[
+              <>Сюда сервер зачисляет призовые за точные турнирные сетки и призовые места в сезонном рейтинге.</>,
+              <>Каждое начисление — запись в леджере с защитой от повторов: дважды одну награду не получить.</>,
+              <>Вывод — по заявке: проверка аккаунта и условий, затем статусы Новая → В работе → Завершена.</>,
+            ]}
+            rewardLabel="Можно вывести сейчас"
+            reward={
+              <>
+                <div className="num text-[28px] font-bold leading-none text-emerald">{money(available)}</div>
+                <div className="mt-2">
+                  <RewardRow label="Минимальная сумма заявки" value={money(min)} />
+                  <RewardRow label="Условий выполнено" value={`${checklist.filter((c) => c.ok).length} из ${checklist.length}`} accent />
+                  <RewardRow label="Очередь" value={club?.priority_payout ? 'приоритетная' : 'обычная'} />
+                </div>
+                <p className="mt-2 text-[11px] leading-snug text-fog">
+                  {checklist.every((c) => c.ok)
+                    ? 'Все условия выполнены — заявку можно отправить прямо сейчас.'
+                    : `Осталось: ${checklist.filter((c) => !c.ok).map((c) => c.label.toLowerCase()).join(', ')}.`}
+                </p>
+              </>
+            }
+          />
+        }
+      >
+      <div className="space-y-3">
       <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* ---- Баланс и условия вывода ---- */}
         <section
@@ -233,7 +264,7 @@ export function PayoutsPage() {
               </div>
             ))}
           </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-[140px_minmax(0,1fr)_auto]">
+          <div className="mt-3 grid gap-2 sm:grid-cols-[140px_minmax(0,1fr)_auto] xl:grid-cols-[140px_minmax(0,1fr)] 2xl:grid-cols-[140px_minmax(0,1fr)_auto]">
             <select className="field" value={method} onChange={(e) => setMethod(e.target.value as PayoutMethod)} aria-label="Способ вывода">
               {PAYOUT_METHODS.map((m) => (
                 <option key={m.key} value={m.key}>
@@ -250,6 +281,7 @@ export function PayoutsPage() {
             />
             <Button
               variant="outline"
+              className="xl:col-span-2 2xl:col-span-1"
               disabled={!details}
               loading={busy === 'acc'}
               onClick={() =>
@@ -307,6 +339,8 @@ export function PayoutsPage() {
           )}
         </Panel>
       </div>
+      </div>
+      </BriefingLayout>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { useCountdown } from '../hooks/useCountdown';
 import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { TierBadge } from '../components/club';
+import { Briefing, BriefingLayout, LiveAmount, RewardRow } from '../components/Briefing';
 import { money, num } from '../lib/format';
 import type { PoolInfo, Stage, Team, Tournament, TournamentBundle } from '../lib/types';
 
@@ -34,11 +35,12 @@ export function TournamentsPage() {
   const teamMap = new Map((teams.data ?? []).map((t) => [t.id, t]));
 
   return (
+    <BriefingLayout briefing={<TournamentsBriefing t={featured ?? null} />}>
     <div className="space-y-3">
       {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
 
       {featured && (
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px]">
           <TournamentBanner t={featured} teamMap={teamMap} index={1} featured />
           <SectionBanners />
         </div>
@@ -63,6 +65,56 @@ export function TournamentsPage() {
         </div>
       )}
     </div>
+    </BriefingLayout>
+  );
+}
+
+// =============================================================================== брифинг раздела
+
+/** «Как работает турнирный Pick'Em»: правила в 3 тезисах + фонд ближайшего турнира (все суммы — из серверного get_tournament_pool) */
+function TournamentsBriefing({ t }: { t: Tournament | null }) {
+  const pool = useAsync(() => (t ? api.getPool(t.id) : Promise.resolve(null)), [t?.id]);
+  const p = pool.data;
+  const rtp = p ? p.rtp_bps / 100 : 90;
+  return (
+    <Briefing
+      title="Как работает турнирный Pick'Em"
+      headline={p ? <>Куш за 100% исходов <b className="num text-gold">{dollars(p.grand_cents)}</b></> : 'Сетка 3-0 · 3-1/3-2 · 0-3 и плей-офф'}
+      points={[
+        <>
+          Расставьте команды по слотам сетки — <b className="text-white">3-0</b>, <b className="text-white">3-1 / 3-2</b>, <b className="text-white">0-3</b> и плей-офф — до
+          закрытия таймера этапа.
+        </>,
+        <>Призовой фонд собирается от числа зашедших VIP-игроков, в выплаты уходит {num(rtp)}% (RTP).</>,
+        <>Фонд делят идеальные сетки (0 ошибок), сетки с 1 ошибкой и сезонный топ.</>,
+      ]}
+      rewardLabel={t ? `Фонд · ${t.name}` : 'Призовой фонд турнира'}
+      reward={
+        p && t ? (
+          <>
+            <LiveAmount cents={p.total_cents} format={dollars} className="text-[28px] font-bold leading-none text-white" />
+            <div className="mt-1 text-[11px] text-mute">
+              {num(p.vip_entrants)} VIP × {money(p.entry_contribution_cents)} · RTP {num(rtp)}%
+              {p.carryover_cents > 0 && <> · перенос {dollars(p.carryover_cents)}</>}
+            </div>
+            <div className="mt-2 rounded-sm border border-gold/40 bg-gold/10 px-2.5 py-2">
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">100% исходов · 0 ошибок</div>
+              <div className="num text-xl font-bold leading-tight text-gold">{dollars(p.grand_cents)}</div>
+              <div className="text-[11px] text-mute">ориентировочно, делится поровну между идеальными сетками</div>
+            </div>
+            <div className="mt-2">
+              <RewardRow label="1 ошибка" value={dollars(p.master_cents)} />
+              <RewardRow label="В сезонный фонд (топ)" value={dollars(p.season_share_cents)} />
+            </div>
+            <Link to={`/tournaments/${t.slug}`} className="mt-3 flex h-10 w-full items-center justify-center rounded bg-gold font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400">
+              Собрать сетку
+            </Link>
+          </>
+        ) : (
+          <p className="text-xs text-mute">Фонд появится, когда администратор опубликует турнир.</p>
+        )
+      }
+    />
   );
 }
 

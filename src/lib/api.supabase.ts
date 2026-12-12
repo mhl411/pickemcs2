@@ -38,6 +38,7 @@ const seasonNums: (keyof Season)[] = ['prize_fund_cents', 'rollover_cents', 'bon
 const normSeason = (s: any): Season => ({
   ...nums(s, seasonNums),
   payout_table: (s.payout_table ?? []).map(Number),
+  prize_note: s.prize_note ?? '',
   stage_multipliers: (s.stage_multipliers ?? []).map(Number),
 });
 const normTournament = (t: any): Tournament =>

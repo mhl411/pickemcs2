@@ -51,7 +51,7 @@ export function AdminTournaments() {
           </div>
         }
       />
-      <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Panel className="h-fit p-2">
           {(list.data ?? []).map((t) => (
             <button

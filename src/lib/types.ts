@@ -28,6 +28,8 @@ export interface Season {
   prize_fund_cents: number;
   rollover_cents: number;
   payout_table: number[];
+  /** описание призов сезонного фонда для брифинга (редактируется в админке) */
+  prize_note: string;
   pts_swiss_30: number;
   pts_swiss_advance: number;
   pts_swiss_03: number;

@@ -8,6 +8,7 @@ import { useAsync } from '../hooks/useAsync';
 import { Empty, Loader, Panel } from '../components/ui';
 import { Avatar, TierBadge, TierIcon } from '../components/club';
 import { SectionIcon } from '../components/icons';
+import { Briefing, BriefingLayout, LiveAmount, RewardRow } from '../components/Briefing';
 import { dateShort, money, num } from '../lib/format';
 import type { LeaderRow } from '../lib/types';
 
@@ -26,6 +27,13 @@ export function SeasonPage() {
   useEffect(() => {
     if (!seasonId && seasons.data?.length) setSeasonId((seasons.data.find((s) => s.status === 'active') ?? seasons.data[0]).id);
   }, [seasons.data, seasonId]);
+
+  // живой счётчик фонда: фонд растёт от долей турниров — перечитываем сезон каждые 30 с
+  useEffect(() => {
+    const t = setInterval(() => void seasons.reload(), 30_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const season = seasons.data?.find((s) => s.id === seasonId);
   const board = useAsync(() => (seasonId ? api.leaderboard(seasonId, 100) : Promise.resolve([])), [seasonId]);
@@ -60,6 +68,58 @@ export function SeasonPage() {
         )}
       </div>
 
+      <BriefingLayout
+        briefing={
+          <Briefing
+            title="Сезонная лига прогнозистов"
+            headline={<>Фонд <b className="num text-gold">{money(fund)}</b> · чемпиону {money(share(1))}</>}
+            points={[
+              <>Очки за все Pick'Em-сетки турниров и бонусные вопросы складываются в одну таблицу сезона.</>,
+              <>
+                Непрерывная VIP-подписка повышает множитель очков: <b className="text-sky">+10%</b> · <b className="text-purple-300">+20%</b> ·{' '}
+                <b className="text-gold">+30%</b>.
+              </>,
+              <>В конце сезона топ-{season.payout_table.length} делит сезонный призовой фонд.</>,
+            ]}
+            rewardLabel="Сезонный призовой фонд"
+            reward={
+              <>
+                <div className="flex items-center gap-2">
+                  <LiveAmount cents={fund} format={money} className="text-[28px] font-bold leading-none text-white" />
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald" /> live
+                  </span>
+                </div>
+                <div className="mt-2 rounded-sm border border-gold/40 bg-gold/10 px-2.5 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">1-е место · Чемпион сезона</div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="num text-xl font-bold leading-tight text-gold">{money(share(1))}</span>
+                    <span className="text-[11px] text-mute">{season.payout_table[0] ?? 0}% фонда</span>
+                  </div>
+                </div>
+                <div className="mt-1.5">
+                  <RewardRow label="2-е место" value={money(share(2))} />
+                  <RewardRow label="3-е место" value={money(share(3))} />
+                  <RewardRow label="Топ-3 вместе" value={money(share(1) + share(2) + share(3))} accent />
+                  {season.payout_table.length > 3 && (
+                    <RewardRow
+                      label={`4–${season.payout_table.length} места`}
+                      value={`${money(share(season.payout_table.length))} – ${money(share(4))}`}
+                    />
+                  )}
+                  <RewardRow
+                    label={`Топ-${season.payout_table.length} всего`}
+                    value={money(season.payout_table.reduce((n, _, i) => n + share(i + 1), 0))}
+                    accent
+                  />
+                </div>
+                {season.prize_note && <p className="mt-2 text-[11px] leading-snug text-fog">{season.prize_note}</p>}
+              </>
+            }
+          />
+        }
+      >
+      <div className="space-y-3">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* ---- подиум 2 · 1 · 3 ---- */}
         <div className="grid grid-cols-3 items-end gap-2 sm:gap-3">
@@ -169,6 +229,8 @@ export function SeasonPage() {
         Очки: 3:0 / 0:3 — {season.pts_swiss_30}, 3:1·3:2 — {season.pts_swiss_advance}, плей-офф {season.pts_playoff_qf}·{season.pts_playoff_sf}·{season.pts_playoff_final}; множители
         этапов ×{season.stage_multipliers.join(' / ×')}. Топ-{season.payout_table.length} делит фонд: {season.payout_table.map((p) => `${p}%`).join(' · ')}.
       </p>
+      </div>
+      </BriefingLayout>
     </div>
   );
 }

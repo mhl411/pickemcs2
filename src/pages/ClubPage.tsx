@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
+import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { Button, Loader, Modal, Panel } from '../components/ui';
 import { SectionIcon } from '../components/icons';
 import { TierBadge, TierIcon } from '../components/club';
@@ -58,8 +59,44 @@ export function ClubPage() {
   const nextTier = cfg.find((t) => t.min_months > streak);
   const currentIdx = club?.tier ? TIER_ORDER.indexOf(club.tier) : -1;
   const grace = settings.data?.renewal_grace_days ?? 3;
+  const maxBonus = Math.max(0, ...cfg.map((t) => t.season_bonus_pct));
+  const tierOf = (k: string) => cfg.find((t) => t.tier === k);
+
+  const briefing = (
+    <Briefing
+      title="Зачем нужна VIP-подписка и выслуга"
+      headline={<>Все призовые пулы + до <b className="text-gold">+{maxBonus}%</b> к сезонным очкам</>}
+      points={[
+        <>Открывает участие в призовых пулах всех турниров месяца.</>,
+        <>
+          Запускает счётчик непрерывной выслуги: <span className="text-white">Contender → Veteran → Elite → Major Legend</span>.
+        </>,
+        <>
+          При отмене подписки стаж <b className="text-red-300">сбрасывается</b> — продление без перерыва его сохраняет.
+        </>,
+      ]}
+      reward={
+        <>
+          <div className="flex items-baseline gap-2">
+            <span className="num text-[28px] font-bold leading-none text-white">+{maxBonus}%</span>
+            <span className="text-xs text-mute">к сезонным очкам на максимуме</span>
+          </div>
+          <div className="mt-2">
+            <RewardRow label="Призовые турниры месяца" value="все · RTP 90%" accent />
+            <RewardRow label={`Veteran · ${tierOf('veteran')?.min_months ?? 2}+ мес.`} value={`+${tierOf('veteran')?.season_bonus_pct ?? 10}%`} />
+            <RewardRow label={`Elite · ${tierOf('elite')?.min_months ?? 4}+ мес.`} value={`+${tierOf('elite')?.season_bonus_pct ?? 20}% · Щит`} />
+            <RewardRow label={`Major Legend · ${tierOf('legend')?.min_months ?? 7}+ мес.`} value={`+${tierOf('legend')?.season_bonus_pct ?? 30}% · VIP-пулы`} />
+          </div>
+          <p className="mt-2 text-[11px] leading-snug text-fog">
+            <b className="text-gold">«Щит от 1 ошибки»</b> прощает одну ошибку в сетке (с ранга Elite, раз в сезон); закрытые VIP-пулы — для Major Legend.
+          </p>
+        </>
+      }
+    />
+  );
 
   return (
+    <BriefingLayout briefing={briefing}>
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* ---- пропуск: статус + шкала выслуги ---- */}
@@ -164,7 +201,7 @@ export function ClubPage() {
                 <span className="ml-1 font-sans text-sm font-normal text-mute">/ {mainPlan.period_months > 1 ? `${mainPlan.period_months} мес.` : 'мес.'}</span>
               </div>
               <div className="mt-1 text-xs text-mute">{mainPlan.title}</div>
-              <Button className="mt-4 w-full" size="lg" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
+              <Button className="mt-4 h-auto min-h-[52px] w-full !whitespace-normal py-2 text-center leading-tight" size="lg" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
                 {club?.status === 'active' ? 'Продлить без потери выслуги' : 'Подключить Major Club Pass'}
               </Button>
             </>
@@ -259,6 +296,7 @@ export function ClubPage() {
         </div>
       </Modal>
     </div>
+    </BriefingLayout>
   );
 }
 

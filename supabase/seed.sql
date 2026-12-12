@@ -53,8 +53,9 @@ insert into public.teams (name, tag, region, color) values
   ('SAW',            'SAW',  'EU',   '#E879F9')
 on conflict (name) do nothing;
 
-insert into public.seasons (name, starts_at, ends_at, status, prize_fund_cents)
-select 'Сезон 1 · Зима 2026/27', date_trunc('month', now()), date_trunc('month', now()) + interval '4 months', 'active', 250000
+insert into public.seasons (name, starts_at, ends_at, status, prize_fund_cents, prize_note)
+select 'Сезон 1 · Зима 2026/27', date_trunc('month', now()), date_trunc('month', now()) + interval '4 months', 'active', 250000,
+       'Чемпион сезона получает 35% фонда и золотую рамку профиля. Призы топ-10 зачисляются на баланс сразу после расчёта сезона.'
 where not exists (select 1 from public.seasons);
 
 -- Турнир: создание через триггер добавляет 3 этапа и сетку плей-офф
