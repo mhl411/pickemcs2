@@ -1,7 +1,7 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
-import { DemoBanner, Logo, ScrollReset, SectionNav } from '../components/Layout';
+import { DemoBanner, Logo, PhoneTabBar, ScrollReset, SectionNav } from '../components/Layout';
 import { Empty, Loader } from '../components/ui';
 import { AdminTournaments } from './AdminTournaments';
 import { AdminSeason } from './AdminSeason';
@@ -32,11 +32,11 @@ export default function AdminApp() {
             ← На сайт
           </Link>
         </div>
-        <div className="safe-x mx-auto max-w-[1640px] pb-2 min-[1360px]:hidden">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:block min-[1360px]:hidden">
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>
-      <main className="safe-x mx-auto max-w-[1640px] py-3 safe-bottom sm:py-4">
+      <main className="safe-x mx-auto max-w-[1640px] py-3 pb-[calc(64px+env(safe-area-inset-bottom))] sm:py-4 md:pb-[max(1rem,env(safe-area-inset-bottom))]">
         {!ready ? (
           <Loader />
         ) : !session || !club?.is_admin ? (
@@ -58,6 +58,7 @@ export default function AdminApp() {
           </Routes>
         )}
       </main>
+      <PhoneTabBar base="/admin" fixed />
     </div>
   );
 }

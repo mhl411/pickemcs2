@@ -70,6 +70,41 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
   );
 }
 
+/**
+ * Телефон: все основные вкладки сразу видны — нижняя панель на 4 равные колонки
+ * (иконка + короткая подпись), без горизонтального скролла. Полное название — в aria-label.
+ */
+export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) {
+  return (
+    <nav
+      className={clsx(
+        'z-40 grid shrink-0 grid-cols-4 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] md:hidden',
+        fixed && 'fixed inset-x-0 bottom-0',
+      )}
+      aria-label="Разделы"
+    >
+      {SECTIONS.map((s) => (
+        <NavLink
+          key={s.key}
+          to={`${base}/${s.path}`}
+          aria-label={s.label}
+          className={({ isActive }) =>
+            clsx('relative flex h-[54px] min-w-0 flex-col items-center justify-center gap-1 transition-colors active:bg-white/[0.04]', isActive ? 'text-white' : 'text-mute')
+          }
+        >
+          {({ isActive }) => (
+            <>
+              {isActive && <span className="absolute inset-x-3 top-0 h-0.5 bg-gold shadow-[0_0_8px_rgb(245_158_11/0.6)]" />}
+              <SectionIcon name={s.key} className={clsx('h-5 w-5', isActive ? 'text-gold' : 'text-[#7d8899]')} />
+              <span className="whitespace-nowrap font-display text-[11px] font-medium uppercase tracking-[0.06em]">{s.short}</span>
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 /** Сброс вертикального скролла при смене раздела */
 export function ScrollReset() {
   const { pathname } = useLocation();
@@ -154,7 +189,7 @@ export function SiteLayout() {
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto max-w-[1640px] pb-0 sm:pb-1 min-[1360px]:hidden">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-1 md:block min-[1360px]:hidden">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
@@ -164,11 +199,12 @@ export function SiteLayout() {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="safe-x mx-auto h-full max-w-[1640px] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:h-auto md:py-4"
+          className="safe-x mx-auto h-full max-w-[1640px] py-2 md:h-auto md:py-4"
         >
           <Outlet />
         </motion.main>
       </div>
+      <PhoneTabBar base="" />
       <footer className="safe-x mx-auto hidden max-w-[1640px] border-t border-line py-6 text-xs text-mute safe-bottom md:block">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>CS2 Pick’Em Club — конкурс прогнозистов по очкам, без букмекерских коэффициентов.</span>

@@ -6,11 +6,12 @@ import type { PayoutMethod, ResultBucket, SwissBucket, TenureTier, WithdrawalSta
  * совпадают буква в букву и не могут разойтись при правках.
  */
 export const SECTIONS = [
-  { key: 'tournaments', label: "Турниры / Pick'Em", path: 'tournaments' },
-  { key: 'season', label: 'Сезонный рейтинг', path: 'season' },
-  { key: 'club', label: 'Клубная подписка', path: 'club' },
-  { key: 'payouts', label: 'Выплаты и заявки', path: 'payouts' },
+  { key: 'tournaments', label: "Турниры / Pick'Em", short: 'Турниры', path: 'tournaments' },
+  { key: 'season', label: 'Сезонный рейтинг', short: 'Рейтинг', path: 'season' },
+  { key: 'club', label: 'Клубная подписка', short: 'Клуб', path: 'club' },
+  { key: 'payouts', label: 'Выплаты и заявки', short: 'Выплаты', path: 'payouts' },
 ] as const;
+// short — подпись нижней панели вкладок на телефоне (одинакова на сайте и в админке)
 
 export type SectionKey = (typeof SECTIONS)[number]['key'];
 
