@@ -28,9 +28,9 @@ const collision: CollisionDetection = (args) => {
 };
 
 const TONE = {
-  gold: { text: 'text-gold', border: 'border-gold', glow: 'shadow-[0_0_0_1px_rgb(245_158_11/0.6),0_0_32px_-6px_rgb(245_158_11/0.55)]', bg: 'bg-gold/10', hex: '#F59E0B' },
-  emerald: { text: 'text-emerald', border: 'border-emerald', glow: 'shadow-[0_0_0_1px_rgb(16_185_129/0.6),0_0_32px_-6px_rgb(16_185_129/0.5)]', bg: 'bg-emerald/10', hex: '#10B981' },
-  ruby: { text: 'text-ruby', border: 'border-ruby', glow: 'shadow-[0_0_0_1px_rgb(239_68_68/0.6),0_0_32px_-6px_rgb(239_68_68/0.5)]', bg: 'bg-ruby/10', hex: '#EF4444' },
+  gold: { text: 'text-gold', border: 'border-gold', glow: 'ring-1 ring-gold/60', bg: 'bg-gold/10', hex: '#F59E0B' },
+  emerald: { text: 'text-emerald', border: 'border-emerald', glow: 'ring-1 ring-emerald/60', bg: 'bg-emerald/10', hex: '#10B981' },
+  ruby: { text: 'text-ruby', border: 'border-ruby', glow: 'ring-1 ring-ruby/60', bg: 'bg-ruby/10', hex: '#EF4444' },
 } as const;
 
 export function SwissBoard({
@@ -136,25 +136,23 @@ export function SwissBoard({
               <section
                 key={b.key}
                 className={clsx(
-                  'rounded-2xl border bg-carbon p-3 transition-shadow duration-200 sm:p-4',
+                  'relative rounded-md border border-l-2 bg-carbon p-3 transition-shadow duration-200 sm:p-4',
                   hot ? `${tone.border} ${tone.glow}` : 'border-line',
-                  selected && !locked && !hot && 'border-dashed',
                 )}
+                style={{ borderLeftColor: tone.hex }}
                 aria-label={`${b.label} — ${b.hint}`}
               >
                 <header className="mb-3 flex items-center gap-3">
-                  <div className={clsx('grid h-11 min-w-16 place-items-center rounded-xl border px-2 font-display text-lg', tone.border, tone.bg, tone.text)}>
-                    {b.label}
-                  </div>
+                  <div className={clsx('num grid h-10 min-w-16 place-items-center rounded-sm px-2 text-xl font-bold', tone.bg, tone.text)}>{b.label}</div>
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-white">{b.hint}</div>
-                    <div className="label">
+                    <div className="truncate font-display text-base font-medium uppercase tracking-wide text-white">{b.hint}</div>
+                    <div className="text-xs text-mute">
                       {b.key === '3-0' && 'Пройдут этап со счётом 3-0'}
                       {b.key === 'advance' && 'Выйдут дальше с 1–2 поражениями'}
                       {b.key === '0-3' && 'Вылетят без единой победы'}
                     </div>
                   </div>
-                  <div className={clsx('ml-auto font-mono text-sm font-bold tabular-nums', filled === b.slots ? tone.text : 'text-mute')}>
+                  <div className={clsx('num ml-auto text-sm font-bold', filled === b.slots ? tone.text : 'text-mute')}>
                     {filled}/{b.slots}
                   </div>
                 </header>
@@ -194,7 +192,7 @@ export function SwissBoard({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', damping: 26, stiffness: 340 }}
-            className="fixed inset-x-0 bottom-0 z-50 border-t border-gold/40 bg-carbon/98 safe-bottom shadow-[0_-20px_40px_-10px_rgb(0_0_0/0.7)]"
+            className="fixed inset-x-0 bottom-0 z-50 border-t border-gold/40 bg-carbon/98 safe-bottom shadow-2xl shadow-black"
           >
             <div className="safe-x mx-auto flex max-w-[1500px] flex-wrap items-center gap-2 pt-3">
               <div className="flex min-w-0 items-center gap-2 pr-2">
@@ -213,7 +211,7 @@ export function SwissBoard({
                       disabled={full}
                       onClick={() => place(selected, b.key) && setSelected(null)}
                       className={clsx(
-                        'h-11 whitespace-nowrap rounded-xl border px-3.5 font-display text-sm transition disabled:opacity-30',
+                        'h-11 whitespace-nowrap rounded-md border px-3.5 font-display text-sm transition disabled:opacity-30',
                         TONE[b.tone].border,
                         TONE[b.tone].text,
                         selectedAt?.bucket === b.key ? TONE[b.tone].bg : 'bg-ink',
@@ -229,12 +227,12 @@ export function SwissBoard({
                       onChange(removeTeam(slots, selected));
                       setSelected(null);
                     }}
-                    className="h-11 whitespace-nowrap rounded-xl border border-line bg-ink px-3 text-xs font-bold uppercase tracking-wider text-fog"
+                    className="h-11 whitespace-nowrap rounded-md border border-line bg-ink px-3 text-xs font-bold uppercase tracking-wider text-fog"
                   >
                     Убрать
                   </button>
                 )}
-                <button onClick={() => setSelected(null)} className="h-11 w-11 rounded-xl border border-line bg-ink text-mute" aria-label="Отменить выбор">
+                <button onClick={() => setSelected(null)} className="h-11 w-11 rounded-md border border-line bg-ink text-mute" aria-label="Отменить выбор">
                   ✕
                 </button>
               </div>
@@ -276,8 +274,8 @@ function TeamPool({
     >
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <div className="label text-gold/80">Пул этапа</div>
-          <div className="font-display text-white">{teams.length} команд</div>
+          <div className="label text-gold">Команды этапа</div>
+          <div className="font-display text-lg font-medium uppercase tracking-wide text-white">{teams.length} участников</div>
         </div>
         <div className="hidden text-right text-[11px] text-mute sm:block">
           Перетащите карточку в секцию
@@ -332,14 +330,14 @@ function PoolCard({
       aria-pressed={selected}
       aria-label={`${team.name}${at ? `, в секции ${at}` : ''}`}
       className={clsx(
-        'group relative flex touch-manipulation select-none items-center gap-2.5 overflow-hidden rounded-xl border bg-ink p-2.5 text-left transition',
+        'group relative flex touch-manipulation select-none items-center gap-2.5 overflow-hidden rounded border bg-ink p-2.5 text-left transition',
         locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing',
-        selected ? 'border-gold ring-2 ring-gold/50' : 'border-line hover:border-fog/40',
+        selected ? 'border-gold ring-1 ring-gold' : 'border-line-2 hover:border-fog/40',
         at && !selected && 'opacity-45',
         hidden && 'opacity-20',
       )}
     >
-      <span className="absolute inset-y-0 left-0 w-1" style={{ background: team.color }} aria-hidden />
+      <span className="absolute inset-y-0 left-0 w-0.5" style={{ background: team.color }} aria-hidden />
       <TeamLogo team={team} size={38} />
       <span className="min-w-0">
         <span className="block truncate text-[13px] font-bold leading-tight text-white">{team.name}</span>
@@ -392,9 +390,18 @@ function Slot({
     <div
       ref={setNodeRef}
       className={clsx(
-        'relative h-[60px] rounded-xl border transition',
-        isOver ? `${t.border} ${t.bg}` : team ? 'border-line bg-carbon-2' : 'border-dashed border-line bg-ink/50',
-        armed && !team && 'animate-pulse',
+        'relative h-[60px] rounded border transition',
+        isOver
+          ? `${t.border} ${t.bg}`
+          : verdict === 'hit'
+            ? 'border-emerald/70 bg-emerald/10'
+            : verdict === 'miss'
+              ? 'border-ruby/70 bg-ruby/10'
+              : team
+                ? 'border-line-2 bg-carbon-2'
+                : armed
+                  ? 'border-dashed border-fog/40 bg-ink/50'
+                  : 'border-dashed border-line bg-ink/50',
       )}
     >
       {team && !hidden ? (
@@ -412,7 +419,7 @@ function Slot({
           type="button"
           onClick={onTap}
           disabled={locked}
-          className="flex h-full w-full items-center justify-center gap-2 rounded-xl font-mono text-[11px] font-bold uppercase tracking-widest text-mute/70"
+          className="flex h-full w-full items-center justify-center gap-2 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest text-mute/70"
           aria-label="Пустой слот"
         >
           {locked ? '—' : <span className={clsx('text-lg leading-none', armed ? t.text : '')}>+</span>}
@@ -447,11 +454,11 @@ function SlotChip({
       animate={{ scale: 1, opacity: 1, boxShadow: [`0 0 0 2px ${toneHex}`, `0 0 0 0px ${toneHex}00`] }}
       transition={{ type: 'spring', damping: 18, stiffness: 380, boxShadow: { duration: 0.6 } }}
       className={clsx(
-        'flex h-full items-center gap-2 rounded-xl px-2',
+        'flex h-full items-center gap-2 rounded-md px-2',
         !locked && 'cursor-grab touch-manipulation active:cursor-grabbing',
         selected && 'ring-2 ring-gold',
       )}
-      style={{ background: `linear-gradient(90deg, ${team.color}22, transparent 70%)` }}
+      style={verdict ? undefined : { background: `linear-gradient(90deg, ${team.color}1c, transparent 60%)` }}
       {...listeners}
       {...attributes}
       onClick={onTap}
@@ -483,7 +490,7 @@ function SlotChip({
 
 function Ghost({ team }: { team: Team }) {
   return (
-    <div className="flex w-56 rotate-2 items-center gap-2.5 rounded-xl border border-gold bg-carbon-2 p-2.5 shadow-[0_20px_50px_-10px_rgb(0_0_0/0.8),0_0_30px_-6px_rgb(245_158_11/0.6)]">
+    <div className="flex w-56 rotate-2 items-center gap-2.5 rounded-md border border-gold bg-carbon-2 p-2.5 shadow-2xl shadow-black/70">
       <TeamLogo team={team} size={38} />
       <div className="min-w-0">
         <div className="truncate text-sm font-bold text-white">{team.name}</div>

@@ -110,12 +110,12 @@ export function PlayoffBracket({
       }}
     >
       {!qfReady && (
-        <div className="mb-4 rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm text-amber-100">
+        <div className="mb-4 rounded-md border border-gold/30 bg-gold/5 px-4 py-3 text-sm text-amber-100">
           Пары четвертьфиналов определятся после Stage 2 — сетка откроется, когда администратор зафиксирует участников.
         </div>
       )}
       <div className="no-scrollbar -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <div className="relative flex" style={{ minWidth: COL_W * 4 + LINK_W * 3 }}>
+        <div className="relative mx-auto flex w-fit" style={{ minWidth: COL_W * 4 + LINK_W * 3 }}>
           {/* QF */}
           <Column title={ROUND_LABEL[1]}>
             {byRound[1].map((m, i) => (
@@ -157,7 +157,7 @@ export function PlayoffBracket({
           <Links from={1} to={1} active={[!!picks[final.id]]} />
 
           {/* Чемпион */}
-          <Column title="Чемпион турнира">
+          <Column title="Major Champion">
             <Champion
               team={picks[final.id] ? teams.get(picks[final.id]) ?? null : null}
               dropId={`win|${final.id}`}
@@ -176,7 +176,7 @@ export function PlayoffBracket({
 
       <DragOverlay dropAnimation={{ duration: 160, easing: 'ease-out' }}>
         {drag && teams.get(drag.teamId) ? (
-          <div className="flex w-56 rotate-2 items-center gap-2 rounded-xl border border-gold bg-carbon-2 px-2.5 py-2 shadow-[0_0_30px_-6px_rgb(245_158_11/0.6)]">
+          <div className="flex w-56 rotate-2 items-center gap-2 rounded-md border border-gold bg-carbon-2 px-2.5 py-2 shadow-2xl shadow-black/70">
             <TeamLogo team={teams.get(drag.teamId)} size={32} />
             <span className="truncate text-sm font-bold text-white">{teams.get(drag.teamId)!.name}</span>
           </div>
@@ -189,7 +189,7 @@ export function PlayoffBracket({
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="shrink-0" style={{ width: COL_W }}>
-      <div className="mb-3 whitespace-nowrap text-center font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-mute">{title}</div>
+      <div className="mb-3 whitespace-nowrap text-center font-display text-[13px] font-medium uppercase leading-4 tracking-[0.14em] text-mute">{title}</div>
       <div className="relative" style={{ height: HEIGHT }}>
         {children}
       </div>
@@ -200,7 +200,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 function Pair({ top, children, grand }: { top: number; children: ReactNode; grand?: boolean }) {
   return (
     <div
-      className={clsx('absolute inset-x-0 flex flex-col rounded-xl', grand && 'rounded-2xl p-1 ring-1 ring-gold/40')}
+      className={clsx('absolute inset-x-0 flex flex-col rounded-md', grand && 'rounded-lg p-1 ring-1 ring-gold/40')}
       style={{ top: top - PAIR / 2 - (grand ? 4 : 0), gap: GAP }}
     >
       {children}
@@ -281,9 +281,9 @@ function TeamRow({
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: dragging ? 0.3 : eliminated ? 0.4 : 1, x: 0 }}
           className={clsx(
-            'flex h-full w-full touch-manipulation items-center gap-2 rounded-xl border px-2.5 text-left transition-colors',
+            'flex h-full w-full touch-manipulation items-center gap-2 rounded border px-2.5 text-left transition-colors',
             !locked && 'cursor-grab active:cursor-grabbing',
-            drop.isOver ? 'border-gold bg-gold/15' : picked ? 'border-gold/70 bg-gold/10' : 'border-line bg-carbon-2 hover:border-fog/40',
+            drop.isOver ? 'border-gold bg-gold/15' : picked ? 'border-gold/70 bg-gold/10' : 'border-line-2 bg-carbon-2 hover:border-fog/40',
             actual === 'win' && picked && 'border-emerald bg-emerald/10',
             actual === 'loss' && picked && 'border-ruby bg-ruby/10',
           )}
@@ -292,13 +292,15 @@ function TeamRow({
         >
           <span className="h-7 w-1 shrink-0 rounded-full" style={{ background: team.color }} />
           <TeamLogo team={team} size={30} />
-          <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-white">{team.name}</span>
-          {picked && <span className="font-mono text-[10px] font-bold text-gold">WIN</span>}
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{team.name}</span>
+          {picked && !actual && <span className="text-[10px] font-bold tracking-[0.1em] text-gold">PICK</span>}
+          {picked && actual === 'win' && <span className="text-[10px] font-bold tracking-[0.1em] text-emerald">✓ HIT</span>}
+          {picked && actual === 'loss' && <span className="text-[10px] font-bold tracking-[0.1em] text-ruby">✕ MISS</span>}
         </motion.button>
       ) : (
         <div
           className={clsx(
-            'flex h-full items-center justify-center rounded-xl border border-dashed font-mono text-[10px] uppercase tracking-widest',
+            'flex h-full items-center justify-center rounded-md border border-dashed font-mono text-[10px] uppercase tracking-widest',
             drop.isOver ? 'border-gold bg-gold/10 text-gold' : 'border-line text-mute/60',
           )}
         >
@@ -328,7 +330,7 @@ function Champion({
       <div
         ref={setNodeRef}
         className={clsx(
-          'relative flex h-[180px] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 text-center transition',
+          'relative flex h-[180px] flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border-2 text-center transition',
           isOver ? 'border-gold bg-gold/15' : team ? 'border-gold/70' : 'border-dashed border-gold/30',
           actual === 'win' && 'border-emerald',
           actual === 'loss' && 'border-ruby',
@@ -341,7 +343,7 @@ function Champion({
         {team ? (
           <motion.div key={team.id} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
             <TeamLogo team={team} size={64} className="mx-auto" />
-            <div className="mt-1 font-display text-lg text-white">{team.name}</div>
+            <div className="mt-1 font-display text-xl font-semibold uppercase tracking-wide text-white">{team.name}</div>
             {!locked && (
               <button onClick={onClear} className="mt-1 text-[11px] text-mute underline-offset-2 hover:underline">
                 сбросить
@@ -349,7 +351,7 @@ function Champion({
             )}
           </motion.div>
         ) : (
-          <div className="px-4 font-mono text-[11px] uppercase tracking-widest text-gold/70">Перетащите победителя финала</div>
+          <div className="px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-gold/70">Перетащите победителя Grand Final</div>
         )}
       </div>
     </div>

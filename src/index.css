@@ -1,21 +1,26 @@
 @import 'tailwindcss';
 
+/*
+ * CS2 Major hub — строгая тема: графит и сталь, тонкие технические рамки,
+ * золото = статус Major / выбор / чемпион, изумруд = проход, приглушённый красный = 0-3.
+ */
 @theme {
-  --color-ink: #0b0e14;
-  --color-carbon: #131822;
-  --color-carbon-2: #1a2130;
-  --color-steel: #232c3d;
-  --color-line: #2a3446;
-  --color-mute: #8a96ab;
-  --color-fog: #c6cfdd;
+  --color-ink: #090c10;
+  --color-carbon: #11161f;
+  --color-carbon-2: #171e2b;
+  --color-steel: #1f2836;
+  --color-line: #232d3d;
+  --color-line-2: #2e3a4e;
+  --color-mute: #7d8899;
+  --color-fog: #c3cad6;
   --color-gold: #f59e0b;
-  --color-ember: #ea580c;
+  --color-ember: #d97706;
   --color-emerald: #10b981;
   --color-ruby: #ef4444;
-  --color-sky: #38bdf8;
+  --color-sky: #60a5fa;
 
-  --font-display: 'Russo One', 'Exo 2', system-ui, sans-serif;
-  --font-sans: 'Exo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -28,14 +33,10 @@
   body {
     min-height: 100dvh;
     font-family: var(--font-sans);
-    color: #e6ebf3;
-    background:
-      radial-gradient(1200px 500px at 85% -10%, rgb(245 158 11 / 0.08), transparent 60%),
-      radial-gradient(900px 500px at -10% 10%, rgb(16 185 129 / 0.05), transparent 60%),
-      var(--color-ink);
-    background-attachment: fixed;
+    color: #e7ebf1;
+    background: linear-gradient(180deg, #0d1118 0, var(--color-ink) 420px) no-repeat, var(--color-ink);
+    font-feature-settings: 'tnum' 1, 'cv11' 1;
   }
-  /* iOS: не зумить поля ввода */
   input,
   select,
   textarea {
@@ -44,19 +45,23 @@
   ::selection {
     background: rgb(245 158 11 / 0.35);
   }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: 0.01em;
+  }
 }
 
 @layer components {
-  /* карбоновая панель с тактическими уголками */
+  /* техническая панель: плоский фон, 1px рамка, тонкий блик сверху */
   .panel {
     position: relative;
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%),
-      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.012) 0 2px, transparent 2px 6px),
-      var(--color-carbon);
+    background: var(--color-carbon);
     border: 1px solid var(--color-line);
-    border-radius: 14px;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
   }
+  /* угловые засечки, как у рамок HUD */
   .tac-corners {
     position: relative;
   }
@@ -64,45 +69,46 @@
   .tac-corners::after {
     content: '';
     position: absolute;
-    width: 14px;
-    height: 14px;
+    width: 10px;
+    height: 10px;
     pointer-events: none;
     border-color: var(--color-gold);
-    opacity: 0.8;
   }
   .tac-corners::before {
     top: -1px;
     left: -1px;
-    border-top: 2px solid;
-    border-left: 2px solid;
-    border-top-left-radius: 12px;
+    border-top: 1px solid;
+    border-left: 1px solid;
   }
   .tac-corners::after {
     bottom: -1px;
     right: -1px;
-    border-bottom: 2px solid;
-    border-right: 2px solid;
-    border-bottom-right-radius: 12px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
   }
   .label {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 11px;
-    letter-spacing: 0.14em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-mute);
   }
   .field {
     width: 100%;
-    border-radius: 10px;
-    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    border: 1px solid var(--color-line-2);
     background: var(--color-ink);
-    padding: 0.6rem 0.8rem;
-    color: #e6ebf3;
+    padding: 0.6rem 0.75rem;
+    color: #e7ebf1;
     outline: none;
     transition: border-color 0.15s;
   }
   .field:focus {
     border-color: var(--color-gold);
+  }
+  .field:disabled {
+    opacity: 0.55;
   }
   .no-scrollbar {
     scrollbar-width: none;
@@ -111,13 +117,24 @@
     display: none;
   }
   .hazard {
-    background: repeating-linear-gradient(-45deg, rgb(245 158 11 / 0.9) 0 8px, rgb(11 14 20) 8px 16px);
+    background: repeating-linear-gradient(-45deg, rgb(245 158 11 / 0.9) 0 6px, rgb(9 12 16) 6px 12px);
   }
+  /* едва заметная сетка-миллиметровка для заголовков */
   .grid-glow {
     background-image:
-      linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
-    background-size: 28px 28px;
+      linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  /* заголовки в стиле турнирных оверлеев: узкий гротеск капсом */
+  .font-display {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -127,4 +144,13 @@
 .safe-x {
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -17,7 +17,7 @@ export function TournamentsPage() {
 
   return (
     <div className="space-y-8">
-      <SectionTitle kicker="Counter-Strike 2" title="Турниры / Pick’Em" right={<span className="text-sm text-mute">Швейцарка ×2 → Плей-офф → Чемпион</span>} />
+      <SectionTitle kicker="Counter-Strike 2 · Major" title="Турниры / Pick’Em" right={<span className="text-sm text-mute">Opening → Elimination → Playoffs → Major Champion</span>} />
       {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
       {active.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
@@ -41,35 +41,26 @@ export function TournamentsPage() {
 }
 
 function Card({ t, i, featured }: { t: Tournament; i: number; featured?: boolean }) {
+  const stages = ['Stage 1: Opening', 'Stage 2: Elimination', 'Stage 3: Playoffs'];
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className={clsx(featured && 'md:col-span-2')}>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={clsx(featured && 'md:col-span-2')}>
       <Link
         to={`/tournaments/${t.slug}`}
-        className={clsx(
-          'panel group relative block overflow-hidden p-5 transition hover:border-gold/60',
-          featured && 'tac-corners sm:p-7',
-          t.is_vip && 'border-gold/40',
-        )}
+        className={clsx('panel group block overflow-hidden transition hover:border-line-2', featured && 'tac-corners grid-glow', t.is_vip && 'border-gold/40')}
       >
-        <div className="grid-glow pointer-events-none absolute inset-0 opacity-40" aria-hidden />
-        {featured && <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold/10 blur-3xl" aria-hidden />}
-        <div className="relative flex flex-wrap items-start gap-4">
+        <div className={clsx('flex flex-wrap items-start gap-4 p-5', featured && 'sm:p-7')}>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">CS2 Major</span>
               {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP</Badge>}
               <Badge>{dateShort(t.starts_at)}</Badge>
               {t.location && <Badge>{t.location}</Badge>}
             </div>
-            <h3 className={clsx('mt-3 font-display leading-none text-white', featured ? 'text-3xl sm:text-5xl' : 'text-2xl')}>{t.name}</h3>
-            <div className="mt-3 flex flex-wrap gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-mute">
-              <span className="rounded border border-line px-1.5 py-0.5">Stage 1: Opening</span>
-              <span className="rounded border border-line px-1.5 py-0.5">Stage 2: Elimination</span>
-              <span className="rounded border border-line px-1.5 py-0.5">Stage 3: Playoffs</span>
-            </div>
+            <h3 className={clsx('mt-3 font-display leading-[0.95] text-white', featured ? 'text-4xl sm:text-6xl' : 'text-3xl')}>{t.name}</h3>
           </div>
           <div className="text-right">
             <div className="label">Базовый фонд</div>
-            <div className="font-display text-2xl text-gold">{money(t.base_prize_cents)}</div>
+            <div className="num text-2xl font-bold text-gold">{money(t.base_prize_cents)}</div>
             {t.status !== 'finished' && (
               <div className="mt-2">
                 <LockTimer lockAt={t.starts_at} compact />
@@ -77,9 +68,17 @@ function Card({ t, i, featured }: { t: Tournament; i: number; featured?: boolean
             )}
           </div>
         </div>
-        <div className="relative mt-5 flex items-center justify-between text-sm">
-          <span className="text-mute">{t.status === 'finished' ? 'Итоги и призы' : 'Собрать сетку'}</span>
-          <span className="font-bold text-gold transition group-hover:translate-x-1">→</span>
+        <div className="grid grid-cols-3 border-t border-line text-[11px]">
+          {stages.map((s, k) => (
+            <div key={s} className={clsx('px-3 py-2.5 sm:px-5', k > 0 && 'border-l border-line')}>
+              <div className="font-bold uppercase tracking-[0.12em] text-mute">Stage {k + 1}</div>
+              <div className="truncate font-display text-sm text-fog">{s.replace(/^Stage \d: /, '')}</div>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-between border-t border-line bg-ink/40 px-5 py-3 text-sm">
+          <span className="text-mute">{t.status === 'finished' ? 'Итоги и призы' : 'Собрать Pick’Em'}</span>
+          <span className="font-display text-gold transition group-hover:translate-x-1">Открыть →</span>
         </div>
       </Link>
     </motion.div>

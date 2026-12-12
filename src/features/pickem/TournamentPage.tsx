@@ -8,7 +8,7 @@ import { useAsync } from '../../hooks/useAsync';
 import type { BonusAnswer, ResultBucket, Stage, Team, TournamentBundle } from '../../lib/types';
 import { Badge, Button, Empty, Loader, Panel } from '../../components/ui';
 import { PrizePool } from '../../components/PrizePool';
-import { LockTimer, LockIcon } from '../../components/LockTimer';
+import { LockTimer } from '../../components/LockTimer';
 import { TierBadge } from '../../components/club';
 import { dateShort, dateTime, money, num } from '../../lib/format';
 import { SwissBoard } from './SwissBoard';
@@ -120,58 +120,26 @@ export function TournamentPage() {
 
   return (
     <div className="space-y-5 pb-24">
-      <Hero bundle={b} />
+      <Hero bundle={b} poolCents={pool.data?.total_cents ?? null} />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_440px]">
         <div className="order-2 min-w-0 space-y-4 xl:order-1">
           <ParticipationCard isVip={t.is_vip} vipBlocked={vipBlocked} />
           {entry.data?.score && <ScoreCard score={entry.data.score} />}
-
-          {/* ---- Индикаторы этапов ---- */}
-          <div>
-            <div className="label mb-2">Этапы турнира</div>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 xl:grid-cols-2" role="tablist" aria-label="Этапы турнира">
-              {tabs.map(({ key, stage: st }) => {
-                const active = tab === key;
-                const locked = st ? isLocked(st) : false;
-                const count =
-                  st?.kind === 'swiss'
-                    ? `${filledCount(swiss[st.id] ?? emptySlots())}/11`
-                    : st?.kind === 'playoffs'
-                      ? `${Object.keys(playoff).length}/7`
-                      : `${entry.data?.bonus.length ?? 0}/${b.questions.length}`;
-                return (
-                  <button
-                    key={key}
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(key)}
-                    className={clsx(
-                      'relative flex min-w-[180px] shrink-0 flex-col items-start gap-1 overflow-hidden rounded-xl border px-4 py-3 text-left transition sm:min-w-0',
-                      active ? 'border-gold bg-gold/10' : 'border-line bg-carbon hover:border-fog/30',
-                    )}
-                  >
-                    {active && <motion.span layoutId="stage-active" className="absolute inset-x-0 top-0 h-0.5 bg-gold" />}
-                    <span className="flex w-full items-center justify-between gap-2 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-widest text-mute">
-                      {st ? `Stage ${st.ord}` : 'Бонус'}
-                      {st && <span className="normal-case tracking-normal">{locked ? 'закрыт' : dateTime(st.lock_at)}</span>}
-                    </span>
-                    <span className="whitespace-nowrap font-display text-[15px] text-white">{st ? st.name.replace(/^Stage \d: /, '') : 'Бонусные вопросы'}</span>
-                    <span className="flex items-center gap-2 font-mono text-[11px]">
-                      <span className={clsx('tabular-nums', locked ? 'text-mute' : 'text-gold')}>{count}</span>
-                      {locked && (
-                        <span className="flex items-center gap-1 text-red-300">
-                          <LockIcon className="h-3 w-3" /> locked
-                        </span>
-                      )}
-                      {st && !locked && dirtyOf(st) && <span className="text-amber-300">● не сохранено</span>}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
           <RulesCard season={seasons.data?.find((x) => x.id === t.season_id) ?? null} />
+          <StageStrip
+            tabs={tabs}
+            active={tab}
+            onSelect={setTab}
+            progress={(st) =>
+              st?.kind === 'swiss'
+                ? `${filledCount(swiss[st.id] ?? emptySlots())}/11`
+                : st?.kind === 'playoffs'
+                  ? `${Object.keys(playoff).length}/7`
+                  : `${entry.data?.bonus.length ?? 0}/${b.questions.length}`
+            }
+            dirty={(st) => !!st && !isLocked(st) && dirtyOf(st)}
+          />
         </div>
         <div className="order-1 min-w-0 xl:order-2">{pool.data && <PrizePool pool={pool.data} />}</div>
       </div>
@@ -246,13 +214,36 @@ function StageView({
     () => new Map<string, ResultBucket>(bundle.swissResults.filter((r) => r.stage_id === stage.id).map((r) => [r.team_id, r.bucket])),
     [bundle.swissResults, stage.id],
   );
+  // наглядная статистика попаданий после ввода результатов
+  const hits = useMemo(() => {
+    if (stage.kind === 'swiss') {
+      if (!results.size) return null;
+      const picks = slotsToPayload(swiss);
+      const hit = picks.filter((p) => results.get(p.team_id) === p.bucket).length;
+      return { hit, miss: picks.length - hit, total: 11 };
+    }
+    const ms = bundle.matches.filter((m) => m.stage_id === stage.id && m.winner);
+    if (!ms.length) return null;
+    const hit = ms.filter((m) => playoff[m.id] === m.winner).length;
+    return { hit, miss: ms.filter((m) => playoff[m.id] && playoff[m.id] !== m.winner).length, total: 7 };
+  }, [stage, results, swiss, bundle.matches, playoff]);
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Badge className="border-gold/40 bg-gold/10 text-gold">Stage {stage.ord}</Badge>
-        <h2 className="font-display text-xl text-white sm:text-2xl">{stage.name}</h2>
-        <span className="text-sm text-mute">{stage.kind === 'swiss' ? 'Швейцарская система · 16 команд' : 'Single Elimination · 8 команд'}</span>
+        <h2 className="font-display text-2xl font-semibold uppercase leading-none tracking-wide text-white sm:text-3xl">{stage.name}</h2>
+        <span className="text-sm text-mute">{stage.kind === 'swiss' ? 'Swiss · Bo1/Bo3 · 16 команд' : 'Single Elimination · Bo3 · 8 команд'}</span>
+        {hits && (
+          <span className="rounded-sm border border-line-2 px-2 py-0.5 text-xs">
+            Попаданий <b className="num text-emerald">{hits.hit}</b>
+            <span className="text-mute"> / {hits.total}</span>
+            {hits.miss > 0 && (
+              <>
+                {' · '}промахов <b className="num text-ruby">{hits.miss}</b>
+              </>
+            )}
+          </span>
+        )}
         <div className="ml-auto">
           <LockTimer lockAt={stage.lock_at} forcedLocked={stage.status === 'locked' || stage.status === 'settled'} />
         </div>
@@ -333,39 +324,145 @@ function SaveBar({
   );
 }
 
-function Hero({ bundle }: { bundle: TournamentBundle }) {
+function Hero({ bundle, poolCents }: { bundle: TournamentBundle; poolCents: number | null }) {
   const t = bundle.tournament;
-  const statusLabel = { draft: 'Черновик', upcoming: 'Скоро старт', live: 'Идёт', finished: 'Завершён' }[t.status];
+  const statusLabel = { draft: 'Черновик', upcoming: 'Скоро старт', live: 'Live', finished: 'Завершён' }[t.status];
+  const next = bundle.stages.find((s) => !isLocked(s));
   return (
-    <section className="panel tac-corners relative overflow-hidden p-5 sm:p-7">
-      <div className="grid-glow pointer-events-none absolute inset-0 opacity-60" aria-hidden />
-      <div className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-[36rem] rotate-[-8deg] bg-gradient-to-r from-ember/20 via-gold/10 to-transparent blur-2xl" aria-hidden />
-      <div className="relative flex flex-wrap items-center gap-5">
-        <div className="grid h-16 w-16 place-items-center rounded-2xl border border-gold/50 bg-ink sm:h-20 sm:w-20">
-          {t.logo_url ? (
-            <img src={t.logo_url} alt="" className="h-12 w-12 object-contain sm:h-14 sm:w-14" />
-          ) : (
-            <svg viewBox="0 0 24 24" className="h-9 w-9 text-gold" fill="currentColor" aria-hidden>
-              <path d="M6 3h12v3a6 6 0 0 1-4 5.7V14h2v2H8v-2h2v-2.3A6 6 0 0 1 6 6Zm1 15h10v3H7Z" />
-            </svg>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge className={t.status === 'live' ? 'border-ruby/50 bg-ruby/15 text-red-300' : 'border-gold/40 bg-gold/10 text-gold'}>
-              {t.status === 'live' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ruby" />}
-              {statusLabel}
-            </Badge>
-            {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP · Major Legend</Badge>}
-            {t.location && <Badge>{t.location}</Badge>}
+    <section className="panel tac-corners grid-glow overflow-hidden">
+      <div className="flex flex-wrap items-stretch">
+        <div className="flex min-w-0 flex-1 items-center gap-5 p-5 sm:p-7">
+          <div className="hidden h-20 w-20 shrink-0 place-items-center rounded border border-line-2 bg-ink sm:grid">
+            {t.logo_url ? (
+              <img src={t.logo_url} alt="" className="h-12 w-12 object-contain sm:h-14 sm:w-14" />
+            ) : (
+              <TrophyIcon className="h-9 w-9 text-gold sm:h-11 sm:w-11" />
+            )}
           </div>
-          <h1 className="mt-2 font-display text-3xl leading-none text-white sm:text-5xl">{t.name}</h1>
-          <div className="mt-2 text-sm text-mute">
-            {dateShort(t.starts_at)} — {dateShort(t.ends_at)} · Stage 1 → Stage 2 → Playoffs
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">CS2 Major · Pick’Em</span>
+              <Badge className={t.status === 'live' ? 'border-ruby/50 bg-ruby/10 text-red-300' : undefined}>
+                {t.status === 'live' && <span className="h-1.5 w-1.5 rounded-full bg-ruby" />}
+                {statusLabel}
+              </Badge>
+              {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP · Legend</Badge>}
+            </div>
+            <h1 className="mt-2 font-display text-4xl font-semibold uppercase leading-[0.95] tracking-wide text-white sm:text-6xl">{t.name}</h1>
+            <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-mute">
+              <div>
+                <dt className="sr-only">Даты</dt>
+                <dd>
+                  {dateShort(t.starts_at)} — {dateShort(t.ends_at)}
+                </dd>
+              </div>
+              {t.location && (
+                <div>
+                  <dt className="sr-only">Формат</dt>
+                  <dd>{t.location}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="sr-only">Команды</dt>
+                <dd>16 → 16 → 8 команд</dd>
+              </div>
+              {poolCents != null && (
+                <div>
+                  <dt className="sr-only">Пул</dt>
+                  <dd>
+                    Пул <span className="num font-bold text-gold">{money(poolCents)}</span>
+                  </dd>
+                </div>
+              )}
+            </dl>
           </div>
         </div>
+        {next && (
+          <div className="flex w-full flex-col justify-center gap-2 border-t border-line bg-ink/50 p-5 sm:w-auto sm:border-l sm:border-t-0 sm:p-7">
+            <div className="label">Ближайший lock · {next.name.replace(/^Stage \d: /, '')}</div>
+            <LockTimer lockAt={next.lock_at} />
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+function TrophyIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M6 3h12v3a6 6 0 0 1-4 5.7V14h2v2H8v-2h2v-2.3A6 6 0 0 1 6 6Zm-3 1h2v2a3 3 0 0 0 1 2.2A5 5 0 0 1 3 6Zm16 0h2v2a5 5 0 0 1-3 2.2A3 3 0 0 0 19 6ZM7 18h10v3H7Z" />
+    </svg>
+  );
+}
+
+/** Полоса стадий как в Major-хабах: Stage 1 → Stage 2 → Stage 3 → Бонус */
+function StageStrip({
+  tabs,
+  active,
+  onSelect,
+  progress,
+  dirty,
+}: {
+  tabs: { key: TabKey; stage?: Stage }[];
+  active: TabKey;
+  onSelect: (k: TabKey) => void;
+  progress: (s?: Stage) => string;
+  dirty: (s?: Stage) => boolean;
+}) {
+  return (
+    <div className="panel no-scrollbar overflow-x-auto" role="tablist" aria-label="Стадии турнира">
+      <div className="grid min-w-[720px] grid-cols-4">
+        {tabs.map(({ key, stage: st }, i) => {
+          const on = active === key;
+          const locked = st ? isLocked(st) : false;
+          const settled = st?.status === 'settled';
+          return (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={on}
+              onClick={() => onSelect(key)}
+              className={clsx(
+                'relative flex flex-col items-start gap-1.5 px-4 py-3.5 text-left transition',
+                i > 0 && 'border-l border-line',
+                on ? 'bg-carbon-2' : 'hover:bg-white/[0.02]',
+              )}
+            >
+              {on && <motion.span layoutId="stage-active" className="absolute inset-x-0 top-0 h-0.5 bg-gold" />}
+              <span className="flex w-full items-center gap-2">
+                <span className={clsx('text-[11px] font-bold uppercase tracking-[0.14em]', on ? 'text-gold' : 'text-mute')}>
+                  {st ? `Stage ${st.ord}` : 'Bonus'}
+                </span>
+                <span
+                  className={clsx(
+                    'ml-auto rounded-sm border px-1.5 py-px text-[9px] font-bold uppercase tracking-[0.1em]',
+                    settled
+                      ? 'border-emerald/40 text-emerald'
+                      : locked
+                        ? 'border-ruby/40 text-red-300'
+                        : 'border-gold/40 text-gold',
+                  )}
+                >
+                  {settled ? 'Итоги' : locked ? 'Locked' : 'Open'}
+                </span>
+              </span>
+              <span className="whitespace-nowrap font-display text-lg font-medium uppercase leading-none tracking-wide text-white">
+                {st ? st.name.replace(/^Stage \d: /, '') : 'Бонусные вопросы'}
+              </span>
+              <span className="flex flex-wrap items-center gap-x-2 text-[11px]">
+                <span className={clsx('num font-bold', locked ? 'text-mute' : 'text-fog')}>{progress(st)}</span>
+                {dirty(st) ? (
+                  <span className="whitespace-nowrap text-gold">● не сохранено</span>
+                ) : (
+                  st && <span className="whitespace-nowrap text-mute">lock {dateTime(st.lock_at)}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -387,7 +484,7 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
     tone = 'border-gold/60';
     body = (
       <>
-        <b className="text-gold">Закрытый VIP-турнир.</b> Доступен рангу Major Legend (7+ месяцев непрерывной подписки). Смотреть сетку можно, участвовать —
+        <b className="text-gold">Закрытый VIP-турнир.</b> Доступен рангу Legend (7+ месяцев непрерывной подписки). Смотреть сетку можно, участвовать —
         нет.
       </>
     );
@@ -406,7 +503,7 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
     tone = 'border-emerald/40';
     body = (
       <span className="flex flex-wrap items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-emerald shadow-[0_0_10px_#10B981]" />
+        <span className="h-2 w-2 rounded-full bg-emerald" />
         <b className="text-emerald">Участвуете в призовом пуле.</b>
         <TierBadge tier={club.tier} />
         {club.season_bonus_pct > 0 && <span className="text-mute">+{num(club.season_bonus_pct)}% к сезонным очкам</span>}
@@ -419,21 +516,21 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
       </span>
     );
   }
-  return <div className={clsx('rounded-2xl border bg-carbon px-4 py-3.5 text-sm leading-relaxed text-fog', tone)}>{body}</div>;
+  return <div className={clsx('rounded-lg border bg-carbon px-4 py-3.5 text-sm leading-relaxed text-fog', tone)}>{body}</div>;
 }
 
 function ScoreCard({ score }: { score: NonNullable<import('../../lib/types').MyEntry['score']> }) {
   return (
     <Panel className="p-4" corners>
-      <div className="label text-gold/80">Итог турнира</div>
+      <div className="label text-gold">Итог турнира</div>
       <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div>
           <div className="label">Очки</div>
-          <div className="font-display text-2xl text-white">{num(score.raw_points, 1)}</div>
+          <div className="num font-bold text-2xl text-white">{num(score.raw_points, 1)}</div>
         </div>
         <div>
           <div className="label">В сезон (×{num(score.multiplier, 2)})</div>
-          <div className="font-display text-2xl text-sky">{num(score.season_points, 1)}</div>
+          <div className="num font-bold text-2xl text-sky">{num(score.season_points, 1)}</div>
         </div>
         <div>
           <div className="label">Ошибок</div>
@@ -464,7 +561,7 @@ function RulesCard({ season }: { season: import('../../lib/types').Season | null
     ['Множители этапов', `×${m[0]} · ×${m[1]} · ×${m[2]}`],
   ];
   return (
-    <div className="hidden rounded-2xl border border-line bg-carbon p-4 sm:block">
+    <div className="hidden rounded-lg border border-line bg-carbon p-4 sm:block">
       <div className="label mb-3">Как считаются очки · {season.name}</div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {cells.map(([k, v]) => (

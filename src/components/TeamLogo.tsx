@@ -34,7 +34,7 @@ export const TeamLogo = memo(function TeamLogo({ team, size = 40, className }: {
     );
   }
   const id = `g-${team.tag}`;
-  const fs = team.tag.length > 3 ? 15 : 19;
+  const fs = team.tag.length > 3 ? 16 : 20;
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className={clsx('shrink-0', className)} role="img" aria-label={team.name}>
       <defs>
@@ -50,7 +50,7 @@ export const TeamLogo = memo(function TeamLogo({ team, size = 40, className }: {
         x="32"
         y="40"
         textAnchor="middle"
-        fontFamily="Russo One, sans-serif"
+        fontFamily="Oswald, Arial Narrow, sans-serif" fontWeight="600"
         fontSize={fs}
         fill="#fff"
         style={{ letterSpacing: '0.5px' }}

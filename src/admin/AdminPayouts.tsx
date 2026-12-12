@@ -74,7 +74,7 @@ export function AdminPayouts() {
                   <td className="px-2 py-2.5">
                     <TierBadge tier={w.tier} />
                   </td>
-                  <td className="px-2 py-2.5 text-right font-display text-white">{money(w.amount_cents)}</td>
+                  <td className="px-2 py-2.5 text-right num font-bold text-white">{money(w.amount_cents)}</td>
                   <td className="px-2 py-2.5 text-mute">{dateTime(w.created_at)}</td>
                   <td className="px-2 py-2.5">
                     <StatusPill status={w.status} />
@@ -161,7 +161,7 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
       {review.loading ? (
         <Loader label="Сбор досье…" />
       ) : review.error ? (
-        <div className="rounded-xl border border-gold/30 bg-gold/5 p-3 text-sm text-amber-100">
+        <div className="rounded-md border border-gold/30 bg-gold/5 p-3 text-sm text-amber-100">
           Досье формируется RPC <code className="font-mono">admin_withdrawal_review</code> — доступно при подключённом Supabase.
         </div>
       ) : (
@@ -175,12 +175,12 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-line bg-ink p-3 text-sm">
+              <div className="rounded-md border border-line bg-ink p-3 text-sm">
                 <div className="label mb-1">Реквизиты</div>
                 <div className="font-bold text-white">{d.payout_account?.method}</div>
                 <div className="break-all font-mono text-xs text-fog">{d.payout_account?.details}</div>
               </div>
-              <div className="rounded-xl border border-line bg-ink p-3 text-sm">
+              <div className="rounded-md border border-line bg-ink p-3 text-sm">
                 <div className="label mb-1">Steam</div>
                 <div className="font-mono text-fog">{d.links?.steam_id ?? '—'}</div>
                 {d.links?.steam_id && !d.links.steam_verified_at && (
@@ -204,13 +204,13 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
               </div>
             </div>
             {!!d.abuse_signals?.length && (
-              <div className="rounded-xl border border-ruby/40 bg-ruby/10 p-3 text-sm text-red-200">
+              <div className="rounded-md border border-ruby/40 bg-ruby/10 p-3 text-sm text-red-200">
                 Попытки привязать чужие реквизиты/Steam: {d.abuse_signals.map((s) => `${s.action} (${dateTime(s.at)})`).join(', ')}
               </div>
             )}
             <div>
               <div className="label mb-2">История прогнозов</div>
-              <div className="max-h-48 overflow-y-auto rounded-xl border border-line">
+              <div className="max-h-48 overflow-y-auto rounded-md border border-line">
                 {(d.entries ?? []).map((e, i) => (
                   <div key={i} className="flex items-center gap-3 border-b border-line/50 px-3 py-2 text-xs last:border-0">
                     <span className="font-semibold text-white">{e.tournament}</span>
@@ -223,17 +223,17 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-line bg-ink p-3 text-sm">
+              <div className="rounded-md border border-line bg-ink p-3 text-sm">
                 <div className="label">Доступно</div>
-                <div className="font-display text-emerald">{money(d.wallet?.available_cents ?? 0)}</div>
+                <div className="num font-bold text-emerald">{money(d.wallet?.available_cents ?? 0)}</div>
               </div>
-              <div className="rounded-xl border border-line bg-ink p-3 text-sm">
+              <div className="rounded-md border border-line bg-ink p-3 text-sm">
                 <div className="label">Заморожено</div>
-                <div className="font-display text-gold">{money(d.wallet?.held_cents ?? 0)}</div>
+                <div className="num font-bold text-gold">{money(d.wallet?.held_cents ?? 0)}</div>
               </div>
-              <div className="rounded-xl border border-line bg-ink p-3 text-sm">
+              <div className="rounded-md border border-line bg-ink p-3 text-sm">
                 <div className="label">Выиграно всего</div>
-                <div className="font-display text-white">{money(d.wallet?.lifetime_won_cents ?? 0)}</div>
+                <div className="num font-bold text-white">{money(d.wallet?.lifetime_won_cents ?? 0)}</div>
               </div>
             </div>
           </div>

@@ -76,7 +76,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8 }}
               className={
-                'pointer-events-auto w-full max-w-sm rounded-xl border px-4 py-3 text-sm font-semibold shadow-2xl shadow-black/60 ' +
+                'pointer-events-auto w-full max-w-sm rounded-md border px-4 py-3 text-sm font-semibold shadow-2xl shadow-black/60 ' +
                 (t.tone === 'error'
                   ? 'border-ruby/50 bg-[#2a1114] text-red-200'
                   : t.tone === 'success'

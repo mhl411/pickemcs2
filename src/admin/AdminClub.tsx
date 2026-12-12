@@ -33,7 +33,7 @@ export function AdminClub() {
       <SettingsForm s={settings.data} onSave={(p) => act(() => api.admin.saveClubSettings(p), 'Настройки клуба сохранены', settings.reload)} />
 
       <Panel className="p-5">
-        <div className="label mb-3 text-gold/80">Пороги выслуги, множители и «Щит от ошибки»</div>
+        <div className="label mb-3 text-gold">Пороги выслуги, множители и «Щит от ошибки»</div>
         <div className="space-y-2">
           {tiers.data.map((t) => (
             <TierRow key={t.tier} t={t} onSave={(n) => act(() => api.admin.saveTier(n), `Ранг ${n.title} сохранён`, tiers.reload)} />
@@ -45,7 +45,7 @@ export function AdminClub() {
       </Panel>
 
       <Panel className="p-5">
-        <div className="label mb-3 text-gold/80">Тарифы</div>
+        <div className="label mb-3 text-gold">Тарифы</div>
         <div className="space-y-2">
           {plans.data.map((p) => (
             <PlanRow key={p.id} p={p} onSave={(n) => act(() => api.admin.savePlan(n), 'Тариф сохранён', plans.reload)} />
@@ -77,7 +77,7 @@ function SettingsForm({ s, onSave }: { s: ClubSettings; onSave: (p: Partial<Club
   useEffect(() => setF(s), [s]);
   return (
     <Panel corners className="p-5">
-      <div className="label mb-3 text-gold/80">Экономика</div>
+      <div className="label mb-3 text-gold">Экономика</div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Отчисление в призовой пул, %" hint="От каждой оплаты подписки">
           <input className="field" inputMode="decimal" value={f.pool_contribution_pct} onChange={(e) => setF({ ...f, pool_contribution_pct: Number(e.target.value) || 0 })} />
@@ -105,7 +105,7 @@ function TierRow({ t, onSave }: { t: TierConfig; onSave: (t: TierConfig) => void
   const m = TIER_META[t.tier];
   const dirty = JSON.stringify(f) !== JSON.stringify(t);
   return (
-    <div className="grid items-end gap-3 rounded-xl border border-line bg-ink/60 p-3 md:grid-cols-[180px_repeat(3,minmax(0,1fr))_auto]">
+    <div className="grid items-end gap-3 rounded-md border border-line bg-ink/60 p-3 md:grid-cols-[180px_repeat(3,minmax(0,1fr))_auto]">
       <div className="flex items-center gap-2" style={{ color: m.color }}>
         <TierIcon tier={t.tier} className="h-6 w-6" />
         <input className="field h-10 py-1 font-display" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label="Название ранга" />
@@ -135,7 +135,7 @@ function PlanRow({ p, onSave }: { p: Plan; onSave: (p: Partial<Plan>) => void })
   const [f, setF] = useState(p);
   useEffect(() => setF(p), [p]);
   return (
-    <div className="grid items-end gap-3 rounded-xl border border-line bg-ink/60 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_auto_auto]">
+    <div className="grid items-end gap-3 rounded-md border border-line bg-ink/60 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_auto_auto]">
       <Field label="Название">
         <input className="field h-10 py-1" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </Field>
@@ -163,7 +163,7 @@ function GrantPanel({ plans }: { plans: Plan[] }) {
   const [plan, setPlan] = useState(plans[0]?.code ?? '');
   return (
     <Panel className="p-5">
-      <div className="label mb-1 text-gold/80">Ручная выдача периода</div>
+      <div className="label mb-1 text-gold">Ручная выдача периода</div>
       <p className="mb-3 text-xs text-mute">Для компенсаций и тестов: проводится как оплата провайдера «manual» — с выслугой и отчислением в пул.</p>
       <div className="flex flex-wrap gap-2">
         <input className="field max-w-xs" placeholder="Ник игрока" value={q} onChange={(e) => setQ(e.target.value)} />

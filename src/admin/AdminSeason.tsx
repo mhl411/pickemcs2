@@ -44,7 +44,7 @@ export function AdminSeason() {
                 setCreating(false);
                 setId(x.id);
               }}
-              className={clsx('flex w-full flex-col items-start rounded-xl px-3 py-2.5 text-left', id === x.id ? 'bg-gold/10 ring-1 ring-gold/50' : 'hover:bg-white/5')}
+              className={clsx('flex w-full flex-col items-start rounded-md px-3 py-2.5 text-left', id === x.id ? 'bg-gold/10 ring-1 ring-gold/50' : 'hover:bg-white/5')}
             >
               <span className="font-bold text-white">{x.name}</span>
               <span className="font-mono text-[10px] uppercase tracking-widest text-mute">
@@ -126,7 +126,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
     <div className="space-y-4">
       <Panel className="p-5">
         <div className="mb-3 flex items-center gap-2">
-          <div className="label text-gold/80">Длительность и фонд</div>
+          <div className="label text-gold">Длительность и фонд</div>
           {s && <Badge>{s.status}</Badge>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -162,7 +162,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
       </Panel>
 
       <Panel className="p-5">
-        <div className="label mb-3 text-gold/80">Таблица начисления очков</div>
+        <div className="label mb-3 text-gold">Таблица начисления очков</div>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {numField('Слот 3-0', 'pts_swiss_30')}
           {numField('Слот 3-1/3-2', 'pts_swiss_advance')}
@@ -171,7 +171,7 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
           {numField('SF победитель', 'pts_playoff_sf')}
           {numField('Чемпион', 'pts_playoff_final')}
         </div>
-        <div className="label mb-3 mt-5 text-gold/80">Бонусные множители</div>
+        <div className="label mb-3 mt-5 text-gold">Бонусные множители</div>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {['Stage 1', 'Stage 2', 'Stage 3'].map((l, i) => (
             <Field key={l} label={`Множитель ${l}`}>

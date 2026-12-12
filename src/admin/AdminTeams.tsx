@@ -102,7 +102,7 @@ export function AdminTeams() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Редактировать команду' : 'Новая команда'}>
         {edit && (
           <div className="space-y-3">
-            <div className="flex items-center gap-4 rounded-xl border border-line bg-ink p-3">
+            <div className="flex items-center gap-4 rounded-md border border-line bg-ink p-3">
               <TeamLogo team={{ name: edit.name || '?', tag: (edit.tag || '??').toUpperCase(), color: edit.color || '#F59E0B', logo_url: edit.logo_url || null }} size={56} />
               <div>
                 <div className="font-bold text-white">{edit.name || 'Название'}</div>

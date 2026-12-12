@@ -77,7 +77,7 @@ export function BonusQuestions({
                       disabled={locked}
                       onClick={() => setDraft((d) => ({ ...d, [q.id]: o.id }))}
                       className={clsx(
-                        'min-h-10 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-semibold transition',
+                        'min-h-10 whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-semibold transition',
                         chosen ? 'border-gold bg-gold/15 text-white' : 'border-line bg-ink text-fog hover:border-fog/40',
                         correct && 'border-emerald bg-emerald/15 text-emerald',
                         resolved && chosen && !correct && 'border-ruby bg-ruby/10 text-red-300',

@@ -11,7 +11,7 @@ insert into public.tenure_tiers (tier, title, min_months, season_bonus_pct, shie
   ('contender', 'Contender',    1,  0, 0, false, false, false),
   ('veteran',   'Veteran',      2, 10, 0, true,  false, false),
   ('elite',     'Elite',        4, 20, 1, true,  false, false),
-  ('legend',    'Major Legend', 7, 30, 1, true,  true,  true)
+  ('legend',    'Legend', 7, 30, 1, true,  true,  true)
 on conflict (tier) do nothing;
 
 insert into public.subscription_plans (code, title, price_cents, currency, period_months, sort) values

@@ -75,11 +75,11 @@ export function SeasonPage() {
               <div className="mt-4 flex items-end justify-between">
                 <div>
                   <div className="label">Очки</div>
-                  <div className={clsx('font-display text-3xl tabular-nums', i === 0 ? 'text-gold' : 'text-white')}>{num(r.points, 1)}</div>
+                  <div className={clsx('num font-bold text-3xl ', i === 0 ? 'text-gold' : 'text-white')}>{num(r.points, 1)}</div>
                 </div>
                 <div className="text-right">
                   <div className="label">Доля фонда сейчас</div>
-                  <div className="font-display text-lg text-emerald">{money(Math.floor((fund * (season.payout_table[i] ?? 0)) / 100))}</div>
+                  <div className="num font-bold text-lg text-emerald">{money(Math.floor((fund * (season.payout_table[i] ?? 0)) / 100))}</div>
                 </div>
               </div>
             </motion.div>
@@ -114,7 +114,7 @@ export function SeasonPage() {
                     return (
                       <tr key={r.user_id} className={clsx('border-b border-line/60 last:border-0', me && 'bg-gold/10')}>
                         <td className="px-4 py-2.5">
-                          <span className={clsx('font-display tabular-nums', r.rank <= 3 ? 'text-gold' : paid ? 'text-fog' : 'text-mute')}>{r.rank}</span>
+                          <span className={clsx('num font-bold ', r.rank <= 3 ? 'text-gold' : paid ? 'text-fog' : 'text-mute')}>{r.rank}</span>
                         </td>
                         <td className="px-2 py-2.5">
                           <div className="flex items-center gap-2.5">
@@ -125,7 +125,7 @@ export function SeasonPage() {
                         </td>
                         <td className="px-2 py-2.5 text-right tabular-nums text-fog">{r.tournaments}</td>
                         <td className="px-2 py-2.5 text-right tabular-nums text-emerald">{r.perfect || '—'}</td>
-                        <td className="px-4 py-2.5 text-right font-display tabular-nums text-white">{num(r.points, 1)}</td>
+                        <td className="px-4 py-2.5 text-right num font-bold  text-white">{num(r.points, 1)}</td>
                       </tr>
                     );
                   })}
@@ -137,7 +137,7 @@ export function SeasonPage() {
 
         <div className="space-y-4">
           <Panel className="p-4">
-            <div className="label mb-3 text-gold/80">Распределение фонда</div>
+            <div className="label mb-3 text-gold">Распределение фонда</div>
             <div className="space-y-1.5">
               {season.payout_table.map((pct, i) => (
                 <div key={i} className="flex items-center gap-3 text-sm">
@@ -151,7 +151,7 @@ export function SeasonPage() {
             </div>
           </Panel>
           <Panel className="p-4">
-            <div className="label mb-3 text-gold/80">Очки за этапы</div>
+            <div className="label mb-3 text-gold">Очки за этапы</div>
             <ul className="space-y-1.5 text-sm text-fog">
               <li className="flex justify-between">
                 <span>Слот 3-0 / 0-3</span>
@@ -172,7 +172,7 @@ export function SeasonPage() {
                 <b className="text-white">×{season.stage_multipliers.join(' / ×')}</b>
               </li>
             </ul>
-            <div className="label mb-2 mt-4 text-gold/80">Бонус выслуги</div>
+            <div className="label mb-2 mt-4 text-gold">Бонус выслуги</div>
             <div className="flex flex-wrap gap-1.5">
               {TIER_ORDER.map((t) => {
                 const cfg = tiers.data?.find((x) => x.tier === t);

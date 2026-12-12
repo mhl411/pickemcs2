@@ -17,17 +17,17 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={clsx(
-        'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-bold uppercase tracking-wider transition',
+        'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded font-display font-semibold uppercase tracking-[0.06em] transition',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45',
-        size === 'sm' && 'h-9 px-3 text-[11px]',
-        size === 'md' && 'h-11 px-5 text-xs',
-        size === 'lg' && 'h-13 px-7 text-sm',
+        size === 'sm' && 'h-9 px-3 text-xs',
+        size === 'md' && 'h-11 px-5 text-sm',
+        size === 'lg' && 'h-13 px-7 text-base',
         variant === 'gold' &&
-          'bg-gradient-to-b from-gold to-ember text-ink shadow-[0_0_0_1px_rgb(245_158_11/0.5),0_10px_30px_-10px_rgb(234_88_12/0.7)] hover:brightness-110 active:brightness-95',
+          'bg-gold text-ink hover:bg-amber-400 active:bg-ember',
         variant === 'emerald' && 'bg-emerald text-ink hover:brightness-110',
         variant === 'danger' && 'border border-ruby/50 bg-ruby/10 text-red-300 hover:bg-ruby/20',
         variant === 'ghost' && 'text-fog hover:bg-white/5',
-        variant === 'outline' && 'border border-line bg-carbon-2 text-fog hover:border-gold/60 hover:text-white',
+        variant === 'outline' && 'border border-line-2 bg-carbon-2 text-fog hover:border-gold/60 hover:text-white',
         className,
       )}
     >
@@ -54,7 +54,7 @@ export function Badge({ children, className }: { children: ReactNode; className?
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]',
         className ?? 'border-line bg-carbon-2 text-mute',
       )}
     >
@@ -67,8 +67,8 @@ export function SectionTitle({ kicker, title, right }: { kicker?: string; title:
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        {kicker && <div className="label mb-1 text-gold/80">{kicker}</div>}
-        <h2 className="font-display text-xl leading-tight text-white sm:text-2xl">{title}</h2>
+        {kicker && <div className="label mb-1 text-gold">{kicker}</div>}
+        <h2 className="font-display text-2xl font-semibold uppercase leading-none tracking-wide text-white sm:text-3xl">{title}</h2>
       </div>
       {right}
     </div>
@@ -86,7 +86,7 @@ export function Loader({ label = 'Загрузка…' }: { label?: string }) {
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="grid-glow rounded-xl border border-dashed border-line px-6 py-12 text-center">
+    <div className="grid-glow rounded-md border border-dashed border-line px-6 py-12 text-center">
       <div className="font-display text-lg text-fog">{title}</div>
       {children && <div className="mt-2 text-sm text-mute">{children}</div>}
     </div>
@@ -196,7 +196,7 @@ export function Tabs<K extends string>({
   className?: string;
 }) {
   return (
-    <div className={clsx('no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1', className)} role="tablist">
+    <div className={clsx('no-scrollbar -mx-1 flex gap-1 overflow-x-auto border-b border-line px-1', className)} role="tablist">
       {items.map((it) => (
         <button
           key={it.key}
@@ -204,12 +204,12 @@ export function Tabs<K extends string>({
           aria-selected={value === it.key}
           onClick={() => onChange(it.key)}
           className={clsx(
-            'relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition',
+            'relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-2.5 text-sm font-semibold transition',
             value === it.key ? 'text-white' : 'text-mute hover:text-fog',
           )}
         >
           {value === it.key && (
-            <motion.span layoutId={`tabs-${items.map((i) => i.key).join('')}`} className="absolute inset-0 rounded-lg border border-gold/40 bg-gold/10" />
+            <motion.span layoutId={`tabs-${items.map((i) => i.key).join('')}`} className="absolute inset-x-1 -bottom-px h-0.5 bg-gold" />
           )}
           <span className="relative">{it.label}</span>
           {it.badge != null && <span className="relative">{it.badge}</span>}
@@ -221,9 +221,9 @@ export function Tabs<K extends string>({
 
 export function Stat({ label, value, accent }: { label: string; value: ReactNode; accent?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-ink/60 px-4 py-3">
+    <div className="rounded-md border border-line bg-ink/60 px-4 py-3">
       <div className="label">{label}</div>
-      <div className={clsx('mt-1 font-display text-xl tabular-nums', accent ?? 'text-white')}>{value}</div>
+      <div className={clsx('num mt-1 text-xl font-bold', accent ?? 'text-white')}>{value}</div>
     </div>
   );
 }

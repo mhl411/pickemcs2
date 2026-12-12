@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "build:demo": "tsc -b && VITE_ROUTER=memory vite build --base ./ --outDir dist-demo",
+    "build:docs": "tsc -b && VITE_ROUTER=memory vite build --base ./ --outDir docs --emptyOutDir && touch docs/.nojekyll",
     "typecheck": "tsc -b --noEmit",
     "test:db": "bash supabase/tests/run_local.sh"
   },

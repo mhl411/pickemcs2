@@ -33,7 +33,7 @@ import { uuid } from './format';
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 interface DemoDB {
-  v: 3;
+  v: 4;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -120,7 +120,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 3,
+    v: 4,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -134,7 +134,7 @@ function seed(): DemoDB {
       { tier: 'contender', title: 'Contender', min_months: 1, season_bonus_pct: 0, shields_per_season: 0, priority_payout: false, vip_access: false, gold_frame: false },
       { tier: 'veteran', title: 'Veteran', min_months: 2, season_bonus_pct: 10, shields_per_season: 0, priority_payout: true, vip_access: false, gold_frame: false },
       { tier: 'elite', title: 'Elite', min_months: 4, season_bonus_pct: 20, shields_per_season: 1, priority_payout: true, vip_access: false, gold_frame: false },
-      { tier: 'legend', title: 'Major Legend', min_months: 7, season_bonus_pct: 30, shields_per_season: 1, priority_payout: true, vip_access: true, gold_frame: true },
+      { tier: 'legend', title: 'Legend', min_months: 7, season_bonus_pct: 30, shields_per_season: 1, priority_payout: true, vip_access: true, gold_frame: true },
     ],
     settings: { id: 1, pool_contribution_pct: 30, renewal_grace_days: 3, min_withdrawal_cents: 1000, max_open_withdrawals: 1 },
     entries: {},
@@ -172,7 +172,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 3) return db;
+      if (db.v === 4) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */

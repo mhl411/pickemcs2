@@ -29,16 +29,16 @@ export const RESULT_LABEL: Record<ResultBucket, string> = {
 };
 
 export const ROUND_LABEL: Record<1 | 2 | 3, string> = {
-  1: 'Четвертьфиналы',
-  2: 'Полуфиналы',
-  3: 'Гранд-финал',
+  1: 'Quarterfinals',
+  2: 'Semifinals',
+  3: 'Grand Final',
 };
 
 export const TIER_META: Record<TenureTier, { title: string; range: string; color: string; ring: string }> = {
-  contender: { title: 'Contender', range: '1-й месяц', color: '#8A96AB', ring: 'ring-slate-400/40' },
+  contender: { title: 'Contender', range: '1-й месяц', color: '#9AA4B2', ring: 'ring-slate-400/40' },
   veteran: { title: 'Veteran', range: '2–3 месяца', color: '#38BDF8', ring: 'ring-sky-400/50' },
-  elite: { title: 'Elite', range: '4–6 месяцев', color: '#A855F7', ring: 'ring-purple-400/60' },
-  legend: { title: 'Major Legend', range: '7+ месяцев', color: '#F59E0B', ring: 'ring-amber-400/80' },
+  elite: { title: 'Elite', range: '4–6 месяцев', color: '#C084FC', ring: 'ring-purple-400/60' },
+  legend: { title: 'Legend', range: '7+ месяцев', color: '#F59E0B', ring: 'ring-amber-400/80' },
 };
 
 export const TIER_ORDER: TenureTier[] = ['contender', 'veteran', 'elite', 'legend'];
@@ -68,7 +68,7 @@ export const ERROR_TEXT: Record<string, string> = {
   STAGE_NOT_FOUND: 'Этап не найден',
   STAGE_LOCKED: 'Этап заблокирован — дедлайн прошёл',
   TOURNAMENT_CLOSED: 'Турнир закрыт для прогнозов',
-  VIP_ONLY: 'VIP-турнир доступен только рангу Major Legend',
+  VIP_ONLY: 'VIP-турнир доступен только рангу Legend',
   INVALID_BUCKET: 'Недопустимая секция',
   DUPLICATE_TEAM: 'Команда выбрана дважды',
   BUCKET_OVERFLOW: 'Секция переполнена',

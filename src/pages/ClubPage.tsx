@@ -80,7 +80,7 @@ export function ClubPage() {
               />
             </svg>
             <div className="text-center">
-              <div className="font-display text-4xl tabular-nums leading-none text-white">{streak}</div>
+              <div className="num font-bold text-4xl  leading-none text-white">{streak}</div>
               <div className="label mt-1">{plural(streak, ['месяц', 'месяца', 'месяцев'])}</div>
             </div>
           </div>
@@ -146,7 +146,7 @@ export function ClubPage() {
             .filter((p) => p.is_active)
             .map((p) => (
               <Panel key={p.id} className="flex flex-col p-5">
-                <div className="label text-gold/80">Тариф</div>
+                <div className="label text-gold">Тариф</div>
                 <div className="mt-1 font-display text-xl text-white">{p.title}</div>
                 <div className="mt-3 font-display text-4xl text-gold">
                   {money(p.price_cents, p.currency)}
@@ -165,7 +165,7 @@ export function ClubPage() {
             ))}
         </div>
         <Panel className="p-5">
-          <div className="label mb-2 text-gold/80">Экономика клуба</div>
+          <div className="label mb-2 text-gold">Экономика клуба</div>
           <p className="text-sm leading-relaxed text-fog">
             <b className="text-white">{num(settings.data?.pool_contribution_pct ?? 0)}%</b> каждой оплаты уходит в призовой банк ближайшего турнира. Чем больше
             активных участников — тем крупнее пулы.
@@ -216,7 +216,7 @@ function TierCard({ t, next, active, reached }: { t: TierConfig; next?: TierConf
   const range = next ? (next.min_months - 1 === t.min_months ? `${t.min_months}-й месяц` : `${t.min_months}–${next.min_months - 1} мес.`) : `${t.min_months}+ мес.`;
   return (
     <div
-      className={clsx('rounded-xl border bg-ink/60 p-3 transition', active ? 'shadow-[0_0_30px_-12px]' : '', !reached && 'opacity-70')}
+      className={clsx('rounded-md border bg-ink/60 p-3 transition', active ? 'bg-white/[0.03]' : '', !reached && 'opacity-70')}
       style={{ borderColor: active ? m.color : undefined, color: m.color }}
     >
       <div className="flex items-center gap-2">

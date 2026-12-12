@@ -41,7 +41,7 @@ export function TeamsPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(i, 18) * 0.02 }}
-            className={clsx('relative overflow-hidden rounded-2xl border border-line bg-carbon p-4 text-center')}
+            className={clsx('relative overflow-hidden rounded-lg border border-line bg-carbon p-4 text-center')}
           >
             <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: t.color }} />
             <TeamLogo team={t} size={64} className="mx-auto" />

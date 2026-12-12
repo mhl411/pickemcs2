@@ -95,7 +95,7 @@ export function PayoutsPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         {/* ---- Заявка ---- */}
         <Panel corners className="p-5">
-          <div className="label mb-3 text-gold/80">Новая заявка на вывод</div>
+          <div className="label mb-3 text-gold">Новая заявка на вывод</div>
           <ul className="mb-4 grid grid-cols-2 gap-2 text-xs">
             {checklist.map((c) => (
               <li key={c.label} className={clsx('flex items-center gap-2 rounded-lg border px-2.5 py-2', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
@@ -147,7 +147,7 @@ export function PayoutsPage() {
 
         {/* ---- Привязки ---- */}
         <Panel className="p-5">
-          <div className="label mb-3 text-gold/80">Привязки аккаунта</div>
+          <div className="label mb-3 text-gold">Привязки аккаунта</div>
           <Field label="Steam ID (SteamID64)" hint={club?.steam_id ? (club.steam_verified ? 'Подтверждён администратором' : 'Ожидает проверки') : 'Один Steam — один аккаунт'}>
             <div className="flex gap-2">
               <input
@@ -179,7 +179,7 @@ export function PayoutsPage() {
           <div className="label mb-2 mt-5">Реквизиты для вывода</div>
           <div className="space-y-2">
             {accounts.data?.map((a) => (
-              <div key={a.id} className="flex items-center gap-3 rounded-xl border border-line bg-ink px-3 py-2 text-sm">
+              <div key={a.id} className="flex items-center gap-3 rounded-md border border-line bg-ink px-3 py-2 text-sm">
                 <span className="font-bold text-white">{PAYOUT_METHODS.find((m) => m.key === a.method)?.label}</span>
                 <span className="truncate font-mono text-fog">{a.details_masked}</span>
                 <button
@@ -228,14 +228,14 @@ export function PayoutsPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel className="p-5">
-          <div className="label mb-3 text-gold/80">Мои заявки</div>
+          <div className="label mb-3 text-gold">Мои заявки</div>
           {!withdrawals.data?.length ? (
             <div className="text-sm text-mute">Заявок пока нет.</div>
           ) : (
             <div className="space-y-2">
               {withdrawals.data.map((w) => (
-                <div key={w.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-ink px-3 py-2.5 text-sm">
-                  <span className="font-display text-white">{money(w.amount_cents)}</span>
+                <div key={w.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-ink px-3 py-2.5 text-sm">
+                  <span className="num font-bold text-white">{money(w.amount_cents)}</span>
                   <StatusPill status={w.status} />
                   {w.priority && <span className="text-[11px] text-sky">приоритет</span>}
                   <span className="ml-auto text-xs text-mute">{dateTime(w.created_at)}</span>
@@ -246,7 +246,7 @@ export function PayoutsPage() {
           )}
         </Panel>
         <Panel className="p-5">
-          <div className="label mb-3 text-gold/80">История начислений</div>
+          <div className="label mb-3 text-gold">История начислений</div>
           {!ledger.data?.length ? (
             <div className="text-sm text-mute">Движений по балансу пока нет.</div>
           ) : (

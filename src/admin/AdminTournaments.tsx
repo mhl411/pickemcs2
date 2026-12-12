@@ -54,7 +54,7 @@ export function AdminTournaments() {
                 setCreating(false);
                 setSlug(t.slug);
               }}
-              className={clsx('flex w-full flex-col items-start rounded-xl px-3 py-2.5 text-left transition', slug === t.slug ? 'bg-gold/10 ring-1 ring-gold/50' : 'hover:bg-white/5')}
+              className={clsx('flex w-full flex-col items-start rounded-md px-3 py-2.5 text-left transition', slug === t.slug ? 'bg-gold/10 ring-1 ring-gold/50' : 'hover:bg-white/5')}
             >
               <span className="font-bold text-white">{t.name}</span>
               <span className="mt-0.5 flex gap-2 font-mono text-[10px] uppercase tracking-widest text-mute">
@@ -157,6 +157,7 @@ function TournamentForm({
     },
   );
   const [busy, setBusy] = useState(false);
+  const pool = useAsync(() => (t ? api.getPool(t.id) : Promise.resolve(null)), [t?.id]);
   const set = (p: Partial<Tournament>) => setF((x) => ({ ...x, ...p }));
   const seasonPct = 100 - Number(f.grand_pool_pct ?? 0) - Number(f.master_pool_pct ?? 0);
 
@@ -180,7 +181,7 @@ function TournamentForm({
 
   return (
     <div className="space-y-4">
-      {!t && <div className="label text-gold/80">Новый турнир</div>}
+      {!t && <div className="label text-gold">Новый турнир</div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Название">
           <input className="field" value={f.name ?? ''} onChange={(e) => set({ name: e.target.value })} />
@@ -220,8 +221,8 @@ function TournamentForm({
         </Field>
       </div>
 
-      <div className="rounded-xl border border-line bg-ink/60 p-4">
-        <div className="label mb-3 text-gold/80">Призовой фонд</div>
+      <div className="rounded-md border border-line bg-ink/60 p-4">
+        <div className="label mb-3 text-gold">Призовой пул турнира</div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Базовый фонд, USD">
             <input
@@ -238,11 +239,28 @@ function TournamentForm({
             <input className="field" inputMode="decimal" value={f.master_pool_pct ?? 0} onChange={(e) => set({ master_pool_pct: Number(e.target.value) || 0 })} />
           </Field>
         </div>
+        {pool.data && (
+          <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs sm:grid-cols-4">
+            {(
+              [
+                ['Пул сейчас', money(pool.data.total_cents), 'text-white'],
+                ['Отчисления подписок', money(pool.data.contributions_cents), 'text-emerald'],
+                ['Grand / Master', `${money(pool.data.grand_cents)} / ${money(pool.data.master_cents)}`, 'text-gold'],
+                ['Сетки', num(pool.data.entries), 'text-fog'],
+              ] as const
+            ).map(([k, v, c]) => (
+              <div key={k} className="bg-carbon px-3 py-2">
+                <div className="text-mute">{k}</div>
+                <div className={clsx('num mt-0.5 font-bold', c)}>{v}</div>
+              </div>
+            ))}
+          </div>
+        )}
         <div className={clsx('mt-2 text-xs', seasonPct < 0 ? 'text-ruby' : 'text-mute')}>
           Остаток в сезонный фонд: <b>{num(seasonPct)}%</b>. К базе автоматически добавляются отчисления от подписок.
         </div>
         <div className="mt-3">
-          <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label="Закрытый VIP-турнир (только Major Legend, повышенный множитель очков)" />
+          <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label="Закрытый VIP-турнир (только Legend, повышенный множитель очков)" />
         </div>
       </div>
 
@@ -410,7 +428,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
           <div className="label mb-2">Пары четвертьфиналов</div>
           <div className="grid gap-3 md:grid-cols-2">
             {matches.map((m, i) => (
-              <div key={m.id} className="flex items-center gap-2 rounded-xl border border-line bg-ink p-2">
+              <div key={m.id} className="flex items-center gap-2 rounded-md border border-line bg-ink p-2">
                 <span className="w-10 font-mono text-xs text-mute">QF{m.slot}</span>
                 {[0, 1].map((side) => (
                   <select
@@ -609,7 +627,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
 
       {playoffStage && (
         <Panel className="p-5">
-          <div className="label mb-3 text-gold/80">{playoffStage.name}: победители матчей</div>
+          <div className="label mb-3 text-gold">{playoffStage.name}: победители матчей</div>
           <div className="grid gap-4 md:grid-cols-3">
             {([1, 2, 3] as const).map((round) => (
               <div key={round} className="space-y-2">
@@ -618,7 +636,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
                   .filter((m) => m.round === round)
                   .sort((a, c) => a.slot - c.slot)
                   .map((m) => (
-                    <div key={m.id} className="rounded-xl border border-line bg-ink p-1.5">
+                    <div key={m.id} className="rounded-md border border-line bg-ink p-1.5">
                       {[m.team_a, m.team_b].map((tid, i) => (
                         <button
                           key={i}
@@ -652,7 +670,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
 
       {b.questions.length > 0 && (
         <Panel className="p-5">
-          <div className="label mb-3 text-gold/80">Ответы на бонусные вопросы</div>
+          <div className="label mb-3 text-gold">Ответы на бонусные вопросы</div>
           <div className="space-y-3">
             {b.questions.map((q) => (
               <div key={q.id} className="flex flex-wrap items-center gap-2">
@@ -698,7 +716,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
       <Panel corners className="p-5">
         <div className="flex flex-wrap items-start gap-5">
           <div className="min-w-0 flex-1">
-            <div className="label mb-2 text-gold/80">Расчёт результатов и начисление призов</div>
+            <div className="label mb-2 text-gold">Расчёт результатов и начисление призов</div>
             <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
               {checks.map((c) => (
                 <li key={c.label} className={c.ok ? 'text-emerald' : 'text-mute'}>
@@ -748,7 +766,7 @@ function SummaryView({ s }: { s: SettleSummary }) {
     ['Щитов применено', num(s.shields_used ?? 0)],
   ];
   return (
-    <div className="mt-4 grid gap-2 rounded-xl border border-emerald/30 bg-emerald/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mt-4 grid gap-2 rounded-md border border-emerald/30 bg-emerald/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
       {rows.map(([k, v]) => (
         <div key={k}>
           <div className="label">{k}</div>
@@ -773,7 +791,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
   return (
     <Panel className="p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="label text-gold/80">{stage.name}: фактические итоги</div>
+        <div className="label text-gold">{stage.name}: фактические итоги</div>
         <div className="ml-auto flex flex-wrap gap-2 font-mono text-xs">
           {RESULT_KEYS.map((k, i) => (
             <span key={k} className={clsx('rounded border px-1.5 py-0.5', counts[i] === RESULT_LIMIT[k] ? 'border-emerald/40 text-emerald' : counts[i] > RESULT_LIMIT[k] ? 'border-ruby/50 text-ruby' : 'border-line text-mute')}>
@@ -787,7 +805,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
       ) : (
         <div className="grid gap-1.5 md:grid-cols-2">
           {roster.map((id) => (
-            <div key={id} className="flex items-center gap-2 rounded-xl border border-line bg-ink px-2 py-1.5">
+            <div key={id} className="flex items-center gap-2 rounded-md border border-line bg-ink px-2 py-1.5">
               <TeamLogo team={teamMap.get(id)} size={24} />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{teamMap.get(id)?.name}</span>
               <div className="flex gap-1">
