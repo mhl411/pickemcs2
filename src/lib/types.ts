@@ -1,0 +1,278 @@
+export type SwissBucket = '3-0' | 'advance' | '0-3';
+export type ResultBucket = SwissBucket | 'eliminated';
+export type TenureTier = 'contender' | 'veteran' | 'elite' | 'legend';
+export type StageStatus = 'draft' | 'open' | 'locked' | 'settled';
+export type TournamentStatus = 'draft' | 'upcoming' | 'live' | 'finished';
+export type SeasonStatus = 'draft' | 'active' | 'finished' | 'settled';
+export type WithdrawalStatus = 'new' | 'processing' | 'completed' | 'failed' | 'rejected';
+export type PayoutMethod = 'usdt_trc20' | 'usdt_ton' | 'btc' | 'skrill_email';
+export type MembershipStatus = 'none' | 'active' | 'canceled' | 'expired';
+export type Region = 'EU' | 'CIS' | 'NA' | 'SA' | 'ASIA' | 'OCE' | 'MENA';
+
+export interface Team {
+  id: string;
+  name: string;
+  tag: string;
+  logo_url: string | null;
+  region: Region;
+  color: string;
+}
+
+export interface Season {
+  id: string;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  status: SeasonStatus;
+  prize_fund_cents: number;
+  rollover_cents: number;
+  payout_table: number[];
+  pts_swiss_30: number;
+  pts_swiss_advance: number;
+  pts_swiss_03: number;
+  pts_playoff_qf: number;
+  pts_playoff_sf: number;
+  pts_playoff_final: number;
+  stage_multipliers: number[];
+  bonus_multiplier: number;
+  vip_multiplier: number;
+}
+
+export interface Tournament {
+  id: string;
+  season_id: string | null;
+  slug: string;
+  name: string;
+  logo_url: string | null;
+  location: string | null;
+  status: TournamentStatus;
+  starts_at: string;
+  ends_at: string;
+  base_prize_cents: number;
+  grand_pool_pct: number;
+  master_pool_pct: number;
+  is_vip: boolean;
+  settled_at: string | null;
+}
+
+export interface Stage {
+  id: string;
+  tournament_id: string;
+  ord: 1 | 2 | 3;
+  kind: 'swiss' | 'playoffs';
+  name: string;
+  lock_at: string;
+  status: StageStatus;
+}
+
+export interface StageTeam {
+  stage_id: string;
+  team_id: string;
+  seed: number | null;
+}
+
+export interface SwissResult {
+  stage_id: string;
+  team_id: string;
+  bucket: ResultBucket;
+}
+
+export interface PlayoffMatch {
+  id: string;
+  stage_id: string;
+  round: 1 | 2 | 3;
+  slot: number;
+  team_a: string | null;
+  team_b: string | null;
+  winner: string | null;
+}
+
+export interface BonusOption {
+  id: string;
+  question_id: string;
+  label: string;
+  team_id: string | null;
+  ord: number;
+}
+
+export interface BonusQuestion {
+  id: string;
+  tournament_id: string;
+  ord: number;
+  prompt: string;
+  points: number;
+  lock_at: string;
+  correct_option_id: string | null;
+  is_void: boolean;
+  options: BonusOption[];
+}
+
+export interface TournamentBundle {
+  tournament: Tournament;
+  stages: Stage[];
+  stageTeams: StageTeam[];
+  swissResults: SwissResult[];
+  matches: PlayoffMatch[];
+  questions: BonusQuestion[];
+}
+
+export interface SwissPick {
+  stage_id: string;
+  team_id: string;
+  bucket: SwissBucket;
+}
+export interface PlayoffPick {
+  match_id: string;
+  team_id: string;
+}
+export interface BonusAnswer {
+  question_id: string;
+  option_id: string;
+}
+
+export interface EntryScore {
+  raw_points: number;
+  season_points: number;
+  correct_slots: number;
+  total_slots: number;
+  mistakes: number;
+  effective_mistakes: number;
+  shield_used: boolean;
+  multiplier: number;
+  is_club: boolean;
+  pool: 'grand' | 'master' | null;
+  prize_cents: number;
+}
+
+export interface MyEntry {
+  entry_id: string | null;
+  swiss: SwissPick[];
+  playoffs: PlayoffPick[];
+  bonus: BonusAnswer[];
+  score: EntryScore | null;
+}
+
+export interface PoolInfo {
+  base_cents: number;
+  contributions_cents: number;
+  total_cents: number;
+  grand_cents: number;
+  master_cents: number;
+  season_share_cents: number;
+  grand_pct: number;
+  master_pct: number;
+  entries: number;
+  settled: boolean;
+  grand_winners: number;
+  master_winners: number;
+}
+
+export interface ClubInfo {
+  user_id: string;
+  username: string;
+  is_admin: boolean;
+  club_active: boolean;
+  status: MembershipStatus;
+  streak_months: number;
+  streak_started_at: string | null;
+  period_end: string | null;
+  canceled_at: string | null;
+  tier: TenureTier | null;
+  season_bonus_pct: number;
+  shields_total: number;
+  shields_used: number;
+  vip_access: boolean;
+  priority_payout: boolean;
+  gold_frame: boolean;
+  wallet: { available_cents: number; held_cents: number; lifetime_won_cents: number };
+  steam_id: string | null;
+  steam_verified: boolean;
+}
+
+export interface LeaderRow {
+  rank: number;
+  user_id: string;
+  username: string;
+  avatar_url: string | null;
+  tier: TenureTier | null;
+  gold_frame: boolean;
+  points: number;
+  tournaments: number;
+  perfect: number;
+}
+
+export interface TierConfig {
+  tier: TenureTier;
+  title: string;
+  min_months: number;
+  season_bonus_pct: number;
+  shields_per_season: number;
+  priority_payout: boolean;
+  vip_access: boolean;
+  gold_frame: boolean;
+}
+
+export interface Plan {
+  id: string;
+  code: string;
+  title: string;
+  price_cents: number;
+  currency: string;
+  period_months: number;
+  is_active: boolean;
+  sort: number;
+}
+
+export interface ClubSettings {
+  id: 1;
+  pool_contribution_pct: number;
+  renewal_grace_days: number;
+  min_withdrawal_cents: number;
+  max_open_withdrawals: number;
+}
+
+export interface PayoutAccount {
+  id: string;
+  method: PayoutMethod;
+  details_masked: string;
+  created_at: string;
+}
+
+export interface Withdrawal {
+  id: string;
+  user_id: string;
+  payout_account_id: string;
+  amount_cents: number;
+  status: WithdrawalStatus;
+  priority: boolean;
+  tier: TenureTier | null;
+  admin_note: string | null;
+  created_at: string;
+  processed_at: string | null;
+  username?: string;
+}
+
+export interface LedgerRow {
+  id: number;
+  kind: string;
+  amount_cents: number;
+  balance_after_cents: number;
+  created_at: string;
+  meta: Record<string, unknown>;
+}
+
+export interface SettleSummary {
+  entries?: number;
+  club_entries?: number;
+  pool_cents?: number;
+  grand_cents?: number;
+  master_cents?: number;
+  grand_winners?: number;
+  master_winners?: number;
+  rollover_cents?: number;
+  shields_used?: number;
+  already_settled?: boolean;
+  [k: string]: unknown;
+}
+
+export type RpcResult = { ok: boolean; error?: string; id?: string; [k: string]: unknown };

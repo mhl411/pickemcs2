@@ -1,0 +1,100 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { api, type Session } from './api';
+import type { ClubInfo } from './types';
+import { errorText } from './constants';
+
+type Tone = 'info' | 'success' | 'error';
+interface Toast {
+  id: number;
+  text: string;
+  tone: Tone;
+}
+
+interface AppState {
+  session: Session | null;
+  club: ClubInfo | null;
+  ready: boolean;
+  refreshClub: () => Promise<void>;
+  toast: (text: string, tone?: Tone) => void;
+  fail: (err: unknown) => void;
+}
+
+const Ctx = createContext<AppState | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [club, setClub] = useState<ClubInfo | null>(null);
+  const [ready, setReady] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const refreshClub = useCallback(async () => {
+    try {
+      setClub(await api.getClub());
+    } catch {
+      setClub(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void api.getSession().then(async (s) => {
+      if (!alive) return;
+      setSession(s);
+      await refreshClub();
+      setReady(true);
+    });
+    const off = api.onAuthChange((s) => {
+      setSession(s);
+      void refreshClub();
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [refreshClub]);
+
+  const toast = useCallback((text: string, tone: Tone = 'info') => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t.slice(-3), { id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
+  }, []);
+
+  const fail = useCallback((err: unknown) => toast(errorText(err), 'error'), [toast]);
+
+  const value = useMemo(() => ({ session, club, ready, refreshClub, toast, fail }), [session, club, ready, refreshClub, toast, fail]);
+
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col items-center gap-2 safe-bottom px-4 sm:bottom-4 sm:items-end">
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8 }}
+              className={
+                'pointer-events-auto w-full max-w-sm rounded-xl border px-4 py-3 text-sm font-semibold shadow-2xl shadow-black/60 ' +
+                (t.tone === 'error'
+                  ? 'border-ruby/50 bg-[#2a1114] text-red-200'
+                  : t.tone === 'success'
+                    ? 'border-emerald/50 bg-[#0f2a22] text-emerald-200'
+                    : 'border-line bg-carbon-2 text-fog')
+              }
+            >
+              {t.text}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </Ctx.Provider>
+  );
+}
+
+export function useApp(): AppState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useApp вне AppProvider');
+  return v;
+}

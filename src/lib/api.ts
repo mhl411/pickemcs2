@@ -1,0 +1,108 @@
+import type {
+  BonusAnswer,
+  BonusOption,
+  BonusQuestion,
+  ClubInfo,
+  ClubSettings,
+  LeaderRow,
+  LedgerRow,
+  MyEntry,
+  PayoutAccount,
+  PayoutMethod,
+  Plan,
+  PlayoffPick,
+  PoolInfo,
+  ResultBucket,
+  RpcResult,
+  Season,
+  SettleSummary,
+  Stage,
+  SwissBucket,
+  Team,
+  TierConfig,
+  Tournament,
+  TournamentBundle,
+  Withdrawal,
+  WithdrawalStatus,
+} from './types';
+
+export interface Session {
+  userId: string;
+  email: string | null;
+}
+
+export type SwissPayload = { team_id: string; bucket: SwissBucket }[];
+export type PlayoffPayload = PlayoffPick[];
+
+export interface AdminApi {
+  saveTeam(t: Partial<Team>): Promise<Team>;
+  deleteTeam(id: string): Promise<void>;
+  saveTournament(t: Partial<Tournament>): Promise<Tournament>;
+  deleteTournament(id: string): Promise<void>;
+  saveStage(id: string, patch: Partial<Pick<Stage, 'name' | 'lock_at' | 'status'>>): Promise<void>;
+  setStageTeams(stageId: string, teamIds: string[]): Promise<void>;
+  setMatchTeams(matchId: string, teamA: string | null, teamB: string | null): Promise<void>;
+  setMatchWinner(matchId: string, teamId: string | null): Promise<void>;
+  setSwissResults(stageId: string, results: { team_id: string; bucket: ResultBucket }[]): Promise<void>;
+  saveQuestion(q: Partial<Omit<BonusQuestion, 'options'>>): Promise<string>;
+  deleteQuestion(id: string): Promise<void>;
+  saveOption(o: Partial<BonusOption>): Promise<string>;
+  deleteOption(id: string): Promise<void>;
+  setCorrectOption(questionId: string, optionId: string | null, isVoid?: boolean): Promise<void>;
+  settleTournament(id: string): Promise<SettleSummary>;
+  saveSeason(s: Partial<Season>): Promise<Season>;
+  settleSeason(id: string): Promise<SettleSummary>;
+  savePlan(p: Partial<Plan>): Promise<void>;
+  saveTier(t: TierConfig): Promise<void>;
+  saveClubSettings(s: Partial<ClubSettings>): Promise<void>;
+  findUsers(query: string): Promise<{ id: string; username: string }[]>;
+  grantSubscription(userId: string, planCode: string): Promise<RpcResult>;
+  listWithdrawals(): Promise<Withdrawal[]>;
+  review(id: string): Promise<Record<string, unknown>>;
+  setWithdrawalStatus(id: string, status: WithdrawalStatus, note?: string): Promise<void>;
+  verifySteam(userId: string): Promise<void>;
+  setBan(userId: string, banned: boolean, reason?: string): Promise<void>;
+}
+
+export interface Api {
+  mode: 'supabase' | 'demo';
+  // --- auth
+  getSession(): Promise<Session | null>;
+  onAuthChange(cb: (s: Session | null) => void): () => void;
+  signIn(email: string): Promise<void>;
+  signOut(): Promise<void>;
+  // --- публичное
+  listTournaments(): Promise<Tournament[]>;
+  getBundle(slug: string): Promise<TournamentBundle | null>;
+  listTeams(): Promise<Team[]>;
+  getPool(tournamentId: string): Promise<PoolInfo>;
+  listSeasons(): Promise<Season[]>;
+  leaderboard(seasonId: string, limit?: number): Promise<LeaderRow[]>;
+  listPlans(): Promise<Plan[]>;
+  listTiers(): Promise<TierConfig[]>;
+  getClubSettings(): Promise<ClubSettings>;
+  // --- пользователь
+  getClub(): Promise<ClubInfo | null>;
+  getMyEntry(tournamentId: string): Promise<MyEntry>;
+  submitStage(stageId: string, picks: SwissPayload | PlayoffPayload): Promise<void>;
+  submitBonus(tournamentId: string, answers: BonusAnswer[]): Promise<void>;
+  startCheckout(planCode: string): Promise<string | null>;
+  cancelSubscription(): Promise<void>;
+  linkSteam(steamId: string): Promise<RpcResult>;
+  listPayoutAccounts(): Promise<PayoutAccount[]>;
+  addPayoutAccount(method: PayoutMethod, details: string): Promise<RpcResult>;
+  removePayoutAccount(id: string): Promise<RpcResult>;
+  listMyWithdrawals(): Promise<Withdrawal[]>;
+  requestWithdrawal(accountId: string, amountCents: number, clientRequestId: string): Promise<RpcResult>;
+  listLedger(): Promise<LedgerRow[]>;
+  // --- админ
+  admin: AdminApi;
+}
+
+import { createSupabaseApi } from './api.supabase';
+import { createDemoApi } from './api.demo';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const api: Api = url && key ? createSupabaseApi(url, key) : createDemoApi();

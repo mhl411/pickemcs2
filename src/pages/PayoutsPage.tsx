@@ -1,0 +1,270 @@
+import clsx from 'clsx';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../lib/api';
+import { useApp } from '../lib/app-context';
+import { useAsync } from '../hooks/useAsync';
+import { Button, Empty, Field, Panel, SectionTitle, Stat } from '../components/ui';
+import { ERROR_TEXT, PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
+import { dateTime, money, uuid } from '../lib/format';
+import type { PayoutMethod, RpcResult } from '../lib/types';
+
+const LEDGER_LABEL: Record<string, string> = {
+  prize_grand: 'Grand Pick’Em Pool',
+  prize_master: 'Master Pool',
+  prize_season: 'Сезонный фонд',
+  withdrawal_hold: 'Заявка на вывод',
+  withdrawal_refund: 'Возврат по заявке',
+  adjustment: 'Корректировка',
+};
+
+export function StatusPill({ status }: { status: string }) {
+  const s = WITHDRAWAL_STATUS.find((x) => x.key === status);
+  return <span className={clsx('whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold', s?.tone)}>{s?.label ?? status}</span>;
+}
+
+export function PayoutsPage() {
+  const { session, club, refreshClub, toast, fail } = useApp();
+  const accounts = useAsync(() => (session ? api.listPayoutAccounts() : Promise.resolve([])), [session?.userId]);
+  const withdrawals = useAsync(() => (session ? api.listMyWithdrawals() : Promise.resolve([])), [session?.userId]);
+  const ledger = useAsync(() => (session ? api.listLedger() : Promise.resolve([])), [session?.userId]);
+  const settings = useAsync(() => api.getClubSettings(), []);
+
+  const [steam, setSteam] = useState('');
+  const [method, setMethod] = useState<PayoutMethod>('usdt_trc20');
+  const [details, setDetails] = useState('');
+  const [accountId, setAccountId] = useState('');
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  // идемпотентность: один ключ на одну попытку заявки (повторный клик не создаст дубль)
+  const [requestKey, setRequestKey] = useState(uuid);
+
+  const check = (r: RpcResult, ok: string) => {
+    if (r.ok) toast(ok, 'success');
+    else toast(ERROR_TEXT[r.error ?? ''] ?? r.error ?? 'Ошибка', 'error');
+    return r.ok;
+  };
+
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    try {
+      await fn();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const min = settings.data?.min_withdrawal_cents ?? 1000;
+  const available = club?.wallet.available_cents ?? 0;
+  const cents = Math.round(Number(amount.replace(',', '.')) * 100) || 0;
+  const checklist = useMemo(
+    () => [
+      { ok: !!club?.club_active, label: 'Активная Клубная подписка', link: '/club' },
+      { ok: !!club?.steam_id, label: 'Привязан Steam' },
+      { ok: (accounts.data?.length ?? 0) > 0, label: 'Добавлены реквизиты' },
+      { ok: available >= min, label: `Баланс от ${money(min)}` },
+    ],
+    [club, accounts.data, available, min],
+  );
+
+  if (!session) {
+    return (
+      <div className="space-y-6">
+        <SectionTitle kicker="Payouts" title="Выплаты и заявки" />
+        <Empty title="Войдите, чтобы увидеть баланс">
+          <Link to="/login" className="text-gold">
+            Войти
+          </Link>
+        </Empty>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <SectionTitle kicker="Payouts" title="Выплаты и заявки" />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Доступно к выводу" value={money(available)} accent="text-emerald" />
+        <Stat label="В заявках (заморожено)" value={money(club?.wallet.held_cents ?? 0)} accent="text-gold" />
+        <Stat label="Выиграно за всё время" value={money(club?.wallet.lifetime_won_cents ?? 0)} />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        {/* ---- Заявка ---- */}
+        <Panel corners className="p-5">
+          <div className="label mb-3 text-gold/80">Новая заявка на вывод</div>
+          <ul className="mb-4 grid grid-cols-2 gap-2 text-xs">
+            {checklist.map((c) => (
+              <li key={c.label} className={clsx('flex items-center gap-2 rounded-lg border px-2.5 py-2', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
+                <span>{c.ok ? '✓' : '○'}</span>
+                {c.link && !c.ok ? (
+                  <Link to={c.link} className="underline-offset-2 hover:underline">
+                    {c.label}
+                  </Link>
+                ) : (
+                  c.label
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Реквизиты">
+              <select className="field" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+                <option value="">— выберите —</option>
+                {accounts.data?.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {PAYOUT_METHODS.find((m) => m.key === a.method)?.label} · {a.details_masked}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Сумма, USD" hint={`Минимум ${money(min)}`}>
+              <input className="field" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+            </Field>
+          </div>
+          {club?.priority_payout && <div className="mt-3 text-xs text-sky">Ваш ранг даёт приоритет: заявка встанет в начало очереди.</div>}
+          <Button
+            className="mt-4 w-full"
+            disabled={!accountId || cents <= 0 || !checklist.every((c) => c.ok)}
+            loading={busy === 'wd'}
+            onClick={() =>
+              run('wd', async () => {
+                const r = await api.requestWithdrawal(accountId, cents, requestKey);
+                if (check(r, r.duplicate ? 'Заявка уже создана' : 'Заявка создана и поставлена в очередь')) {
+                  setAmount('');
+                  setRequestKey(uuid());
+                  await Promise.all([withdrawals.reload(), ledger.reload(), refreshClub()]);
+                }
+              })
+            }
+          >
+            Отправить заявку
+          </Button>
+        </Panel>
+
+        {/* ---- Привязки ---- */}
+        <Panel className="p-5">
+          <div className="label mb-3 text-gold/80">Привязки аккаунта</div>
+          <Field label="Steam ID (SteamID64)" hint={club?.steam_id ? (club.steam_verified ? 'Подтверждён администратором' : 'Ожидает проверки') : 'Один Steam — один аккаунт'}>
+            <div className="flex gap-2">
+              <input
+                className="field font-mono"
+                inputMode="numeric"
+                value={steam || club?.steam_id || ''}
+                onChange={(e) => setSteam(e.target.value)}
+                placeholder="7656119XXXXXXXXXX"
+                disabled={club?.steam_verified}
+              />
+              <Button
+                variant="outline"
+                disabled={!steam || club?.steam_verified}
+                loading={busy === 'steam'}
+                onClick={() =>
+                  run('steam', async () => {
+                    if (check(await api.linkSteam(steam), 'Steam привязан')) {
+                      setSteam('');
+                      await refreshClub();
+                    }
+                  })
+                }
+              >
+                Сохранить
+              </Button>
+            </div>
+          </Field>
+
+          <div className="label mb-2 mt-5">Реквизиты для вывода</div>
+          <div className="space-y-2">
+            {accounts.data?.map((a) => (
+              <div key={a.id} className="flex items-center gap-3 rounded-xl border border-line bg-ink px-3 py-2 text-sm">
+                <span className="font-bold text-white">{PAYOUT_METHODS.find((m) => m.key === a.method)?.label}</span>
+                <span className="truncate font-mono text-fog">{a.details_masked}</span>
+                <button
+                  className="ml-auto text-xs text-mute hover:text-ruby"
+                  onClick={() => run('rm', async () => void (check(await api.removePayoutAccount(a.id), 'Реквизиты удалены') && (await accounts.reload())))}
+                >
+                  удалить
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[160px_minmax(0,1fr)_auto]">
+            <select className="field" value={method} onChange={(e) => setMethod(e.target.value as PayoutMethod)} aria-label="Способ вывода">
+              {PAYOUT_METHODS.map((m) => (
+                <option key={m.key} value={m.key}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <input
+              className="field font-mono"
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+              placeholder={PAYOUT_METHODS.find((m) => m.key === method)?.placeholder}
+              aria-label="Реквизиты"
+            />
+            <Button
+              variant="outline"
+              disabled={!details}
+              loading={busy === 'acc'}
+              onClick={() =>
+                run('acc', async () => {
+                  if (check(await api.addPayoutAccount(method, details), 'Реквизиты добавлены')) {
+                    setDetails('');
+                    await accounts.reload();
+                  }
+                })
+              }
+            >
+              Добавить
+            </Button>
+          </div>
+          <p className="mt-2 text-[11px] text-mute">Реквизиты уникальны: один кошелёк нельзя привязать к нескольким аккаунтам.</p>
+        </Panel>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel className="p-5">
+          <div className="label mb-3 text-gold/80">Мои заявки</div>
+          {!withdrawals.data?.length ? (
+            <div className="text-sm text-mute">Заявок пока нет.</div>
+          ) : (
+            <div className="space-y-2">
+              {withdrawals.data.map((w) => (
+                <div key={w.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-ink px-3 py-2.5 text-sm">
+                  <span className="font-display text-white">{money(w.amount_cents)}</span>
+                  <StatusPill status={w.status} />
+                  {w.priority && <span className="text-[11px] text-sky">приоритет</span>}
+                  <span className="ml-auto text-xs text-mute">{dateTime(w.created_at)}</span>
+                  {w.admin_note && <div className="w-full text-xs text-mute">{w.admin_note}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
+        <Panel className="p-5">
+          <div className="label mb-3 text-gold/80">История начислений</div>
+          {!ledger.data?.length ? (
+            <div className="text-sm text-mute">Движений по балансу пока нет.</div>
+          ) : (
+            <div className="divide-y divide-line/60">
+              {ledger.data.map((l) => (
+                <div key={l.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="text-fog">{LEDGER_LABEL[l.kind] ?? l.kind}</span>
+                  <span className="text-xs text-mute">{dateTime(l.created_at)}</span>
+                  <span className={clsx('ml-auto font-mono font-bold', l.amount_cents >= 0 ? 'text-emerald' : 'text-fog')}>
+                    {l.amount_cents >= 0 ? '+' : ''}
+                    {money(l.amount_cents)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}

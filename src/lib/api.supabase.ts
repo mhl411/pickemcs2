@@ -1,0 +1,323 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Api, Session } from './api';
+import type {
+  BonusQuestion,
+  ClubInfo,
+  ClubSettings,
+  LeaderRow,
+  LedgerRow,
+  MyEntry,
+  PayoutAccount,
+  Plan,
+  PoolInfo,
+  RpcResult,
+  Season,
+  SettleSummary,
+  StageTeam,
+  Team,
+  TierConfig,
+  Tournament,
+  TournamentBundle,
+  Withdrawal,
+} from './types';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+function must<T>(res: { data: T | null; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data as T;
+}
+
+const nums = <T extends Record<string, any>>(row: T, keys: (keyof T)[]): T => {
+  const out = { ...row };
+  for (const k of keys) if (out[k] != null) (out as any)[k] = Number(out[k]);
+  return out;
+};
+
+const seasonNums: (keyof Season)[] = ['prize_fund_cents', 'rollover_cents', 'bonus_multiplier', 'vip_multiplier'];
+const normSeason = (s: any): Season => ({
+  ...nums(s, seasonNums),
+  payout_table: (s.payout_table ?? []).map(Number),
+  stage_multipliers: (s.stage_multipliers ?? []).map(Number),
+});
+const normTournament = (t: any): Tournament =>
+  nums(t, ['base_prize_cents', 'grand_pool_pct', 'master_pool_pct']) as Tournament;
+
+export function createSupabaseApi(url: string, anonKey: string): Api {
+  const sb: SupabaseClient = createClient(url, anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+
+  const rpc = async <T = any>(fn: string, args?: Record<string, unknown>): Promise<T> => must(await sb.rpc(fn, args)) as T;
+
+  const toSession = (s: any): Session | null => (s?.user ? { userId: s.user.id, email: s.user.email ?? null } : null);
+
+  return {
+    mode: 'supabase',
+
+    // ------------------------------------------------------------- auth
+    async getSession() {
+      const { data } = await sb.auth.getSession();
+      return toSession(data.session);
+    },
+    onAuthChange(cb) {
+      const { data } = sb.auth.onAuthStateChange((_e, s) => cb(toSession(s)));
+      return () => data.subscription.unsubscribe();
+    },
+    async signIn(email) {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+      if (error) throw new Error(error.message);
+    },
+    async signOut() {
+      await sb.auth.signOut();
+    },
+
+    // ------------------------------------------------------------- публичное
+    async listTournaments() {
+      const rows = must(await sb.from('tournaments').select('*').order('starts_at', { ascending: false }));
+      return (rows as any[]).map(normTournament);
+    },
+
+    async getBundle(slug) {
+      const t = must(await sb.from('tournaments').select('*').eq('slug', slug).maybeSingle());
+      if (!t) return null;
+      const tournament = normTournament(t);
+      const stages = must(await sb.from('stages').select('*').eq('tournament_id', tournament.id).order('ord')) as any[];
+      const ids = stages.map((s) => s.id);
+      const [stageTeams, swissResults, matches, questions] = await Promise.all([
+        sb.from('stage_teams').select('*').in('stage_id', ids).order('seed'),
+        sb.from('swiss_results').select('*').in('stage_id', ids),
+        sb.from('playoff_matches').select('*').in('stage_id', ids).order('round').order('slot'),
+        sb.from('bonus_questions').select('*, options:bonus_options(*)').eq('tournament_id', tournament.id).order('ord'),
+      ]);
+      return {
+        tournament,
+        stages,
+        stageTeams: must(stageTeams) as StageTeam[],
+        swissResults: must(swissResults) as any[],
+        matches: must(matches) as any[],
+        questions: (must(questions) as any[]).map((q) => ({
+          ...q,
+          options: [...(q.options ?? [])].sort((a: any, b: any) => a.ord - b.ord),
+        })) as BonusQuestion[],
+      } satisfies TournamentBundle;
+    },
+
+    async listTeams() {
+      return must(await sb.from('teams').select('*').order('name')) as Team[];
+    },
+    async getPool(tournamentId) {
+      const p = await rpc('get_tournament_pool', { p_tournament_id: tournamentId });
+      return nums(p, Object.keys(p).filter((k) => k !== 'settled')) as PoolInfo;
+    },
+    async listSeasons() {
+      return (must(await sb.from('seasons').select('*').order('starts_at', { ascending: false })) as any[]).map(normSeason);
+    },
+    async leaderboard(seasonId, limit = 100) {
+      const rows = await rpc<any[]>('season_leaderboard', { p_season_id: seasonId, p_limit: limit });
+      return rows.map((r) => nums(r, ['rank', 'points', 'tournaments', 'perfect'])) as LeaderRow[];
+    },
+    async listPlans() {
+      return (must(await sb.from('subscription_plans').select('*').order('sort')) as any[]).map((p) =>
+        nums(p, ['price_cents']),
+      ) as Plan[];
+    },
+    async listTiers() {
+      const rows = must(await sb.from('tenure_tiers').select('*').order('min_months')) as any[];
+      return rows.map((r) => nums(r, ['season_bonus_pct'])) as TierConfig[];
+    },
+    async getClubSettings() {
+      const s = must(await sb.from('club_settings').select('*').eq('id', 1).single());
+      return nums(s as any, ['pool_contribution_pct', 'min_withdrawal_cents']) as ClubSettings;
+    },
+
+    // ------------------------------------------------------------- пользователь
+    async getClub() {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return null;
+      const c = await rpc<ClubInfo | null>('get_my_club');
+      if (!c) return null;
+      return {
+        ...nums(c as any, ['season_bonus_pct']),
+        wallet: nums(c.wallet as any, ['available_cents', 'held_cents', 'lifetime_won_cents']),
+      } as ClubInfo;
+    },
+    async getMyEntry(tournamentId) {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return { entry_id: null, swiss: [], playoffs: [], bonus: [], score: null };
+      const e = await rpc<MyEntry | null>('get_my_entry', { p_tournament_id: tournamentId });
+      return e ?? { entry_id: null, swiss: [], playoffs: [], bonus: [], score: null };
+    },
+    async submitStage(stageId, picks) {
+      await rpc('submit_pickem', { p_stage_id: stageId, p_picks: picks });
+    },
+    async submitBonus(tournamentId, answers) {
+      await rpc('submit_bonus_answers', { p_tournament_id: tournamentId, p_answers: answers });
+    },
+    async startCheckout(planCode) {
+      const base = import.meta.env.VITE_CHECKOUT_URL as string | undefined;
+      const { data } = await sb.auth.getSession();
+      if (!data.session) throw new Error('AUTH_REQUIRED');
+      if (!base) throw new Error('Платёжный провайдер не настроен (VITE_CHECKOUT_URL)');
+      const u = new URL(base);
+      u.searchParams.set('user_id', data.session.user.id);
+      u.searchParams.set('plan', planCode);
+      return u.toString();
+    },
+    async cancelSubscription() {
+      await rpc('cancel_my_subscription');
+    },
+    async linkSteam(steamId) {
+      return rpc<RpcResult>('link_steam', { p_steam_id: steamId });
+    },
+    async listPayoutAccounts() {
+      return must(
+        await sb.from('payout_accounts').select('id, method, details_masked, created_at').order('created_at'),
+      ) as PayoutAccount[];
+    },
+    async addPayoutAccount(method, details) {
+      return rpc<RpcResult>('add_payout_account', { p_method: method, p_details: details });
+    },
+    async removePayoutAccount(id) {
+      return rpc<RpcResult>('remove_payout_account', { p_id: id });
+    },
+    async listMyWithdrawals() {
+      const rows = must(await sb.from('withdrawals').select('*').order('created_at', { ascending: false })) as any[];
+      return rows.map((r) => nums(r, ['amount_cents'])) as Withdrawal[];
+    },
+    async requestWithdrawal(accountId, amountCents, clientRequestId) {
+      return rpc<RpcResult>('request_withdrawal', {
+        p_payout_account_id: accountId,
+        p_amount_cents: amountCents,
+        p_client_request_id: clientRequestId,
+      });
+    },
+    async listLedger() {
+      const rows = must(await sb.from('ledger').select('*').order('id', { ascending: false }).limit(50)) as any[];
+      return rows.map((r) => nums(r, ['amount_cents', 'balance_after_cents'])) as LedgerRow[];
+    },
+
+    // ------------------------------------------------------------- админ
+    admin: {
+      async saveTeam(t) {
+        const { id, ...rest } = t;
+        const q = id ? sb.from('teams').update(rest).eq('id', id) : sb.from('teams').insert(rest);
+        return must(await q.select().single()) as Team;
+      },
+      async deleteTeam(id) {
+        must(await sb.from('teams').delete().eq('id', id));
+      },
+      async saveTournament(t) {
+        const { id, settled_at: _s, ...rest } = t;
+        void _s;
+        const q = id ? sb.from('tournaments').update(rest).eq('id', id) : sb.from('tournaments').insert(rest);
+        return normTournament(must(await q.select().single()));
+      },
+      async deleteTournament(id) {
+        must(await sb.from('tournaments').delete().eq('id', id));
+      },
+      async saveStage(id, patch) {
+        must(await sb.from('stages').update(patch).eq('id', id));
+      },
+      async setStageTeams(stageId, teamIds) {
+        const current = (must(await sb.from('stage_teams').select('team_id').eq('stage_id', stageId)) as any[]).map(
+          (r) => r.team_id as string,
+        );
+        const remove = current.filter((id) => !teamIds.includes(id));
+        if (remove.length) must(await sb.from('stage_teams').delete().eq('stage_id', stageId).in('team_id', remove));
+        const rows = teamIds.map((team_id, i) => ({ stage_id: stageId, team_id, seed: i + 1 }));
+        if (rows.length) must(await sb.from('stage_teams').upsert(rows, { onConflict: 'stage_id,team_id' }));
+      },
+      async setMatchTeams(matchId, teamA, teamB) {
+        must(await sb.from('playoff_matches').update({ team_a: teamA, team_b: teamB }).eq('id', matchId));
+      },
+      async setMatchWinner(matchId, teamId) {
+        must(await sb.from('playoff_matches').update({ winner: teamId }).eq('id', matchId));
+      },
+      async setSwissResults(stageId, results) {
+        await rpc('admin_set_swiss_results', { p_stage_id: stageId, p_results: results });
+      },
+      async saveQuestion(q) {
+        const { id, ...rest } = q;
+        const res = id
+          ? await sb.from('bonus_questions').update(rest).eq('id', id).select('id').single()
+          : await sb.from('bonus_questions').insert(rest).select('id').single();
+        return (must(res) as any).id as string;
+      },
+      async deleteQuestion(id) {
+        must(await sb.from('bonus_questions').delete().eq('id', id));
+      },
+      async saveOption(o) {
+        const { id, ...rest } = o;
+        const res = id
+          ? await sb.from('bonus_options').update(rest).eq('id', id).select('id').single()
+          : await sb.from('bonus_options').insert(rest).select('id').single();
+        return (must(res) as any).id as string;
+      },
+      async deleteOption(id) {
+        must(await sb.from('bonus_options').delete().eq('id', id));
+      },
+      async setCorrectOption(questionId, optionId, isVoid = false) {
+        must(
+          await sb.from('bonus_questions').update({ correct_option_id: optionId, is_void: isVoid }).eq('id', questionId),
+        );
+      },
+      async settleTournament(id) {
+        return rpc<SettleSummary>('settle_tournament', { p_tournament_id: id });
+      },
+      async saveSeason(s) {
+        const { id, ...rest } = s;
+        const q = id ? sb.from('seasons').update(rest).eq('id', id) : sb.from('seasons').insert(rest);
+        return normSeason(must(await q.select().single()));
+      },
+      async settleSeason(id) {
+        return rpc<SettleSummary>('settle_season', { p_season_id: id });
+      },
+      async savePlan(p) {
+        const { id, ...rest } = p;
+        must(id ? await sb.from('subscription_plans').update(rest).eq('id', id) : await sb.from('subscription_plans').insert(rest));
+      },
+      async saveTier(t) {
+        const { tier, ...rest } = t;
+        must(await sb.from('tenure_tiers').update(rest).eq('tier', tier));
+      },
+      async saveClubSettings(s) {
+        const { id: _id, ...rest } = s;
+        void _id;
+        must(await sb.from('club_settings').update({ ...rest, updated_at: new Date().toISOString() }).eq('id', 1));
+      },
+      async findUsers(query) {
+        return must(
+          await sb.from('profiles').select('id, username').ilike('username', `%${query}%`).limit(10),
+        ) as { id: string; username: string }[];
+      },
+      async grantSubscription(userId, planCode) {
+        return rpc<RpcResult>('admin_grant_subscription', { p_user: userId, p_plan_code: planCode });
+      },
+      async listWithdrawals() {
+        const rows = must(
+          await sb.from('withdrawals').select('*').order('priority', { ascending: false }).order('created_at'),
+        ) as any[];
+        const ids = [...new Set(rows.map((r) => r.user_id))];
+        const profiles = ids.length
+          ? (must(await sb.from('profiles').select('id, username').in('id', ids)) as any[])
+          : [];
+        const names = new Map(profiles.map((p) => [p.id, p.username]));
+        return rows.map((r) => ({ ...nums(r, ['amount_cents']), username: names.get(r.user_id) })) as Withdrawal[];
+      },
+      async review(id) {
+        return rpc<Record<string, unknown>>('admin_withdrawal_review', { p_id: id });
+      },
+      async setWithdrawalStatus(id, status, note) {
+        await rpc('admin_set_withdrawal_status', { p_id: id, p_status: status, p_note: note ?? null });
+      },
+      async verifySteam(userId) {
+        const r = await rpc<RpcResult>('admin_verify_steam', { p_user: userId });
+        if (!r.ok) throw new Error(r.error);
+      },
+      async setBan(userId, banned, reason) {
+        await rpc('admin_set_ban', { p_user: userId, p_banned: banned, p_reason: reason ?? null });
+      },
+    },
+  };
+}
