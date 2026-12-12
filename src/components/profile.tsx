@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal, Spinner } from './ui';
+import { TeamLogo } from './TeamLogo';
 import { PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateShort, dateTime, money, num } from '../lib/format';
 import type {
@@ -10,6 +11,7 @@ import type {
   PickemHistoryRow,
   PickemStageHistory,
   StagePickDetail,
+  Team,
   TournamentStatus,
   VerificationStatus,
 } from '../lib/types';
@@ -75,7 +77,10 @@ export function PickemHistory({
   rows,
   loadPicks,
   linkTournaments = true,
+  teams,
 }: {
+  /** справочник команд: эмблемы (logo_url из базы) в детализации прогноза */
+  teams?: Map<string, Team>;
   rows: PickemHistoryRow[];
   loadPicks: (stageId: string) => Promise<StagePickDetail>;
   linkTournaments?: boolean;
@@ -211,7 +216,7 @@ export function PickemHistory({
           </div>
         )}
         {picks?.error && <div className="text-sm text-red-300">Не удалось загрузить прогноз: {picks.error}</div>}
-        {picks?.data && <StagePicksView d={picks.data} />}
+        {picks?.data && <StagePicksView d={picks.data} teams={teams} />}
       </Modal>
     </div>
   );
@@ -240,14 +245,12 @@ function ShieldMark() {
 const BUCKET_LABEL: Record<string, string> = { '3-0': '3-0', advance: '3-1 / 3-2', '0-3': '0-3', eliminated: 'вылет' };
 
 /** Сохранённый прогноз этапа: слот → команда → фактический итог */
-export function StagePicksView({ d }: { d: StagePickDetail }) {
+export function StagePicksView({ d, teams }: { d: StagePickDetail; teams?: Map<string, Team> }) {
   const mark = (c: boolean | null) =>
     c === null ? <span className="text-mute">ждём</span> : c ? <span className="text-emerald">✓ верно</span> : <span className="text-red-300">✕ мимо</span>;
-  const team = (name: string, tag: string, color: string) => (
+  const team = (name: string, tag: string, color: string, id?: string) => (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="grid h-6 w-8 shrink-0 place-items-center rounded-sm border text-[9px] font-bold" style={{ borderColor: `${color}88`, color }}>
-        {tag}
-      </span>
+      <TeamLogo team={(id && teams?.get(id)) || { name, tag, color, logo_url: null }} size={24} />
       <span className="truncate text-sm text-white">{name}</span>
     </span>
   );
@@ -270,7 +273,7 @@ export function StagePicksView({ d }: { d: StagePickDetail }) {
         {d.swiss.map((p) => (
           <div key={p.team_id} className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-1.5">
             <span className="num text-xs font-bold text-gold">{BUCKET_LABEL[p.bucket]}</span>
-            {team(p.team, p.tag, p.color)}
+            {team(p.team, p.tag, p.color, p.team_id)}
             <span className="text-right text-xs">
               {p.actual && <span className="mr-2 text-mute">факт {BUCKET_LABEL[p.actual]}</span>}
               {mark(p.correct)}
@@ -280,7 +283,7 @@ export function StagePicksView({ d }: { d: StagePickDetail }) {
         {d.playoffs.map((p) => (
           <div key={p.match_id} className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-1.5">
             <span className="text-xs font-bold text-gold">Р{p.round} · М{p.slot}</span>
-            {team(p.team, p.tag, p.color)}
+            {team(p.team, p.tag, p.color, p.team_id)}
             <span className="text-right text-xs">
               {p.winner && (
                 <span className="mr-2 text-mute">

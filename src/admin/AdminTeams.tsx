@@ -5,6 +5,8 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Button, Field, Loader, Modal, Panel, SectionTitle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
+import { localLogo, localLogoCount } from '../lib/team-logos';
+import clsx from 'clsx';
 import { REGIONS } from '../lib/constants';
 import { ask } from '../lib/format';
 import type { Region, Team } from '../lib/types';
@@ -17,6 +19,7 @@ export function AdminTeams() {
   const [edit, setEdit] = useState<Partial<Team> | null>(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const list = useMemo(
     () => (teams.data ?? []).filter((t) => !q || `${t.name} ${t.tag} ${t.region}`.toLowerCase().includes(q.toLowerCase())),
@@ -54,7 +57,7 @@ export function AdminTeams() {
   return (
     <div className="space-y-3">
       <SectionTitle
-        kicker="Турниры / Pick'Em · справочник"
+        kicker={`Турниры / Pick'Em · справочник · эмблем в проекте: ${localLogoCount}`}
         title="База команд"
         right={
           <div className="flex gap-2">
@@ -88,7 +91,9 @@ export function AdminTeams() {
                 </td>
                 <td className="px-2 py-2 font-mono text-fog">{t.tag}</td>
                 <td className="px-2 py-2 text-fog">{t.region}</td>
-                <td className="max-w-[200px] truncate px-2 py-2 text-xs text-mute">{t.logo_url || 'генерируется'}</td>
+                <td className="max-w-[200px] truncate px-2 py-2 text-xs text-mute">
+                  {t.logo_url ? (t.logo_url.startsWith('data:') ? 'загружен (демо)' : t.logo_url) : localLogo(t) ? <span className="text-emerald">файл проекта</span> : 'щит с тегом'}
+                </td>
                 <td className="whitespace-nowrap px-4 py-2 text-right">
                   <Button size="sm" variant="ghost" onClick={() => setEdit(t)}>
                     Изменить
@@ -134,8 +139,53 @@ export function AdminTeams() {
                 </div>
               </Field>
             </div>
-            <Field label="URL логотипа" hint="Необязательно. Без него рисуется эмблема из тега и цвета.">
-              <input className="field" value={edit.logo_url ?? ''} onChange={(e) => setEdit({ ...edit, logo_url: e.target.value })} placeholder="https://…/logo.svg" />
+            <Field
+              label="Эмблема: путь или URL"
+              hint={
+                edit.logo_url
+                  ? 'Задана вручную — имеет приоритет над файлом проекта.'
+                  : edit.tag && localLogo({ tag: edit.tag, name: edit.name ?? '' })
+                    ? `Используется файл проекта src/assets/team-logos (${edit.tag.toLowerCase()}).`
+                    : 'Пусто — берётся файл проекта по тегу/названию, иначе щит с тегом.'
+              }
+            >
+              <div className="flex gap-2">
+                <input
+                  className="field min-w-0 flex-1"
+                  value={edit.logo_url?.startsWith('data:') ? 'встроенный файл (демо)' : edit.logo_url ?? ''}
+                  readOnly={!!edit.logo_url?.startsWith('data:')}
+                  onChange={(e) => setEdit({ ...edit, logo_url: e.target.value })}
+                  placeholder="https://…/logo.svg или /logos/navi.svg"
+                />
+                <label className={clsx('inline-flex h-11 shrink-0 cursor-pointer items-center rounded border border-line-2 bg-carbon-2 px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60', uploading && 'pointer-events-none opacity-50')}>
+                  {uploading ? 'Загрузка…' : 'Файл'}
+                  <input
+                    type="file"
+                    accept="image/svg+xml,image/png,image/webp,image/avif,image/jpeg"
+                    className="sr-only"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setUploading(true);
+                      try {
+                        const url = await api.admin.uploadTeamLogo(file, edit.tag || edit.name || 'team');
+                        setEdit((x) => (x ? { ...x, logo_url: url } : x));
+                        toast('Эмблема загружена — сохраните команду', 'success');
+                      } catch (err) {
+                        fail(err);
+                      } finally {
+                        setUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                {edit.logo_url && (
+                  <Button variant="ghost" size="sm" className="h-11" onClick={() => setEdit({ ...edit, logo_url: '' })}>
+                    Сбросить
+                  </Button>
+                )}
+              </div>
             </Field>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="ghost" onClick={() => setEdit(null)}>

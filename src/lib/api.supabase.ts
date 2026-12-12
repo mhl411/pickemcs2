@@ -343,6 +343,13 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         const names = new Map(profiles.map((p) => [p.id, p.username]));
         return rows.map((r) => ({ ...nums(r, ['amount_cents']), username: names.get(r.user_id) })) as Withdrawal[];
       },
+      async uploadTeamLogo(file, tag) {
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const path = `${tag.toLowerCase().replace(/[^a-z0-9]/g, '') || 'team'}-${Date.now()}.${ext}`;
+        const { error } = await sb.storage.from('team-logos').upload(path, file, { upsert: false, contentType: file.type || undefined, cacheControl: '31536000' });
+        if (error) throw new Error(error.message);
+        return sb.storage.from('team-logos').getPublicUrl(path).data.publicUrl;
+      },
       async userDossier(userId) {
         return rpc<UserDossier>('admin_user_dossier', { p_user_id: userId });
       },

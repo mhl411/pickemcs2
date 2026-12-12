@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -28,6 +28,8 @@ export function AccountPage() {
 
   const account = useAsync(() => (session ? api.getMyAccount() : Promise.resolve(null)), [session?.userId, club?.steam_id, club?.status]);
   const history = useAsync(() => (session ? api.getMyPickemHistory() : Promise.resolve([])), [session?.userId]);
+  const teamsQ = useAsync(() => api.listTeams(), []);
+  const teamMap = useMemo(() => new Map((teamsQ.data ?? []).map((t) => [t.id, t])), [teamsQ.data]);
   const finance = useAsync(() => (session ? api.getMyFinanceHistory() : Promise.resolve({ withdrawals: [], ledger: [] })), [session?.userId]);
 
   if (!ready) return <Loader />;
@@ -72,7 +74,7 @@ export function AccountPage() {
             />
             <div className="phone-scroll p-3 max-md:p-2">
               {tab === 'history' &&
-                (history.loading && !history.data ? <Loader /> : <PickemHistory rows={history.data ?? []} loadPicks={(id) => api.getMyStagePicks(id)} />)}
+                (history.loading && !history.data ? <Loader /> : <PickemHistory rows={history.data ?? []} loadPicks={(id) => api.getMyStagePicks(id)} teams={teamMap} />)}
               {tab === 'finance' &&
                 (finance.loading && !finance.data ? (
                   <Loader />

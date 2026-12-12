@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -18,6 +18,8 @@ export function PlayerDossier({ userId, initial = 'pickem' }: { userId: string; 
   const { toast } = useApp();
   const d = useAsync(() => api.admin.userDossier(userId), [userId]);
   const [tab, setTab] = useState<Tab>(initial);
+  const teamsQ = useAsync(() => api.listTeams(), []);
+  const teamMap = useMemo(() => new Map((teamsQ.data ?? []).map((t) => [t.id, t])), [teamsQ.data]);
 
   if (d.loading && !d.data) return <Loader label="Сбор досье…" />;
   if (d.error || !d.data)
@@ -60,7 +62,7 @@ export function PlayerDossier({ userId, initial = 'pickem' }: { userId: string; 
           { key: 'links', label: 'Привязки' },
         ]}
       />
-      {tab === 'pickem' && <PickemHistory rows={pickem} loadPicks={(stageId) => api.admin.userStagePicks(userId, stageId)} linkTournaments={false} />}
+      {tab === 'pickem' && <PickemHistory rows={pickem} loadPicks={(stageId) => api.admin.userStagePicks(userId, stageId)} linkTournaments={false} teams={teamMap} />}
       {tab === 'finance' && <FinanceHistoryView data={finance} onCopy={(id) => toast(`ID ${id.slice(0, 8)}… скопирован`, 'info')} />}
       {tab === 'links' && (
         <div className="space-y-3">

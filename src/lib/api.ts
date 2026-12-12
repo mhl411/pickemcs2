@@ -66,6 +66,8 @@ export interface AdminApi {
   saveTier(t: TierConfig): Promise<void>;
   saveClubSettings(s: Partial<ClubSettings>): Promise<void>;
   findUsers(query: string): Promise<{ id: string; username: string }[]>;
+  /** загрузка эмблемы команды: возвращает URL для teams.logo_url */
+  uploadTeamLogo(file: File, tag: string): Promise<string>;
   /** досье игрока: сводка, история Pick'Em, финансы (только чтение, RPC admin_user_dossier) */
   userDossier(userId: string): Promise<UserDossier>;
   userStagePicks(userId: string, stageId: string): Promise<StagePickDetail>;

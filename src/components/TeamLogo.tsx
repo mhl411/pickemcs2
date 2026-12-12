@@ -1,13 +1,27 @@
 import clsx from 'clsx';
 import { memo, useState } from 'react';
 import type { Team } from '../lib/types';
+import { localLogo } from '../lib/team-logos';
 
 /**
- * Эмблема команды. Если в базе указан logo_url — показываем его,
- * иначе рисуем тактический щит с тегом в цвете команды.
+ * Эмблема команды. Источники по очереди: logo_url из базы (админка) → локальный файл
+ * из src/assets/team-logos → тактический щит с тегом в цвете команды.
+ * Если картинка не загрузилась (onError) — переходим к следующему источнику, битой иконки не бывает.
+ * Растровые/векторные эмблемы лежат на светлой стальной подложке, чтобы тёмные логотипы читались на графите.
  */
-export const TeamLogo = memo(function TeamLogo({ team, size = 40, className }: { team: Pick<Team, 'tag' | 'color' | 'logo_url' | 'name'> | null | undefined; size?: number; className?: string }) {
-  const [broken, setBroken] = useState(false);
+export const TeamLogo = memo(function TeamLogo({
+  team,
+  size = 40,
+  className,
+  plate = true,
+}: {
+  team: Pick<Team, 'tag' | 'color' | 'logo_url' | 'name'> | null | undefined;
+  size?: number;
+  className?: string;
+  /** подложка под картинку (по умолчанию включена) */
+  plate?: boolean;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
   if (!team) {
     return (
       <div
@@ -19,18 +33,32 @@ export const TeamLogo = memo(function TeamLogo({ team, size = 40, className }: {
       </div>
     );
   }
-  if (team.logo_url && !broken) {
+  const src = [team.logo_url, localLogo(team)].find((u): u is string => !!u && !failed.includes(u));
+  if (src) {
+    const pad = Math.max(2, Math.round(size * 0.12));
     return (
-      <img
-        src={team.logo_url}
-        alt={team.name}
-        width={size}
-        height={size}
-        loading="lazy"
-        onError={() => setBroken(true)}
-        className={clsx('object-contain', className)}
-        style={{ width: size, height: size }}
-      />
+      <span
+        className={clsx('relative inline-grid shrink-0 place-items-center overflow-hidden', plate && 'rounded-[22%] ring-1 ring-white/10', className)}
+        style={{
+          width: size,
+          height: size,
+          padding: plate ? pad : 0,
+          // светлая сталь в центре + цветной отсвет команды: тёмные и чёрно-белые логотипы не сливаются с фоном
+          background: plate ? `radial-gradient(circle at 50% 40%, #3a4558 0%, #232c3b 62%, ${team.color}33 100%)` : undefined,
+        }}
+        title={team.name}
+      >
+        <img
+          src={src}
+          alt={team.name}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailed((f) => [...f, src])}
+          className="h-full w-full object-contain"
+          style={{ filter: plate ? 'drop-shadow(0 0 0.5px rgb(255 255 255 / 0.55)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.45))' : undefined }}
+        />
+      </span>
     );
   }
   const id = `g-${team.tag}`;

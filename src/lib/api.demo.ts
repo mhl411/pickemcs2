@@ -756,6 +756,17 @@ export function createDemoApi(): Api {
         return delay([...db.withdrawals].sort((a, b) => Number(b.priority) - Number(a.priority) || a.created_at.localeCompare(b.created_at)));
       },
       review: serverOnly,
+      async uploadTeamLogo(file) {
+        // демо: файл встраивается в браузерную базу как data:URL (без сервера)
+        if (file.size > 150 * 1024) throw new Error('LOGO_TOO_LARGE');
+        if (!/^image\/(png|webp|svg\+xml|jpeg|avif)$/.test(file.type)) throw new Error('LOGO_BAD_TYPE');
+        return await new Promise<string>((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result));
+          r.onerror = () => rej(new Error('LOGO_READ_FAILED'));
+          r.readAsDataURL(file);
+        });
+      },
       async userDossier(userId) {
         if (userId !== 'demo-user') throw new Error('DEMO_SERVER_ONLY');
         return delay({ account: demoAccount(), pickem: demoHistory(), finance: { withdrawals: [], ledger: [] } });

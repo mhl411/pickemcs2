@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -11,7 +11,7 @@ import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { TierBadge } from '../components/club';
 import { Briefing, BriefingLayout, LiveAmount, RewardRow } from '../components/Briefing';
-import { money, num } from '../lib/format';
+import { money, num, plural } from '../lib/format';
 import type { PoolInfo, Stage, Team, Tournament, TournamentBundle } from '../lib/types';
 
 /*
@@ -46,11 +46,11 @@ export function TournamentsPage() {
         {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
         <div className="phone-scroll space-y-1.5">
           {[...(featured ? [featured] : []), ...rest].map((t, i) => (
-            <PhoneTournamentRow key={t.id} t={t} featured={i === 0 && !!featured} />
+            <PhoneTournamentRow key={t.id} t={t} featured={i === 0 && !!featured} teamMap={teamMap} />
           ))}
           {done.length > 0 && <div className="label px-1 pt-1">Завершённые</div>}
           {done.map((t) => (
-            <PhoneTournamentRow key={t.id} t={t} />
+            <PhoneTournamentRow key={t.id} t={t} teamMap={teamMap} />
           ))}
         </div>
       </div>
@@ -144,9 +144,10 @@ function TournamentsBriefing({ t }: { t: Tournament | null }) {
 // =============================================================================== строка турнира (телефон)
 
 /** Плотная строка турнира: статус, формат, lock, фонд и куш за 100% — ~76px */
-function PhoneTournamentRow({ t, featured }: { t: Tournament; featured?: boolean }) {
+function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?: boolean; teamMap?: Map<string, Team> }) {
   const data = useAsync(() => Promise.all([api.getBundle(t.slug), api.getPool(t.id)]), [t.slug, t.id]);
   const [bundle, pool] = data.data ?? [null, null];
+  const roster = rosterOf(bundle);
   const stages = bundle?.stages ?? [];
   const current = stages.find((s) => !isLocked(s)) ?? stages[stages.length - 1];
   const allLocked = stages.length > 0 && stages.every(isLocked);
@@ -177,6 +178,19 @@ function PhoneTournamentRow({ t, featured }: { t: Tournament; featured?: boolean
           <div className="num text-[11px] text-emerald">{pool ? `100% · ${dollars(pool.grand_cents)}` : ''}</div>
         </div>
       </div>
+      {roster.length > 0 && (
+        <div className="relative mt-1.5 flex items-center gap-1" aria-label={`Участники: ${roster.length} команд`}>
+          <span className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
+            {roster.slice(0, 10).map((id) => (
+              <TeamLogo key={id} team={teamMap?.get(id)} size={22} />
+            ))}
+          </span>
+          <span className="num shrink-0 text-[10px] text-mute">
+            {roster.length > 10 ? `+${roster.length - 10} · ` : ''}
+            {roster.length} {plural(roster.length, ['команда', 'команды', 'команд'])}
+          </span>
+        </div>
+      )}
     </Link>
   );
 }
@@ -205,15 +219,9 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
   const current = stages.find((s) => !isLocked(s)) ?? stages[stages.length - 1];
   const allLocked = stages.length > 0 && stages.every(isLocked);
   const open = !allLocked && t.status !== 'finished';
-  const max = featured ? 12 : 8;
+  const max = 16;
 
-  const roster = bundle
-    ? (() => {
-        const first = stages.find((s) => s.kind === 'swiss');
-        if (first) return bundle.stageTeams.filter((x) => x.stage_id === first.id).map((x) => x.team_id);
-        return bundle.matches.filter((m) => m.round === 1).flatMap((m) => [m.team_a, m.team_b]).filter((x): x is string => !!x);
-      })()
-    : [];
+  const roster = rosterOf(bundle);
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 6) * 0.04 }} className="h-full min-w-0">
@@ -229,7 +237,8 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
         <BannerBackdrop featured={featured} />
         <CornerMarks code={`T-${String(index).padStart(2, '0')}`} slug={t.slug} />
 
-        <div className={clsx('relative flex flex-1 flex-col gap-3 p-4', featured && 'sm:p-6')}>
+        <div className={clsx('relative flex flex-1 gap-4 p-4', featured && 'sm:p-6')}>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 pr-16">
             <StatusPill open={open} finished={t.status === 'finished' || !!t.settled_at} live={t.status === 'live'} />
             <span className="rounded-sm border border-[#2e3a4e] bg-black/30 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-fog">
@@ -249,20 +258,11 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
 
           <p className={clsx('text-sm leading-snug text-[#c3cad6]', featured && 'sm:text-base')}>{hookLine(t, current, allLocked)}</p>
 
-          {roster.length > 0 && (
-            <div className="flex items-center gap-1 overflow-hidden">
-              {roster.slice(0, max).map((id) => (
-                <span key={id} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-[#232d3d] bg-black/30" title={teamMap.get(id)?.name}>
-                  <TeamLogo team={teamMap.get(id)} size={24} />
-                </span>
-              ))}
-              {roster.length > max && <span className="num pl-1 text-xs text-mute">+{roster.length - max}</span>}
-            </div>
-          )}
-
           <div className="mt-auto">
             <PrizeBlock pool={pool} featured={featured} />
           </div>
+        </div>
+        <Participants ids={roster} teamMap={teamMap} featured={featured} max={max} expected={expectedTeams(t, current)} />
         </div>
 
         <div className="relative flex items-center justify-between border-t border-[#232d3d] bg-black/25 px-4 py-2.5 text-sm">
@@ -274,6 +274,84 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
         </div>
       </Link>
     </motion.div>
+  );
+}
+
+/** Участники турнира: состав первого этапа (или пары первого раунда плей-офф) */
+function rosterOf(bundle: TournamentBundle | null | undefined): string[] {
+  if (!bundle) return [];
+  const first = [...bundle.stages].sort((a, b) => a.ord - b.ord).find((s) => s.kind === 'swiss');
+  if (first) return bundle.stageTeams.filter((x) => x.stage_id === first.id).map((x) => x.team_id);
+  return bundle.matches.filter((m) => m.round === 1).flatMap((m) => [m.team_a, m.team_b]).filter((x): x is string => !!x);
+}
+
+function expectedTeams(t: Tournament, current?: Stage): number {
+  if (t.format === 'single_elim') return t.playoff_size;
+  return current?.team_count ?? 16;
+}
+
+/**
+ * Правый блок баннера: живая сетка эмблем участников и счётчик команд.
+ * Наведение (или тап по эмблеме на телефоне) показывает название команды, а не уводит со страницы.
+ */
+function Participants({ ids, teamMap, featured, max, expected }: { ids: string[]; teamMap: Map<string, Team>; featured?: boolean; max: number; expected: number }) {
+  const [active, setActive] = useState<string | null>(null);
+  const size = featured ? 34 : 28;
+  const shown = ids.slice(0, max);
+  const empty = Math.max(0, Math.min(max, expected) - shown.length);
+  const cur = active ? teamMap.get(active) : null;
+  return (
+    <aside
+      className={clsx('hidden shrink-0 flex-col rounded border border-[#2a3446] bg-[#0b0f17]/80 p-2 sm:flex', featured ? 'w-[188px]' : 'w-[156px]')}
+      aria-label={`Участники: ${ids.length} команд`}
+      onMouseLeave={() => setActive(null)}
+    >
+      <div className="flex items-baseline justify-between gap-1 px-0.5">
+        <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Участники</span>
+        <span className="num whitespace-nowrap text-[10px] text-fog">
+          {ids.length || expected} {plural(ids.length || expected, ['команда', 'команды', 'команд'])}
+        </span>
+      </div>
+      <div className="mt-1.5 grid grid-cols-4 gap-1">
+        {shown.map((id) => {
+          const team = teamMap.get(id);
+          return (
+            <span
+              key={id}
+              role="button"
+              tabIndex={-1}
+              title={team?.name}
+              onMouseEnter={() => setActive(id)}
+              onClick={(e) => {
+                // тап по эмблеме показывает название, а не открывает турнир
+                e.preventDefault();
+                e.stopPropagation();
+                setActive(id);
+              }}
+              className={clsx('grid aspect-square place-items-center rounded-sm transition', active === id ? 'bg-gold/15 ring-1 ring-gold/60' : 'hover:bg-white/[0.04]')}
+            >
+              <TeamLogo team={team} size={size} />
+            </span>
+          );
+        })}
+        {Array.from({ length: empty }).map((_, i) => (
+          <span key={`e${i}`} className="grid aspect-square place-items-center rounded-sm border border-dashed border-[#2a3446] text-[11px] text-[#56637a]">
+            ?
+          </span>
+        ))}
+      </div>
+      <div className="mt-1.5 h-4 truncate px-0.5 text-center text-[11px] leading-4">
+        {cur ? (
+          <span className="text-white">
+            {cur.name} <span className="font-mono text-mute">· {cur.tag}</span>
+          </span>
+        ) : ids.length ? (
+          <span className="text-mute">{ids.length > max ? `+${ids.length - max} · ` : ''}наведите на эмблему</span>
+        ) : (
+          <span className="text-mute">состав после жеребьёвки</span>
+        )}
+      </div>
+    </aside>
   );
 }
 

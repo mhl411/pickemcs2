@@ -76,6 +76,9 @@ export const REGIONS = ['EU', 'CIS', 'NA', 'SA', 'ASIA', 'OCE', 'MENA'] as const
 
 /** Коды ошибок сервера → человеческие сообщения */
 export const ERROR_TEXT: Record<string, string> = {
+  LOGO_TOO_LARGE: 'Файл эмблемы больше 150 КБ — сожмите или используйте SVG',
+  LOGO_BAD_TYPE: 'Поддерживаются SVG, PNG, WebP, AVIF и JPEG',
+  LOGO_READ_FAILED: 'Не удалось прочитать файл эмблемы',
   AUTH_REQUIRED: 'Войдите, чтобы сохранить прогноз на сервере',
   ACCOUNT_BANNED: 'Аккаунт заблокирован',
   BAD_PAYLOAD: 'Некорректные данные запроса',
