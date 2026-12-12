@@ -110,7 +110,8 @@ do $$ begin
   assert public.effective_tier('00000000-0000-0000-0000-0000000000c3') = 'elite', 'u3 должен быть elite';
   assert public.effective_tier('00000000-0000-0000-0000-0000000000e5') = 'contender', 'u5 должен быть contender';
   assert public.effective_tier('00000000-0000-0000-0000-0000000000d4') is null, 'u4 без подписки';
-  assert (select count(*) from public.pool_contributions) = 7, 'отчисления от 7 оплат';
+  assert (select count(*) from public.pool_contributions) = 0, 'процентное отчисление с оплат выключено (модель VIP-пула)';
+  assert (select price_cents from public.subscription_plans where code = 'club-monthly') = 1999, 'подписка $19.99';
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -178,6 +179,8 @@ reset role;
 -- ---------------------------------------------------------------------
 -- Блокировка: дедлайн прошёл → редактирование запрещено
 -- ---------------------------------------------------------------------
+-- вклад VIP-участника в тесте — $100, чтобы хватило на вывод
+update public.tournaments set vip_entry_contribution_cents = 10000 where id = :'t';
 -- подписки оформлены «до» дедлайна: участие в пуле проверяется на момент первой блокировки
 update public.subscription_payments set period_start = period_start - interval '1 day';
 update public.stages set lock_at = now() - interval '1 minute' where tournament_id = :'t';
@@ -242,6 +245,10 @@ begin
   assert (select used from public.season_shields where user_id = '00000000-0000-0000-0000-0000000000c3') = 1, 'щит списан';
   assert (select count(*) from public.ledger where kind in ('prize_grand', 'prize_master')) = 3, 'ровно 3 начисления';
   assert (select settled_at is not null from public.tournaments where id = v_t), 'турнир закрыт';
+  -- 3 VIP-участника с прогнозом (u2, u3, u5), u4 без подписки не считается: floor(3 × $100 × 90%) = $270
+  assert v_pool = 27000, 'distributable_pool = floor(3 × 10000 × 0.9): ' || v_pool;
+  assert (select (summary ->> 'vip_entrants')::int from public.settlement_runs where ref_id = v_t) = 3, 'VIP-участников 3';
+  assert (select sum(prize_cents) from public.entry_scores where tournament_id = v_t) <= v_pool, 'выплаты ≤ банка';
 end $$;
 
 \if :idem
@@ -357,6 +364,49 @@ select (public.submit_pickem(s.id, (
   from public.stages s join public.tournaments t on t.id = s.tournament_id and t.slug = 'cup-16' \gset
 reset role;
 \if :cup_ok \else \echo 'FAIL cup' \quit \endif
+
+-- ---------------------------------------------------------------------
+-- Перенос: никто не угадал → банк уходит в следующий открытый турнир
+-- ---------------------------------------------------------------------
+insert into public.tournaments (season_id, slug, name, status, starts_at, ends_at, format, playoff_size, vip_entry_contribution_cents)
+select id, 'carry-a', 'Carry A', 'upcoming', now() + interval '1 hour', now() + interval '2 days', 'single_elim', 4, 1000 from public.seasons limit 1;
+update public.stages set status = 'open' where tournament_id = (select id from public.tournaments where slug = 'carry-a');
+with m as (select pm.id, pm.slot from public.playoff_matches pm join public.stages s on s.id = pm.stage_id
+             join public.tournaments t on t.id = s.tournament_id and t.slug = 'carry-a' where pm.round = 1),
+     tm as (select id, row_number() over (order by name) as k from public.teams)
+update public.playoff_matches pm set team_a = (select id from tm where tm.k = m.slot * 2 - 1), team_b = (select id from tm where tm.k = m.slot * 2)
+  from m where m.id = pm.id;
+set role authenticated;
+select tests.as_user(:'u5');
+select public.submit_pickem(s.id, (
+  select jsonb_agg(jsonb_build_object('match_id', pm.id, 'team_id',
+    (select q.team_a from public.playoff_matches q where q.stage_id = s.id and q.round = 1 and q.slot = case when pm.round = 1 then pm.slot else 1 end)))
+  from public.playoff_matches pm where pm.stage_id = s.id))
+  from public.stages s join public.tournaments t on t.id = s.tournament_id and t.slug = 'carry-a';
+reset role;
+update public.stages set lock_at = now() - interval '1 minute' where tournament_id = (select id from public.tournaments where slug = 'carry-a');
+update public.subscription_payments set period_start = period_start - interval '1 day';
+-- в реальности побеждают team_b — у участника все 3 исхода мимо
+update public.playoff_matches pm set winner = pm.team_b from public.stages s join public.tournaments t on t.id = s.tournament_id and t.slug = 'carry-a'
+ where pm.stage_id = s.id and pm.round = 1;
+update public.playoff_matches pm set winner = pm.team_a from public.stages s join public.tournaments t on t.id = s.tournament_id and t.slug = 'carry-a'
+ where pm.stage_id = s.id and pm.round = 2;
+set role authenticated;
+select tests.as_user(:'admin');
+select public.settle_tournament((select id from public.tournaments where slug = 'carry-a')) as carry_summary \gset
+reset role;
+\echo :carry_summary
+do $$
+declare
+  v_a public.tournaments%rowtype;
+begin
+  select * into v_a from public.tournaments where slug = 'carry-a';
+  -- 1 VIP × $10 × 90% = $9 → Grand 60% ($5.40) + Master 25% ($2.25) без победителей → перенос $7.65, сезон $1.35
+  assert v_a.carryover_out_cents = 765, 'перенос 765: ' || v_a.carryover_out_cents;
+  assert v_a.carryover_to is not null, 'есть турнир-получатель';
+  assert (select carryover_in_cents from public.tournaments where id = v_a.carryover_to) >= 765, 'получатель увеличил банк';
+  assert (select coalesce(sum(prize_cents), 0) from public.entry_scores where tournament_id = v_a.id) = 0, 'никому не выплачено';
+end $$;
 
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'

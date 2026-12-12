@@ -4,7 +4,7 @@
 -- =====================================================================
 
 insert into public.club_settings (id, pool_contribution_pct, renewal_grace_days, min_withdrawal_cents, max_open_withdrawals)
-values (1, 30, 3, 1000, 1)
+values (1, 0, 3, 1000, 1)
 on conflict (id) do nothing;
 
 insert into public.tenure_tiers (tier, title, min_months, season_bonus_pct, shields_per_season, priority_payout, vip_access, gold_frame) values
@@ -15,7 +15,7 @@ insert into public.tenure_tiers (tier, title, min_months, season_bonus_pct, shie
 on conflict (tier) do nothing;
 
 insert into public.subscription_plans (code, title, price_cents, currency, period_months, sort) values
-  ('club-monthly', 'Клубная подписка · месяц', 999, 'USD', 1, 1)
+  ('club-monthly', 'Клубная подписка · месяц', 1999, 'USD', 1, 1)
 on conflict (code) do nothing;
 
 insert into public.teams (name, tag, region, color) values
@@ -60,7 +60,7 @@ where not exists (select 1 from public.seasons);
 -- Турнир: создание через триггер добавляет 3 этапа и сетку плей-офф
 insert into public.tournaments (season_id, slug, name, location, status, starts_at, ends_at, base_prize_cents)
 select s.id, 'winter-clash-2026', 'Winter Clash 2026', 'LAN · Арена', 'upcoming',
-       now() + interval '3 days', now() + interval '14 days', 500000
+       now() + interval '3 days', now() + interval '14 days', 0
   from public.seasons s
  where not exists (select 1 from public.tournaments where slug = 'winter-clash-2026')
  order by s.starts_at desc limit 1;
