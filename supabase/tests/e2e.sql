@@ -1,0 +1,311 @@
+-- =====================================================================
+-- Сквозной тест серверной логики: прогнозы → блокировка → результаты →
+-- расчёт (щит, множители, пулы) → идемпотентность → вывод → RLS.
+-- Запуск: supabase/tests/run_local.sh
+-- =====================================================================
+\set ON_ERROR_STOP on
+\pset pager off
+
+create schema if not exists tests;
+grant usage on schema tests to authenticated, anon;
+
+-- ожидать ошибку с заданным текстом
+create or replace function tests.expect_error(p_sql text, p_msg text)
+returns void language plpgsql as $$
+begin
+  execute p_sql;
+  raise exception 'EXPECTED ERROR % BUT STATEMENT SUCCEEDED: %', p_msg, p_sql;
+exception when others then
+  if sqlerrm like 'EXPECTED ERROR%' then raise; end if;
+  if position(p_msg in sqlerrm) = 0 then
+    raise exception 'EXPECTED % GOT %', p_msg, sqlerrm;
+  end if;
+end $$;
+grant execute on function tests.expect_error(text, text) to authenticated, anon;
+
+create or replace function tests.as_user(p_uid uuid) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', coalesce(p_uid::text, ''), false)
+$$;
+grant execute on function tests.as_user(uuid) to authenticated, anon;
+
+-- Идеальный прогноз швейцарки по сиду: 1-2 → 3-0, 3-9 → advance, 10-11 → 0-3
+create or replace function tests.swiss_payload(p_stage uuid, p_swap boolean default false)
+returns jsonb language sql as $$
+  select jsonb_agg(jsonb_build_object('team_id', st.team_id, 'bucket',
+           case
+             when p_swap and st.seed = 1 then 'advance'
+             when p_swap and st.seed = 3 then '3-0'
+             when st.seed <= 2 then '3-0'
+             when st.seed <= 9 then 'advance'
+             else '0-3' end))
+    from public.stage_teams st
+   where st.stage_id = p_stage and st.seed <= 11
+$$;
+grant execute on function tests.swiss_payload(uuid, boolean) to authenticated;
+
+-- Плей-офф: всегда побеждает team_a QF; в SF/финале — команда из верхней половины
+create or replace function tests.playoff_payload(p_stage uuid)
+returns jsonb language sql as $$
+  with qf as (select m.slot, m.team_a from public.playoff_matches m where m.stage_id = p_stage and m.round = 1)
+  select jsonb_agg(x) from (
+    select jsonb_build_object('match_id', m.id, 'team_id',
+             case m.round
+               when 1 then m.team_a
+               when 2 then (select qf.team_a from qf where qf.slot = 2 * m.slot - 1)
+               else (select qf.team_a from qf where qf.slot = 1) end) as x
+      from public.playoff_matches m where m.stage_id = p_stage
+  ) s
+$$;
+grant execute on function tests.playoff_payload(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Пользователи
+-- ---------------------------------------------------------------------
+\set admin '00000000-0000-0000-0000-0000000000a1'
+\set u2    '00000000-0000-0000-0000-0000000000b2'
+\set u3    '00000000-0000-0000-0000-0000000000c3'
+\set u4    '00000000-0000-0000-0000-0000000000d4'
+\set u5    '00000000-0000-0000-0000-0000000000e5'
+
+insert into auth.users (id, email) values
+  (:'admin', 'admin@example.test'), (:'u2', 'perfect@example.test'), (:'u3', 'elite@example.test'),
+  (:'u4', 'free@example.test'), (:'u5', 'contender@example.test');
+insert into public.admins (user_id) values (:'admin');
+
+select count(*) = 5 as profiles_created from public.profiles \gset
+\if :profiles_created
+\else
+  \echo 'FAIL: profiles trigger' \quit
+\endif
+
+create temp table ids as
+select (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id
+         where t.slug = 'winter-clash-2026' and s.ord = 1) as s1,
+       (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id
+         where t.slug = 'winter-clash-2026' and s.ord = 2) as s2,
+       (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id
+         where t.slug = 'winter-clash-2026' and s.ord = 3) as s3,
+       (select id from public.tournaments where slug = 'winter-clash-2026') as t;
+grant select on ids to authenticated;
+select s1, s2, s3, t from ids \gset
+
+-- ---------------------------------------------------------------------
+-- Подписки: u2 — Veteran (2 мес.), u3 — Elite (4 мес., 1 щит), u5 — Contender, u4 — без подписки
+-- ---------------------------------------------------------------------
+set role authenticated;
+select tests.as_user(:'u2');
+select tests.expect_error($$select public.admin_grant_subscription('00000000-0000-0000-0000-0000000000b2', 'club-monthly')$$, 'FORBIDDEN');
+
+select tests.as_user(:'admin');
+select public.admin_grant_subscription(:'u2', 'club-monthly');
+select public.admin_grant_subscription(:'u2', 'club-monthly');
+select public.admin_grant_subscription(:'u3', 'club-monthly') from generate_series(1, 4);
+select public.admin_grant_subscription(:'u5', 'club-monthly');
+reset role;
+
+do $$ begin
+  assert public.effective_tier('00000000-0000-0000-0000-0000000000b2') = 'veteran', 'u2 должен быть veteran';
+  assert public.effective_tier('00000000-0000-0000-0000-0000000000c3') = 'elite', 'u3 должен быть elite';
+  assert public.effective_tier('00000000-0000-0000-0000-0000000000e5') = 'contender', 'u5 должен быть contender';
+  assert public.effective_tier('00000000-0000-0000-0000-0000000000d4') is null, 'u4 без подписки';
+  assert (select count(*) from public.pool_contributions) = 7, 'отчисления от 7 оплат';
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Прогнозы и валидация
+-- ---------------------------------------------------------------------
+set role authenticated;
+
+-- аноним не может сохранять
+select tests.as_user(null);
+select tests.expect_error(format('select public.submit_pickem(%L, %L)', :'s1', '[]'), 'AUTH_REQUIRED');
+
+select tests.as_user(:'u2');
+select tests.expect_error(format($q$select public.submit_pickem(%L, (select jsonb_agg(jsonb_build_object('team_id', team_id, 'bucket', '3-0')) from public.stage_teams where stage_id = %L and seed <= 3))$q$, :'s1', :'s1'), 'BUCKET_OVERFLOW');
+select tests.expect_error(format($q$select public.submit_pickem(%L, (select jsonb_agg(jsonb_build_object('team_id', team_id, 'bucket', '3-0')) from public.stage_teams where stage_id = %L and seed <= 1))$q$, :'s1', :'s2'), 'TEAM_NOT_IN_STAGE');
+select tests.expect_error(format($q$select public.submit_pickem(%L, '[{"team_id":"00000000-0000-0000-0000-000000000001","bucket":"eliminated"}]')$q$, :'s1'), 'INVALID_BUCKET');
+
+-- недопустимая сетка: полуфиналист, не выбранный в своём QF
+select tests.expect_error(format($q$
+  select public.submit_pickem(%L, (
+    select jsonb_build_array(
+      jsonb_build_object('match_id', q1.id, 'team_id', q1.team_a),
+      jsonb_build_object('match_id', sf.id, 'team_id', q1.team_b))
+      from public.playoff_matches q1, public.playoff_matches sf
+     where q1.stage_id = %L and q1.round = 1 and q1.slot = 1
+       and sf.stage_id = %L and sf.round = 2 and sf.slot = 1))$q$, :'s3', :'s3', :'s3'), 'INVALID_PICK');
+
+select public.submit_pickem(:'s1', tests.swiss_payload(:'s1'));
+select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
+select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+select public.submit_bonus_answers(:'t', (select jsonb_agg(jsonb_build_object('question_id', q.id, 'option_id', o.id))
+  from public.bonus_questions q join public.bonus_options o on o.question_id = q.id and o.ord = 1 where q.tournament_id = :'t'));
+
+-- u3: 2 ошибки на Stage 1 (щит переведёт в Master Pool)
+select tests.as_user(:'u3');
+select public.submit_pickem(:'s1', tests.swiss_payload(:'s1', true));
+select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
+select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+
+-- u4 (без подписки) и u5 (contender): идеальные сетки
+select tests.as_user(:'u4');
+select public.submit_pickem(:'s1', tests.swiss_payload(:'s1'));
+select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
+select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+select tests.as_user(:'u5');
+select public.submit_pickem(:'s1', tests.swiss_payload(:'s1'));
+select public.submit_pickem(:'s2', tests.swiss_payload(:'s2'));
+select public.submit_pickem(:'s3', tests.playoff_payload(:'s3'));
+
+-- RLS: прямой записи нет, чужие прогнозы не видны
+select tests.expect_error(format($q$insert into public.swiss_picks (entry_id, stage_id, team_id, bucket) select id, %L, %L, '3-0' from public.pickem_entries limit 1$q$, :'s1', :'s1'), 'permission denied');
+select tests.expect_error($q$update public.wallets set available_cents = 999999$q$, 'permission denied');
+select tests.expect_error($q$update public.profiles set is_banned = false$q$, 'permission denied');
+select tests.expect_error($q$insert into public.teams (name, tag) values ('Hack', 'HACK')$q$, 'row-level security');
+select count(*) = 1 as only_own_entry from public.pickem_entries \gset
+reset role;
+\if :only_own_entry
+\else
+  \echo 'FAIL: RLS pickem_entries' \quit
+\endif
+
+-- ---------------------------------------------------------------------
+-- Блокировка: дедлайн прошёл → редактирование запрещено
+-- ---------------------------------------------------------------------
+-- подписки оформлены «до» дедлайна: участие в пуле проверяется на момент первой блокировки
+update public.subscription_payments set period_start = period_start - interval '1 day';
+update public.stages set lock_at = now() - interval '1 minute' where tournament_id = :'t';
+update public.bonus_questions set lock_at = now() - interval '1 minute' where tournament_id = :'t';
+
+set role authenticated;
+select tests.as_user(:'u2');
+select tests.expect_error(format('select public.submit_pickem(%L, tests.swiss_payload(%L))', :'s1', :'s1'), 'STAGE_LOCKED');
+
+-- ---------------------------------------------------------------------
+-- Результаты (админ) и расчёт
+-- ---------------------------------------------------------------------
+select tests.as_user(:'admin');
+select public.admin_set_swiss_results(st.stage_id, jsonb_agg(jsonb_build_object('team_id', st.team_id, 'bucket',
+         case when st.seed <= 2 then '3-0' when st.seed <= 9 then 'advance' when st.seed <= 11 then '0-3' else 'eliminated' end)))
+  from public.stage_teams st where st.stage_id in (:'s1', :'s2') group by st.stage_id;
+
+select tests.expect_error(format('select public.settle_tournament(%L)', :'t'), 'PLAYOFF_RESULTS_INCOMPLETE');
+
+update public.playoff_matches set winner = team_a where stage_id = :'s3' and round = 1;
+update public.playoff_matches set winner = team_a where stage_id = :'s3' and round = 2;
+update public.playoff_matches set winner = team_a where stage_id = :'s3' and round = 3;
+update public.bonus_questions q set correct_option_id = o.id
+  from public.bonus_options o where o.question_id = q.id and o.ord = 1 and q.tournament_id = :'t';
+
+select public.settle_tournament(:'t') as summary \gset
+\echo :summary
+select (public.settle_tournament(:'t') ->> 'already_settled')::boolean as idem \gset
+reset role;
+
+do $$
+declare
+  v_t uuid := (select id from public.tournaments where slug = 'winter-clash-2026');
+  v_pool bigint := (select (public.get_tournament_pool(v_t) ->> 'total_cents')::bigint);
+  v_grand bigint := floor(v_pool * 60 / 100.0);
+  v_master bigint := floor(v_pool * 25 / 100.0);
+  r record;
+begin
+  -- u2 и u5 — идеальные сетки, делят Grand; u4 без подписки — ничего
+  select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000b2';
+  assert r.mistakes = 0 and r.pool = 'grand' and r.prize_cents = v_grand / 2, 'u2 grand: ' || row_to_json(r);
+  assert r.multiplier = 1.10 and r.season_points = round(r.raw_points * 1.1, 2), 'u2 veteran x1.10';
+  assert r.total_slots = 29, 'слотов 29';
+
+  select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000c3';
+  assert r.mistakes = 2 and r.shield_used and r.effective_mistakes = 1 and r.pool = 'master', 'u3 щит → master: ' || row_to_json(r);
+  assert r.prize_cents = v_master, 'u3 забирает весь master pool';
+  assert r.multiplier = 1.20, 'u3 elite x1.20';
+
+  select * into r from public.entry_scores where user_id = '00000000-0000-0000-0000-0000000000d4';
+  assert not r.is_club and r.pool is null and r.prize_cents = 0 and r.season_points = 0, 'u4 вне клуба';
+
+  assert (select available_cents from public.wallets where user_id = '00000000-0000-0000-0000-0000000000e5') = v_grand / 2, 'u5 wallet';
+  assert (select used from public.season_shields where user_id = '00000000-0000-0000-0000-0000000000c3') = 1, 'щит списан';
+  assert (select count(*) from public.ledger where kind in ('prize_grand', 'prize_master')) = 3, 'ровно 3 начисления';
+  assert (select settled_at is not null from public.tournaments where id = v_t), 'турнир закрыт';
+end $$;
+
+\if :idem
+\else
+  \echo 'FAIL: settle_tournament не идемпотентен' \quit
+\endif
+
+-- результаты после расчёта менять нельзя
+set role authenticated;
+select tests.as_user(:'admin');
+select tests.expect_error(format('update public.playoff_matches set winner = team_b where stage_id = %L and round = 3', :'s3'), 'TOURNAMENT_SETTLED');
+
+-- ---------------------------------------------------------------------
+-- Рейтинг сезона
+-- ---------------------------------------------------------------------
+select tests.as_user(null);
+select rank, username, tier, points from public.season_leaderboard((select id from public.seasons limit 1), 10);
+
+-- ---------------------------------------------------------------------
+-- Вывод призов: Steam, реквизиты (уникальность), заявка, идемпотентность, статусы
+-- ---------------------------------------------------------------------
+select tests.as_user(:'u2');
+select (public.request_withdrawal(gen_random_uuid(), 2000, gen_random_uuid()) ->> 'error') = 'STEAM_REQUIRED' as steam_gate \gset
+select public.link_steam('76561198000000001');
+select (public.add_payout_account('usdt_trc20', 'TQrY8tryqsYVCYS3MFbtffiPp2ccyn4STm') ->> 'ok')::boolean as acc_ok \gset
+select (public.add_payout_account('usdt_trc20', 'not-an-address') ->> 'error') = 'INVALID_DETAILS' as acc_invalid \gset
+
+select tests.as_user(:'u5');
+select (public.add_payout_account('usdt_trc20', ' TQrY8tryqsYVCYS3MFbtffiPp2ccyn4STm ') ->> 'error') = 'PAYOUT_DETAILS_IN_USE' as acc_dupe \gset
+select (public.link_steam('76561198000000001') ->> 'error') = 'STEAM_IN_USE' as steam_dupe \gset
+
+select tests.as_user(:'u2');
+select id as acc from public.payout_accounts limit 1 \gset
+select public.request_withdrawal(:'acc', 2000, '11111111-1111-1111-1111-111111111111') ->> 'id' as wd \gset
+select (public.request_withdrawal(:'acc', 2000, '11111111-1111-1111-1111-111111111111') ->> 'duplicate')::boolean as wd_idem \gset
+select (public.request_withdrawal(:'acc', 2000, gen_random_uuid()) ->> 'error') = 'TOO_MANY_OPEN_WITHDRAWALS' as wd_limit \gset
+select tests.expect_error(format('select public.admin_set_withdrawal_status(%L, %L)', :'wd', 'completed'), 'FORBIDDEN');
+
+select tests.as_user(:'admin');
+select tests.expect_error(format('select public.admin_set_withdrawal_status(%L, %L)', :'wd', 'completed'), 'INVALID_TRANSITION');
+select public.admin_withdrawal_review(:'wd') ? 'abuse_signals' as review_ok \gset
+select public.admin_set_withdrawal_status(:'wd', 'processing');
+select public.admin_set_withdrawal_status(:'wd', 'completed', 'tx: demo');
+reset role;
+
+\if :steam_gate \else \echo 'FAIL steam_gate' \quit \endif
+\if :acc_ok \else \echo 'FAIL acc_ok' \quit \endif
+\if :acc_invalid \else \echo 'FAIL acc_invalid' \quit \endif
+\if :acc_dupe \else \echo 'FAIL acc_dupe' \quit \endif
+\if :steam_dupe \else \echo 'FAIL steam_dupe' \quit \endif
+\if :wd_idem \else \echo 'FAIL wd_idem' \quit \endif
+\if :wd_limit \else \echo 'FAIL wd_limit' \quit \endif
+\if :review_ok \else \echo 'FAIL review' \quit \endif
+
+do $$
+declare
+  v_t uuid := (select id from public.tournaments where slug = 'winter-clash-2026');
+  v_pool bigint := (select (public.get_tournament_pool(v_t) ->> 'total_cents')::bigint);
+  w record;
+begin
+  select * into w from public.wallets where user_id = '00000000-0000-0000-0000-0000000000b2';
+  assert w.held_cents = 0 and w.available_cents = floor(v_pool * 60 / 100.0)::bigint / 2 - 2000, 'кошелёк после выплаты: ' || row_to_json(w);
+  assert (select status from public.withdrawals) = 'completed', 'заявка завершена';
+  assert (select count(*) from public.audit_log where action in ('payout_details_collision', 'steam_collision')) = 2, 'сигналы мультиаккаунта';
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Отмена подписки сбрасывает выслугу
+-- ---------------------------------------------------------------------
+set role authenticated;
+select tests.as_user(:'u3');
+select public.cancel_my_subscription();
+reset role;
+do $$ begin
+  assert (select streak_months from public.memberships where user_id = '00000000-0000-0000-0000-0000000000c3') = 0, 'выслуга сброшена';
+  assert public.effective_tier('00000000-0000-0000-0000-0000000000c3') = 'contender', 'доступ до конца периода как contender';
+end $$;
+
+\echo '=============================='
+\echo 'ALL SERVER TESTS PASSED'
+\echo '=============================='
