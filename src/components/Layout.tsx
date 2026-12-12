@@ -135,14 +135,14 @@ export function SiteLayout() {
         <ScrollReset />
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-2 sm:py-3">
           <Logo />
-          <div className="hidden min-w-0 flex-1 min-[1600px]:block">
+          <div className="hidden min-w-0 flex-1 min-[1360px]:block">
             <SectionNav base="" layoutKey="site" />
           </div>
           <div className="ml-auto">
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto max-w-[1640px] pb-1 min-[1600px]:hidden">
+        <div className="safe-x mx-auto max-w-[1640px] pb-1 min-[1360px]:hidden">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>

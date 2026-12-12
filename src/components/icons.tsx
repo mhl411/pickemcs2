@@ -31,7 +31,6 @@ export function SectionIcon({ name, className }: { name: SectionKey; className?:
           <path {...p} d="M14 9v-1M14 16v-1M6 9v6" />
         </>
       )}
-      {name === 'teams' && <path {...p} d="M12 3 20 6v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6Z M9 12l2 2 4-4" />}
     </svg>
   );
 }

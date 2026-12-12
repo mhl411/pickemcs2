@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -53,10 +54,13 @@ export function AdminTeams() {
   return (
     <div className="space-y-3">
       <SectionTitle
-        kicker="Справочник"
-        title="Команды и база"
+        kicker="Турниры / Pick'Em · справочник"
+        title="База команд"
         right={
           <div className="flex gap-2">
+            <Link to="/admin/tournaments" className="inline-flex h-10 items-center rounded-sm border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">
+              ← К турнирам
+            </Link>
             <input className="field w-56" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} />
             <Button onClick={() => setEdit({ ...blank })}>+ Команда</Button>
           </div>

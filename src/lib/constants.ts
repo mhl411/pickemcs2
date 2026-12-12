@@ -10,7 +10,6 @@ export const SECTIONS = [
   { key: 'season', label: 'Сезонный рейтинг', path: 'season' },
   { key: 'club', label: 'Клубная подписка', path: 'club' },
   { key: 'payouts', label: 'Выплаты и заявки', path: 'payouts' },
-  { key: 'teams', label: 'Команды и база', path: 'teams' },
 ] as const;
 
 export type SectionKey = (typeof SECTIONS)[number]['key'];

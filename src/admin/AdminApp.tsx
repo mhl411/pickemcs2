@@ -25,14 +25,14 @@ export default function AdminApp() {
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-3">
           <Logo />
           <span className="rounded-sm border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Admin</span>
-          <div className="hidden min-w-0 flex-1 min-[1600px]:block">
+          <div className="hidden min-w-0 flex-1 min-[1360px]:block">
             <SectionNav base="/admin" layoutKey="admin" />
           </div>
           <Link to="/tournaments" className="ml-auto whitespace-nowrap text-xs font-bold uppercase tracking-wider text-mute hover:text-white">
             ← На сайт
           </Link>
         </div>
-        <div className="safe-x mx-auto max-w-[1640px] pb-2 min-[1600px]:hidden">
+        <div className="safe-x mx-auto max-w-[1640px] pb-2 min-[1360px]:hidden">
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>
@@ -53,7 +53,7 @@ export default function AdminApp() {
             <Route path="season" element={<AdminSeason />} />
             <Route path="club" element={<AdminClub />} />
             <Route path="payouts" element={<AdminPayouts />} />
-            <Route path="teams" element={<AdminTeams />} />
+            <Route path="tournaments/teams" element={<AdminTeams />} />
             <Route path="*" element={<Navigate to="tournaments" replace />} />
           </Routes>
         )}

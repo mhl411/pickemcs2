@@ -12,7 +12,6 @@ import { TournamentPage } from './features/pickem/TournamentPage';
 import { SeasonPage } from './pages/SeasonPage';
 import { ClubPage } from './pages/ClubPage';
 import { PayoutsPage } from './pages/PayoutsPage';
-import { TeamsPage } from './pages/TeamsPage';
 import { LoginPage } from './pages/LoginPage';
 
 // админка грузится отдельным чанком
@@ -31,7 +30,6 @@ export function App() {
               <Route path="season" element={<SeasonPage />} />
               <Route path="club" element={<ClubPage />} />
               <Route path="payouts" element={<PayoutsPage />} />
-              <Route path="teams" element={<TeamsPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="*" element={<Navigate to="/tournaments" replace />} />
             </Route>

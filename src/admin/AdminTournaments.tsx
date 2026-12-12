@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
@@ -34,6 +35,10 @@ export function AdminTournaments() {
         kicker="Конструктор"
         title="Турниры / Pick'Em"
         right={
+          <div className="flex items-center gap-2">
+          <Link to="/admin/tournaments/teams" className="inline-flex h-10 items-center rounded-sm border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">
+            База команд
+          </Link>
           <Button
             onClick={() => {
               setCreating(true);
@@ -43,6 +48,7 @@ export function AdminTournaments() {
           >
             + Новый турнир
           </Button>
+          </div>
         }
       />
       <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
