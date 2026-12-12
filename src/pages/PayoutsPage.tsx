@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Button, Empty, Field, Panel, SectionTitle } from '../components/ui';
 import { SectionIcon } from '../components/icons';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
@@ -25,6 +26,8 @@ export function PayoutsPage() {
   const [accountId, setAccountId] = useState('');
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const phone = useMediaQuery('(max-width: 767px)');
+  const [ptab, setPtab] = useState<'form' | 'history'>('form');
   // идемпотентность: один ключ на одну попытку заявки (повторный клик не создаст дубль)
   const [requestKey, setRequestKey] = useState(uuid);
 
@@ -61,34 +64,7 @@ export function PayoutsPage() {
     [club, accounts.data, available, min],
   );
 
-  if (!session) {
-    return (
-      <div className="space-y-6">
-        <SectionTitle kicker="Payouts" title="Выплаты и заявки" />
-        <Empty title="Войдите, чтобы увидеть баланс">
-          <Link to="/login" className="text-gold">
-            Войти
-          </Link>
-        </Empty>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <div className="flex items-center gap-2">
-          <SectionIcon name="payouts" className="h-5 w-5 text-gold" />
-          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Выплаты и заявки</h1>
-        </div>
-        <span className="flex items-center gap-1.5 text-xs text-mute">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald" />
-          Все начисления проводятся сервером · леджер с защитой от повторов
-        </span>
-      </div>
-
-      <BriefingLayout
-        briefing={
+  const briefing = (
           <Briefing
             title="Как устроены начисления и вывод"
             headline={<>Доступно к выводу <b className="num text-emerald">{money(available)}</b> · минимум {money(min)}</>}
@@ -114,8 +90,171 @@ export function PayoutsPage() {
               </>
             }
           />
-        }
-      >
+  );
+
+  if (!session) {
+    return (
+      <div className="space-y-6">
+        <SectionTitle kicker="Payouts" title="Выплаты и заявки" />
+        <Empty title="Войдите, чтобы увидеть баланс">
+          <Link to="/login" className="text-gold">
+            Войти
+          </Link>
+        </Empty>
+      </div>
+    );
+  }
+
+  const submit = () =>
+    run('wd', async () => {
+      const r = await api.requestWithdrawal(accountId, cents, requestKey);
+      if (check(r, r.duplicate ? 'Заявка уже создана' : 'Заявка создана и поставлена в очередь')) {
+        setAmount('');
+        setRequestKey(uuid());
+        await Promise.all([withdrawals.reload(), ledger.reload(), refreshClub()]);
+      }
+    });
+
+  if (phone) {
+    const wds = withdrawals.data ?? [];
+    const led = ledger.data ?? [];
+    return (
+      <div className="phone-fit gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
+          <SectionIcon name="payouts" className="h-4 w-4 text-gold" />
+          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white">Выплаты и заявки</h1>
+          <Link to="/account?tab=security" className="ml-auto whitespace-nowrap text-[11px] font-semibold text-sky">
+            Привязки →
+          </Link>
+        </div>
+        <div className="shrink-0">{briefing}</div>
+        <section
+          className="flex shrink-0 items-center gap-3 rounded-md border border-[#2a3446] px-2.5 py-2"
+          style={{ background: 'linear-gradient(160deg, rgb(16 185 129 / 0.08), transparent 50%), #121824' }}
+          aria-label="Призовой баланс"
+        >
+          <div className="leading-none">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald">К выводу</div>
+            <div className="num mt-0.5 text-[22px] font-bold text-white">{money(available)}</div>
+          </div>
+          <dl className="ml-auto grid grid-cols-3 gap-2 text-right text-[10px]">
+            {[
+              ['Турниры', money(wonTournaments), 'text-gold'],
+              ['Сезон', money(wonSeason), 'text-sky'],
+              ['В заявках', money(club?.wallet.held_cents ?? 0), 'text-fog'],
+            ].map(([k, v, c]) => (
+              <div key={k} className="min-w-0">
+                <dt className="uppercase tracking-[0.06em] text-mute">{k}</dt>
+                <dd className={clsx('num text-[12px] font-bold', c)}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <div className="flex shrink-0 gap-1" role="tablist">
+          {(
+            [
+              ['form', 'Вывод'],
+              ['history', `История · ${wds.length + led.length}`],
+            ] as const
+          ).map(([k, l]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={ptab === k}
+              onClick={() => setPtab(k)}
+              className={clsx('h-8 flex-1 whitespace-nowrap rounded-sm border text-[12px] font-semibold', ptab === k ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line text-mute')}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="phone-scroll space-y-2">
+          {ptab === 'form' ? (
+            <>
+              <ul className="grid grid-cols-2 gap-1 text-[11px]">
+                {checklist.map((c) => (
+                  <li key={c.label} className={clsx('flex items-center gap-1.5 rounded-sm border px-2 py-1', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
+                    <span>{c.ok ? '✓' : '○'}</span>
+                    {c.link && !c.ok ? (
+                      <Link to={c.link} className="truncate underline-offset-2">
+                        {c.label}
+                      </Link>
+                    ) : (
+                      <span className="truncate">{c.label}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="space-y-1.5 rounded-md border border-line bg-carbon p-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Новая заявка на вывод</div>
+                <select className="field h-11 py-0" value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label="Реквизиты">
+                  <option value="">— реквизиты —</option>
+                  {accounts.data?.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {PAYOUT_METHODS.find((m) => m.key === a.method)?.label} · {a.details_masked}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex gap-1.5">
+                  <input className="field h-11 min-w-0 flex-1 py-0" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`Сумма, от ${money(min)}`} aria-label="Сумма, USD" />
+                  <Button className="h-11 shrink-0 px-3 text-[13px]" disabled={!accountId || cents <= 0 || !checklist.every((c) => c.ok)} loading={busy === 'wd'} onClick={submit}>
+                    Отправить
+                  </Button>
+                </div>
+                <div className="text-[11px] text-mute">
+                  Одна открытая заявка · {club?.priority_payout ? <span className="text-sky">приоритетная очередь</span> : 'приоритет — с ранга Veteran'}
+                </div>
+              </div>
+              {!accounts.data?.length && (
+                <Link to="/account?tab=security" className="block rounded-sm border border-dashed border-sky/40 px-2.5 py-2 text-[12px] text-sky">
+                  Добавьте Steam ID и кошелёк в профиле → Привязки и безопасность
+                </Link>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Заявки</div>
+              {!wds.length && <div className="text-[12px] text-mute">Заявок пока нет.</div>}
+              {wds.map((w) => (
+                <div key={w.id} className="flex items-center gap-2 rounded-sm border border-line bg-ink px-2.5 py-1.5 text-[12px]">
+                  <span className="num font-bold text-white">{money(w.amount_cents)}</span>
+                  <StatusPill status={w.status} />
+                  <span className="ml-auto text-[11px] text-mute">{dateTime(w.created_at)}</span>
+                </div>
+              ))}
+              <div className="pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Начисления</div>
+              {!led.length && <div className="text-[12px] text-mute">Движений по балансу пока нет.</div>}
+              {led.map((l) => (
+                <div key={l.id} className="flex items-center gap-2 border-b border-line/50 py-1.5 text-[12px]">
+                  <span className="truncate text-fog">{LEDGER_LABEL[l.kind] ?? l.kind}</span>
+                  <span className="shrink-0 text-[11px] text-mute">{dateTime(l.created_at)}</span>
+                  <span className={clsx('num ml-auto shrink-0 font-bold', l.amount_cents >= 0 ? 'text-emerald' : 'text-fog')}>
+                    {l.amount_cents >= 0 ? '+' : ''}
+                    {money(l.amount_cents)}
+                  </span>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex items-center gap-2">
+          <SectionIcon name="payouts" className="h-5 w-5 text-gold" />
+          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Выплаты и заявки</h1>
+        </div>
+        <span className="flex items-center gap-1.5 text-xs text-mute">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald" />
+          Все начисления проводятся сервером · леджер с защитой от повторов
+        </span>
+      </div>
+
+      <BriefingLayout briefing={briefing}>
       <div className="space-y-3">
       <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* ---- Баланс и условия вывода ---- */}
@@ -190,16 +329,7 @@ export function PayoutsPage() {
             className="mt-4 w-full"
             disabled={!accountId || cents <= 0 || !checklist.every((c) => c.ok)}
             loading={busy === 'wd'}
-            onClick={() =>
-              run('wd', async () => {
-                const r = await api.requestWithdrawal(accountId, cents, requestKey);
-                if (check(r, r.duplicate ? 'Заявка уже создана' : 'Заявка создана и поставлена в очередь')) {
-                  setAmount('');
-                  setRequestKey(uuid());
-                  await Promise.all([withdrawals.reload(), ledger.reload(), refreshClub()]);
-                }
-              })
-            }
+            onClick={submit}
           >
             Отправить заявку
           </Button>

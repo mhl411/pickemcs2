@@ -19,10 +19,11 @@ function useWide(query = '(min-width: 1280px)') {
  * Раскладка вкладки: рабочая зона слева + компактный брифинг справа (≥1280px).
  * На узких экранах брифинг стоит сверху свёрнутой плашкой и раскрывается по нажатию.
  */
-export function BriefingLayout({ briefing, children }: { briefing: ReactNode; children: ReactNode }) {
+export function BriefingLayout({ briefing, children, fit }: { briefing: ReactNode; children: ReactNode; fit?: boolean }) {
+  // fit: на телефоне раскладка тянется на всю высоту вкладки, рабочая зона — flex-1
   return (
-    <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="order-2 min-w-0 xl:order-1">{children}</div>
+    <div className={clsx('grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]', fit && 'max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5')}>
+      <div className={clsx('order-2 min-w-0 xl:order-1', fit && 'max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col')}>{children}</div>
       <aside className="order-1 min-w-0 xl:sticky xl:top-[84px] xl:order-2 xl:self-start">{briefing}</aside>
     </div>
   );

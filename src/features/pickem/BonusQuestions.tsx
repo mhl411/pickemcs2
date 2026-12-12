@@ -30,13 +30,13 @@ export function BonusQuestions({
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-mute">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px] text-mute sm:mb-4 sm:gap-3 sm:text-sm">
         <span>
           До <b className="text-gold">{total}</b> бонусных {plural(total, ['очка', 'очков', 'очков'])} в таблицу турнира и сезонный рейтинг.
         </span>
         <span className="rounded-md border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest">без коэффициентов</span>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-1.5 sm:gap-3 lg:grid-cols-2">
         {questions.map((q, qi) => {
           const locked = Date.now() >= Date.parse(q.lock_at) || q.is_void;
           const resolved = !!q.correct_option_id;
@@ -46,25 +46,27 @@ export function BonusQuestions({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: qi * 0.05 }}
-              className="panel p-4"
+              className="panel p-2.5 sm:p-4"
             >
-              <header className="mb-3 flex items-start gap-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-gold/40 bg-gold/10 font-display text-gold">
+              <header className="mb-2 flex items-start gap-2 sm:mb-3 sm:gap-3">
+                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-gold/40 bg-gold/10 font-display text-[13px] text-gold sm:h-9 sm:w-9 sm:rounded-lg sm:text-base">
                   {qi + 1}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-bold leading-snug text-white">{q.prompt}</h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <h3 className="text-[13px] font-bold leading-snug text-white sm:text-base">{q.prompt}</h3>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
                     <span className="font-mono text-[11px] font-bold text-emerald">+{q.points} очк.</span>
                     {q.is_void ? (
                       <span className="label text-ruby">аннулирован</span>
                     ) : (
-                      <LockTimer lockAt={q.lock_at} compact />
+                      <span className="max-sm:origin-left max-sm:scale-[0.85]">
+                        <LockTimer lockAt={q.lock_at} compact />
+                      </span>
                     )}
                   </div>
                 </div>
               </header>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={q.prompt}>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-label={q.prompt}>
                 {q.options.map((o) => {
                   const chosen = draft[q.id] === o.id;
                   const correct = resolved && q.correct_option_id === o.id;
@@ -77,7 +79,7 @@ export function BonusQuestions({
                       disabled={locked}
                       onClick={() => setDraft((d) => ({ ...d, [q.id]: o.id }))}
                       className={clsx(
-                        'min-h-10 whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-semibold transition',
+                        'min-h-9 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-[12px] font-semibold transition sm:min-h-10 sm:rounded-md sm:px-3.5 sm:py-2 sm:text-sm',
                         chosen ? 'border-gold bg-gold/15 text-white' : 'border-line bg-ink text-fog hover:border-fog/40',
                         correct && 'border-emerald bg-emerald/15 text-emerald',
                         resolved && chosen && !correct && 'border-ruby bg-ruby/10 text-red-300',
@@ -94,7 +96,7 @@ export function BonusQuestions({
           );
         })}
       </div>
-      <div className="mt-4 flex justify-end">
+      <div className="sticky bottom-0 mt-2 flex justify-end bg-gradient-to-t from-ink via-ink/90 to-transparent pt-2 sm:static sm:mt-4 sm:bg-none sm:pt-0">
         <Button
           disabled={!dirty || !canSave}
           loading={saving}

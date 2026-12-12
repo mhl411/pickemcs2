@@ -60,7 +60,10 @@ export function SwissBoard({
   matches,
   showResults,
   onFull,
+  phoneView,
 }: {
+  /** телефон: 'picks' — пул команд и корзины на одном экране, 'tree' — сетка раундов во внутренней прокрутке */
+  phoneView?: 'picks' | 'tree';
   stage: Stage;
   teams: Team[];
   slots: SwissSlots;
@@ -77,7 +80,7 @@ export function SwissBoard({
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const groups = stage.variant === 'groups';
   // на телефоне корзины прогноза выносятся над сеткой, чтобы были видны без горизонтальной прокрутки
-  const wide = useMediaQuery('(min-width: 1024px)');
+  const wide = useMediaQuery('(min-width: 1024px)') || phoneView === 'tree';
 
   // итоговые записи команд по сыгранным матчам (для 2:3 / 1:3)
   const records = useMemo(() => {
@@ -190,6 +193,49 @@ export function SwissBoard({
         setOverBucket(null);
       }}
     >
+      {phoneView ? (
+        <div className="flex h-full min-h-0 flex-col gap-1.5">
+          {(phoneView === 'picks' || groups) && (
+            <>
+              <TeamPool teams={teams} slots={slots} locked={locked} selected={selected} dragging={dragging} isOver={overBucket === 'pool'} onSelect={(id) => setSelected((s) => (s === id ? null : id))} compact />
+              {groups ? (
+                <div className="shrink-0">{renderBucket('advance')}</div>
+              ) : (
+                <div className="grid shrink-0 grid-cols-2 gap-1.5">
+                  {bucketsInUse.includes('3-0') && renderBucket('3-0')}
+                  {bucketsInUse.includes('0-3') && renderBucket('0-3')}
+                  {bucketsInUse.includes('advance') && <div className="col-span-2">{renderBucket('advance')}</div>}
+                </div>
+              )}
+              {!groups && (
+                <p className="shrink-0 px-1 text-[11px] leading-snug text-[#b89a7a]">
+                  {locked ? 'Этап закрыт — прогноз только для просмотра.' : 'Тап по команде → выберите корзину внизу, или перетащите эмблему в слот. Тап по слоту с командой — замена.'}
+                </p>
+              )}
+            </>
+          )}
+          {groups && (
+            <div className="phone-scroll grid grid-cols-2 content-start gap-1.5">
+              {groupNames.length ? (
+                groupNames.map((g) => <PoolBox key={g} label={g} matches={matches.filter((m) => m.pool === g)} expected={0} byId={byId} />)
+              ) : (
+                <div className="col-span-2 rounded border border-[#4a3628] bg-[#2a1e16] px-3 py-4 text-center text-[11px] text-[#b89a7a]">Матчи групп появятся после жеребьёвки</div>
+              )}
+            </div>
+          )}
+          {phoneView === 'tree' && !groups && (
+            <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+              <div className="flex w-max items-center gap-2.5 p-1">
+                {SWISS_COLUMNS.map((col, ci) => (
+                  <div key={ci} className="flex w-[138px] flex-col justify-center gap-1.5">
+                    {col.map(renderBox)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="grid gap-3 lg:grid-cols-[176px_minmax(0,1fr)]">
         <TeamPool teams={teams} slots={slots} locked={locked} selected={selected} dragging={dragging} isOver={overBucket === 'pool'} onSelect={(id) => setSelected((s) => (s === id ? null : id))} />
 
@@ -232,6 +278,7 @@ export function SwissBoard({
           )}
         </div>
       </div>
+      )}
 
       <DragOverlay dropAnimation={{ duration: 160, easing: 'ease-out' }}>
         {dragging && byId.get(dragging) ? (
@@ -309,6 +356,7 @@ function TeamPool({
   dragging,
   isOver,
   onSelect,
+  compact,
 }: {
   teams: Team[];
   slots: SwissSlots;
@@ -317,11 +365,12 @@ function TeamPool({
   dragging: string | null;
   isOver: boolean;
   onSelect: (id: string) => void;
+  compact?: boolean;
 }) {
   const { setNodeRef } = useDroppable({ id: 'pool', disabled: locked });
   return (
-    <section ref={setNodeRef} className={clsx('h-fit rounded border bg-[#1f1610] p-2 transition', isOver ? 'border-[#c9a36b]' : 'border-[#3d2c1f]')} aria-label="Команды этапа">
-      <div className="mb-2 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c9a36b]">
+    <section ref={setNodeRef} className={clsx('h-fit shrink-0 rounded border bg-[#1f1610] transition', compact ? 'p-1.5' : 'p-2', isOver ? 'border-[#c9a36b]' : 'border-[#3d2c1f]')} aria-label="Команды этапа">
+      <div className={clsx('flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c9a36b]', compact ? 'mb-1' : 'mb-2')}>
         <span>Команды · {teams.length}</span>
         <span className="font-normal normal-case tracking-normal text-[#9c8064]">тащите в корзину</span>
       </div>
@@ -412,13 +461,13 @@ function BucketBox({ title, tone, hot, muted, children }: { title: string; tone:
   return (
     <div
       className={clsx(
-        'rounded border px-2 pb-2 pt-1.5 transition',
+        'rounded border px-1.5 pb-1.5 pt-1 transition sm:px-2 sm:pb-2 sm:pt-1.5',
         tone === 'in' ? 'border-[#2f7a4c] bg-[#1f4a31]' : 'border-[#7a2a38] bg-[#4d1a24]',
         muted && 'opacity-80',
         hot && 'ring-2 ring-gold',
       )}
     >
-      <div className={clsx('mb-1.5 text-center text-[10px] font-bold uppercase tracking-[0.1em]', tone === 'in' ? 'text-[#b8f0c8]' : 'text-[#f5c2c9]')}>{title}</div>
+      <div className={clsx('mb-1 text-center text-[10px] font-bold uppercase tracking-[0.1em] sm:mb-1.5', tone === 'in' ? 'text-[#b8f0c8]' : 'text-[#f5c2c9]')}>{title}</div>
       <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
     </div>
   );

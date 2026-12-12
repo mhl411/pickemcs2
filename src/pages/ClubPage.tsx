@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { Button, Loader, Modal, Panel } from '../components/ui';
 import { SectionIcon } from '../components/icons';
@@ -15,6 +16,7 @@ export function ClubPage() {
   const { session, club, refreshClub, toast, fail } = useApp();
   const plans = useAsync(() => api.listPlans(), []);
   const tiers = useAsync(() => api.listTiers(), []);
+  const phone = useMediaQuery('(max-width: 767px)');
   const settings = useAsync(() => api.getClubSettings(), []);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -94,6 +96,128 @@ export function ClubPage() {
       }
     />
   );
+
+  const cancelModal = (
+      <Modal open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Отменить Клубную подписку?">
+      <p className="text-sm leading-relaxed text-fog">
+        Текущая выслуга — <b className="text-white">{streak} {plural(streak, ['месяц', 'месяца', 'месяцев'])}</b> ({club?.tier ? TIER_META[club.tier].title : '—'}). После отмены
+        счётчик сбросится до нуля, бонус к очкам и щиты пропадут. Доступ к пулам сохранится до конца оплаченного периода.
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
+          Оставить
+        </Button>
+        <Button variant="danger" loading={busy === 'cancel'} onClick={cancel}>
+          Отменить и сбросить выслугу
+        </Button>
+      </div>
+    </Modal>
+  );
+
+  if (phone) {
+    const statusLine = !session
+      ? 'Войдите, чтобы оформить пропуск и копить выслугу.'
+      : club?.status === 'active'
+        ? `Активен до ${dateShort(club.period_end)}${nextTier ? ` · до ${TIER_META[nextTier.tier].title} ${nextTier.min_months - streak} мес.` : ' · максимальный ранг'}`
+        : club?.status === 'canceled'
+          ? `Отменён — выслуга сброшена · доступ до ${dateShort(club.period_end)}`
+          : 'Без пропуска призовые пулы, сезонный зачёт и вывод недоступны.';
+    const benefits = [
+      { icon: 'tournaments' as const, t: 'Все призовые пулы месяца · RTP 90%', warn: false },
+      { icon: 'club' as const, t: `Продление в течение ${grace} дн. сохраняет выслугу, бонус и щит`, warn: false },
+      { icon: 'payouts' as const, t: 'Отмена или пропуск продления — сброс выслуги до Contender', warn: true },
+    ];
+    return (
+      <div className="phone-fit gap-1.5">
+        <div className="shrink-0">{briefing}</div>
+        <section
+          className={clsx('shrink-0 rounded-md border p-2.5', club?.gold_frame ? 'border-gold/70' : 'border-[#2a3446]')}
+          style={{ background: 'linear-gradient(120deg, rgb(245 158 11 / 0.08), transparent 45%), #121824' }}
+          aria-label="Major Club Pass"
+        >
+          <div className="flex items-center gap-2">
+            <SectionIcon name="club" className="h-4 w-4 shrink-0 text-gold" />
+            <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white">Major Club Pass</h1>
+            <span className="ml-auto num text-[13px] font-bold text-white">
+              {streak}
+              <span className="ml-0.5 text-[10px] font-normal text-mute">мес.</span>
+            </span>
+            <TierBadge tier={club?.tier} />
+          </div>
+          <p className="mt-1 truncate text-[11px] text-mute">{statusLine}</p>
+          <ol className="mt-2 grid grid-cols-4 gap-1" aria-label="Шкала выслуги">
+            {TIER_ORDER.map((key, i) => {
+              const t = cfg.find((x) => x.tier === key);
+              if (!t) return null;
+              const m = TIER_META[key];
+              const isCurrent = i === currentIdx;
+              const isNext = nextTier?.tier === key;
+              const reached = streak >= t.min_months && currentIdx >= i;
+              return (
+                <li
+                  key={key}
+                  className={clsx('relative min-w-0 rounded-sm border px-1 py-1 text-center', isNext && 'border-dashed', !reached && !isNext && 'opacity-55')}
+                  style={{ borderColor: isCurrent ? m.color : isNext ? `${m.color}99` : '#232d3d', background: isCurrent ? 'rgb(0 0 0 / 0.3)' : undefined }}
+                >
+                  <span className="absolute -top-px left-0 h-0.5" style={{ width: reached ? '100%' : isNext ? `${Math.min(100, (streak / t.min_months) * 100)}%` : '0%', background: m.color }} />
+                  <TierIcon tier={key} className="mx-auto h-4 w-4" />
+                  <div className="truncate text-[10px] font-bold uppercase leading-tight" style={{ color: m.color }}>
+                    {key === 'legend' ? 'Legend' : m.title}
+                  </div>
+                  <div className="num text-[12px] font-bold leading-tight" style={{ color: t.season_bonus_pct ? '#10B981' : '#7d8899' }}>
+                    {t.season_bonus_pct ? `+${num(t.season_bonus_pct)}%` : '×1.0'}
+                  </div>
+                  <div className="num text-[10px] text-mute">{t.min_months}+ мес.</div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+        <ul className="phone-scroll space-y-1">
+          {benefits.map((b) => (
+            <li key={b.t} className={clsx('flex items-center gap-2 rounded border bg-[#121824] px-2.5 py-2 text-[12px] leading-snug', b.warn ? 'border-ruby/40 text-red-200' : 'border-line text-fog')}>
+              <SectionIcon name={b.icon} className={clsx('h-4 w-4 shrink-0', b.warn ? 'text-ruby' : 'text-gold')} />
+              {b.t}
+            </li>
+          ))}
+          {club?.club_active && (
+            <li className="flex flex-wrap gap-1 pt-0.5 text-[11px]">
+              <Perk on>+{num(club.season_bonus_pct)}% к очкам</Perk>
+              <Perk on={club.shields_total > 0}>Щит {club.shields_total > 0 ? `${club.shields_total - club.shields_used}/${club.shields_total}` : ''}</Perk>
+              <Perk on={club.vip_access}>VIP-пулы</Perk>
+            </li>
+          )}
+        </ul>
+        <div className="shrink-0 rounded-md border border-gold/40 bg-[#121824] p-2.5">
+          {mainPlan ? (
+            <div className="flex items-center gap-3">
+              <div className="leading-none">
+                <div className="num text-[22px] font-bold text-white">{money(mainPlan.price_cents, mainPlan.currency)}</div>
+                <div className="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-mute">в месяц</div>
+              </div>
+              {session ? (
+                <Button className="h-11 flex-1 !whitespace-normal px-2 text-center text-[13px] leading-tight" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
+                  {club?.status === 'active' ? 'Продлить без потери выслуги' : 'Подключить пропуск'}
+                </Button>
+              ) : (
+                <Link to="/login" className="flex h-11 flex-1 items-center justify-center rounded bg-gold font-display text-[13px] font-semibold uppercase text-ink">
+                  Войти
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div className="text-[12px] text-mute">Тарифы не настроены.</div>
+          )}
+          {club?.status === 'active' && (
+            <button className="mt-1.5 w-full text-center text-[11px] text-mute underline-offset-2 active:text-ruby" onClick={() => setConfirmCancel(true)}>
+              Отменить подписку (выслуга сбросится)
+            </button>
+          )}
+        </div>
+        {cancelModal}
+      </div>
+    );
+  }
 
   return (
     <BriefingLayout briefing={briefing}>
@@ -281,20 +405,7 @@ export function ClubPage() {
         </div>
       )}
 
-      <Modal open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Отменить Клубную подписку?">
-        <p className="text-sm leading-relaxed text-fog">
-          Текущая выслуга — <b className="text-white">{streak} {plural(streak, ['месяц', 'месяца', 'месяцев'])}</b> ({club?.tier ? TIER_META[club.tier].title : '—'}). После отмены
-          счётчик сбросится до нуля, бонус к очкам и щиты пропадут. Доступ к пулам сохранится до конца оплаченного периода.
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
-            Оставить
-          </Button>
-          <Button variant="danger" loading={busy === 'cancel'} onClick={cancel}>
-            Отменить и сбросить выслугу
-          </Button>
-        </div>
-      </Modal>
+      {cancelModal}
     </div>
     </BriefingLayout>
   );

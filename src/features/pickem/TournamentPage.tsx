@@ -9,12 +9,15 @@ import type { BonusAnswer, ResultBucket, Stage, Team, TournamentBundle } from '.
 import { Badge, Button, Empty, Loader, Panel } from '../../components/ui';
 import { PrizePool } from '../../components/PrizePool';
 import { LockTimer } from '../../components/LockTimer';
+import { useCountdown } from '../../hooks/useCountdown';
 import { TierBadge } from '../../components/club';
 import { dateShort, money, num } from '../../lib/format';
 import { FORMAT_LABEL, stageTabLabel } from '../../lib/constants';
 import { SwissBoard } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
 import { BonusQuestions } from './BonusQuestions';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { Modal } from '../../components/ui';
 import {
   emptySlots,
   filledCount,
@@ -50,6 +53,10 @@ export function TournamentPage() {
   const [playoff, setPlayoff] = useState<PlayoffPicks>({});
   const [saving, setSaving] = useState(false);
   const [, tick] = useState(0);
+  // телефон: экран вкладки без скролла страницы — своя компоновка
+  const phone = useMediaQuery('(max-width: 767px)');
+  const [swissView, setSwissView] = useState<'picks' | 'tree'>('picks');
+  const [infoOpen, setInfoOpen] = useState(false);
 
   // перерисовка раз в 30 с, чтобы статус lock на вкладках обновлялся сам
   useEffect(() => {
@@ -149,6 +156,101 @@ export function TournamentPage() {
     stage && (stage.kind === 'swiss' ? setSwiss((x) => ({ ...x, [stage.id]: saved.swiss[stage.id] ?? emptySlots(stage) })) : setPlayoff(saved.playoff));
   const lockAt = stage?.lock_at ?? b.questions[0]?.lock_at ?? t.starts_at;
 
+  if (phone) {
+    const season = seasons.data?.find((x) => x.id === t.season_id) ?? null;
+    return (
+      <div className="phone-fit gap-1.5">
+        <PhoneHead
+          bundle={b}
+          pool={pool.data ?? null}
+          lockAt={lockAt}
+          forcedLocked={!!stage && (stage.status === 'locked' || stage.status === 'settled')}
+          stageLocked={stage ? isLocked(stage) : false}
+          vipBlocked={vipBlocked}
+          onInfo={() => setInfoOpen(true)}
+        />
+        <PhoneTabs
+          bundle={b}
+          tabs={tabs}
+          active={tab}
+          onSelect={setTab}
+          progress={progressOf}
+          dirty={(st) => !!st && !isLocked(st) && dirtyOf(st)}
+          onReload={reload}
+          action={
+            canEdit && stage ? (
+              session ? (
+                <button
+                  onClick={() => save(stage)}
+                  disabled={!dirty || saving}
+                  className={clsx(
+                    'h-8 whitespace-nowrap rounded-sm px-2.5 font-display text-[12px] font-semibold uppercase tracking-[0.05em] transition',
+                    dirty ? 'bg-gold text-ink' : 'border border-line text-mute',
+                  )}
+                >
+                  {saving ? '…' : dirty ? 'Зафиксировать' : '✓ Сохранено'}
+                </button>
+              ) : (
+                <Link to="/login" className="flex h-8 items-center rounded-sm bg-gold px-2.5 font-display text-[12px] font-semibold uppercase text-ink">
+                  Войти
+                </Link>
+              )
+            ) : null
+          }
+        />
+        {stage?.kind === 'swiss' && (stage.variant !== 'groups' || hasResults) && (
+          <div className="flex shrink-0 items-center gap-1 text-[11px]">
+            {stage.variant !== 'groups' &&
+              (['picks', 'tree'] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setSwissView(v)}
+                  className={clsx(
+                    'h-7 whitespace-nowrap rounded-sm border px-2.5 font-semibold transition',
+                    swissView === v ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line text-mute',
+                  )}
+                >
+                  {v === 'picks' ? 'Прогноз' : 'Сетка раундов'}
+                </button>
+              ))}
+            {hasResults && (
+              <label className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-fog">
+                <input type="checkbox" className="h-4 w-4 accent-[#10B981]" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} />
+                Результаты
+              </label>
+            )}
+          </div>
+        )}
+        <div className={clsx('min-h-0 flex-1', stage ? 'overflow-hidden' : 'phone-scroll')}>
+          {stage ? (
+            <StageView
+              bundle={b}
+              stage={stage}
+              teamMap={teamMap}
+              swiss={swiss[stage.id] ?? emptySlots(stage)}
+              showResults={showResults}
+              setSwiss={(s) => setSwiss((x) => ({ ...x, [stage.id]: s }))}
+              playoff={playoff}
+              setPlayoff={setPlayoff}
+              locked={isLocked(stage) || vipBlocked}
+              phoneView={swissView}
+            />
+          ) : (
+            <BonusQuestions questions={b.questions} answers={entry.data?.bonus ?? []} onSave={saveBonus} saving={saving} canSave={!vipBlocked} />
+          )}
+        </div>
+        <Modal open={infoOpen} onClose={() => setInfoOpen(false)} title={`${t.name} · фонд и правила`}>
+          <div className="space-y-3">
+            <ParticipationCard isVip={t.is_vip} vipBlocked={vipBlocked} />
+            {entry.data?.score && <ScoreCard score={entry.data.score} />}
+            {pool.data && <PrizePool pool={pool.data} />}
+            <RulesCard season={season} always />
+          </div>
+        </Modal>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3 pb-6">
       <TopBar
@@ -216,7 +318,9 @@ function StageView({
   setPlayoff,
   locked,
   showResults,
+  phoneView,
 }: {
+  phoneView?: 'picks' | 'tree';
   bundle: TournamentBundle;
   stage: Stage;
   teamMap: Map<string, Team>;
@@ -256,9 +360,9 @@ function StageView({
   }, [stage, results, swiss, bundle.matches, playoff]);
 
   return (
-    <div className="warm-board rounded border border-[#3d2c1f] p-2 sm:p-3">
+    <div className={clsx('warm-board rounded border border-[#3d2c1f] p-2 sm:p-3', phoneView && 'flex h-full min-h-0 flex-col p-1.5')}>
       {hits && (
-        <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
+        <div className={clsx('mb-2 flex flex-wrap items-center gap-3 text-xs', phoneView && 'mb-1.5 shrink-0 gap-2 text-[11px]')}>
           <span className="rounded-sm border border-[#5a4330] bg-black/20 px-2 py-0.5">
             Попаданий <b className="num text-emerald">{hits.hit}</b>
             <span className="text-mute"> / {hits.total}</span>
@@ -268,7 +372,7 @@ function StageView({
               </>
             )}
           </span>
-          <span className="text-[#b89a7a]">Зелёный — угадано, красный — ошибка</span>
+          <span className={clsx('text-[#b89a7a]', phoneView && 'hidden')}>Зелёный — угадано, красный — ошибка</span>
         </div>
       )}
       {stage.kind === 'swiss' ? (
@@ -282,13 +386,14 @@ function StageView({
             results={results}
             matches={bundle.swissMatches.filter((m) => m.stage_id === stage.id)}
             showResults={showResults}
+            phoneView={phoneView}
             onFull={(l) => toast(`Корзина «${l}» заполнена — уберите команду или бросьте на занятый слот для замены`)}
           />
         ) : (
           <Empty title="Состав этапа ещё не определён">Команды появятся, когда администратор зафиксирует участников.</Empty>
         )
       ) : (
-        <div>
+        <div className={clsx(phoneView && 'min-h-0 flex-1')}>
           <PlayoffBracket
             matches={bundle.matches.filter((m) => m.stage_id === stage.id)}
             teams={teamMap}
@@ -296,6 +401,7 @@ function StageView({
             onChange={setPlayoff}
             locked={locked}
             onReject={(m) => toast(m)}
+            compact={!!phoneView}
           />
         </div>
       )}
@@ -564,7 +670,7 @@ function ScoreCard({ score }: { score: NonNullable<import('../../lib/types').MyE
   );
 }
 
-function RulesCard({ season }: { season: import('../../lib/types').Season | null }) {
+function RulesCard({ season, always }: { season: import('../../lib/types').Season | null; always?: boolean }) {
   if (!season) return null;
   const m = season.stage_multipliers;
   const cells: [string, string][] = [
@@ -574,7 +680,7 @@ function RulesCard({ season }: { season: import('../../lib/types').Season | null
     ['Множители этапов', `×${m[0]} · ×${m[1]} · ×${m[2]}`],
   ];
   return (
-    <div className="hidden rounded-lg border border-line bg-carbon p-4 sm:block">
+    <div className={clsx('rounded-lg border border-line bg-carbon p-4', !always && 'hidden sm:block')}>
       <div className="label mb-3">Как считаются очки · {season.name}</div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {cells.map(([k, v]) => (
@@ -588,6 +694,144 @@ function RulesCard({ season }: { season: import('../../lib/types').Season | null
         Ошибка — неверный или пустой слот в корзинах этапов и в плей-офф. <b className="text-gold">0 ошибок</b> — доля Grand Pick’Em Pool, <b className="text-emerald">1 ошибка</b> — доля Master
         Pool. Очки всех турниров суммируются в сезонный рейтинг с бонусом выслуги.
       </p>
+    </div>
+  );
+}
+
+// =============================================================================== телефон
+
+/** Шапка турнира на телефоне: название, статус приёма, таймер и три ключевые суммы — ~90px высоты */
+function PhoneHead({
+  bundle,
+  pool,
+  lockAt,
+  forcedLocked,
+  stageLocked,
+  vipBlocked,
+  onInfo,
+}: {
+  bundle: TournamentBundle;
+  pool: import('../../lib/types').PoolInfo | null;
+  lockAt: string;
+  forcedLocked: boolean;
+  stageLocked: boolean;
+  vipBlocked: boolean;
+  onInfo: () => void;
+}) {
+  const t = bundle.tournament;
+  const { club, session } = useApp();
+  const figures = [
+    { k: `Фонд · RTP ${pool ? num(pool.rtp_bps / 100) : 90}%`, v: pool ? dollars(pool.total_cents) : '—', c: 'text-white' },
+    { k: '100% исходов', v: pool ? dollars(pool.grand_cents) : '—', c: 'text-gold' },
+    { k: '1 ошибка', v: pool ? dollars(pool.master_cents) : '—', c: 'text-emerald' },
+  ];
+  return (
+    <section className="panel shrink-0 overflow-hidden" aria-label="Турнир">
+      <div className="flex items-center gap-2 px-2.5 pt-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em]">
+            <span className={clsx('flex items-center gap-1 whitespace-nowrap', stageLocked ? 'text-red-300' : 'text-emerald')}>
+              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d={stageLocked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
+              </svg>
+              {stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
+            </span>
+            {t.is_vip && <span className="rounded-sm bg-gold px-1 text-ink">VIP</span>}
+            {session && !vipBlocked && (
+              <span
+                className={clsx('h-1.5 w-1.5 shrink-0 rounded-full', club?.club_active ? 'bg-emerald' : 'bg-mute')}
+                title={club?.club_active ? 'Вы в призовом пуле' : 'Без подписки — вне пула'}
+                aria-label={club?.club_active ? 'в призовом пуле' : 'вне пула'}
+              />
+            )}
+          </div>
+          <h1 className="truncate font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{t.name}</h1>
+        </div>
+        <PhoneTimer lockAt={lockAt} forcedLocked={forcedLocked} />
+        <button onClick={onInfo} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-line text-[13px] font-bold text-fog" aria-label="Призовой фонд и правила">
+          i
+        </button>
+      </div>
+      <dl className="mt-1.5 grid grid-cols-3 border-t border-line">
+        {figures.map((f, i) => (
+          <div key={f.k} className={clsx('min-w-0 px-2 py-1', i > 0 && 'border-l border-line')}>
+            <dt className="truncate text-[10px] uppercase tracking-[0.06em] text-mute">{f.k}</dt>
+            <dd className={clsx('num truncate text-[13px] font-bold leading-tight', f.c)}>{f.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function PhoneTimer({ lockAt, forcedLocked }: { lockAt: string; forcedLocked: boolean }) {
+  const c = useCountdown(lockAt);
+  const locked = forcedLocked || c.done;
+  const urgent = !locked && c.total < 3_600_000;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    <div className={clsx('shrink-0 rounded-sm border px-1.5 py-0.5 text-right', locked ? 'border-ruby/40 bg-ruby/10 text-red-300' : urgent ? 'border-ruby/50 bg-ruby/10 text-red-200' : 'border-gold/40 bg-gold/10 text-amber-100')}>
+      <div className="text-[9px] font-bold uppercase tracking-[0.1em] opacity-70">{locked ? 'этап' : 'lock через'}</div>
+      <div className="num text-[12px] font-bold leading-tight">
+        {locked ? 'LOCKED' : `${c.days > 0 ? `${c.days}д ` : ''}${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`}
+      </div>
+    </div>
+  );
+}
+
+function PhoneTabs({
+  bundle,
+  tabs,
+  active,
+  onSelect,
+  progress,
+  dirty,
+  onReload,
+  action,
+}: {
+  bundle: TournamentBundle;
+  tabs: { key: TabKey; stage?: Stage }[];
+  active: TabKey;
+  onSelect: (k: TabKey) => void;
+  progress: (s?: Stage) => string;
+  dirty: (s?: Stage) => boolean;
+  onReload: () => void;
+  action: ReactNode;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <div className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto rounded-sm border border-line bg-carbon" role="tablist" aria-label="Стадии турнира">
+        {tabs.map(({ key, stage: st }, i) => {
+          const bucketIndex = st ? bundle.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length : 0;
+          const on = active === key;
+          const locked = st ? isLocked(st) : false;
+          return (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={on}
+              onClick={() => onSelect(key)}
+              className={clsx('relative flex h-8 shrink-0 items-center gap-1 whitespace-nowrap px-2', i > 0 && 'border-l border-line', on && 'bg-carbon-2')}
+            >
+              {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-gold" />}
+              <span className={clsx('font-display text-[12px] uppercase', on ? 'text-white' : 'text-mute')}>{st ? stageTabLabel(st, bucketIndex) : 'Бонусы'}</span>
+              <span className={clsx('num text-[10px] font-bold', locked ? 'text-mute' : on ? 'text-gold' : 'text-fog')}>{progress(st)}</span>
+              {locked && (
+                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-red-300" fill="none" stroke="currentColor" strokeWidth="3" aria-label="закрыт">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              )}
+              {dirty(st) && <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-label="не сохранено" />}
+            </button>
+          );
+        })}
+      </div>
+      <button onClick={onReload} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-line text-mute" aria-label="Обновить данные">
+        ↻
+      </button>
+      {action}
     </div>
   );
 }

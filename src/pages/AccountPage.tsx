@@ -21,7 +21,7 @@ type Tab = 'history' | 'finance' | 'security';
  * Изменять здесь можно лишь привязки — через те же RPC, что и в «Выплатах» (link_steam, add/remove_payout_account).
  */
 export function AccountPage() {
-  const { session, club, refreshClub, toast, fail } = useApp();
+  const { session, ready, club, refreshClub, toast, fail } = useApp();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = (['history', 'finance', 'security'].includes(params.get('tab') ?? '') ? params.get('tab') : 'history') as Tab;
@@ -30,6 +30,7 @@ export function AccountPage() {
   const history = useAsync(() => (session ? api.getMyPickemHistory() : Promise.resolve([])), [session?.userId]);
   const finance = useAsync(() => (session ? api.getMyFinanceHistory() : Promise.resolve({ withdrawals: [], ledger: [] })), [session?.userId]);
 
+  if (!ready) return <Loader />;
   if (!session) return <Navigate to="/login" replace />;
   if (account.loading && !account.data) return <Loader />;
   const a = account.data;
@@ -42,25 +43,25 @@ export function AccountPage() {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+    <div className="phone-fit gap-1.5 md:space-y-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
         <div className="flex items-center gap-2">
-          <UserIcon className="h-5 w-5 text-gold" />
-          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Аккаунт игрока</h1>
+          <UserIcon className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
+          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl sm:font-normal sm:normal-case sm:tracking-normal">Аккаунт игрока</h1>
         </div>
         <span className="hidden text-xs text-mute sm:inline">История прогнозов, выплаты, подписка и привязки в одном месте</span>
-        <Button variant="ghost" size="sm" className="ml-auto" onClick={() => api.signOut().then(() => nav('/tournaments'))}>
+        <Button variant="ghost" size="sm" className="ml-auto max-md:h-7 max-md:px-2" onClick={() => api.signOut().then(() => nav('/tournaments'))}>
           Выйти
         </Button>
       </div>
 
-      <BriefingLayout briefing={<AccountBriefing a={a} bonusPct={club?.season_bonus_pct ?? 0} />}>
-        <div className="space-y-3">
+      <BriefingLayout fit briefing={<AccountBriefing a={a} bonusPct={club?.season_bonus_pct ?? 0} />}>
+        <div className="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 md:space-y-3">
           <ProfileHeader a={a} tierColor={tier?.color} />
 
-          <section className="rounded-md border border-line bg-[#11161F]">
+          <section className="rounded-md border border-line bg-[#11161F] max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
             <Tabs<Tab>
-              className="px-2"
+              className="shrink-0 px-2 max-md:[&_button]:px-2.5 max-md:[&_button]:py-2 max-md:[&_button]:text-[12px]"
               value={tab}
               onChange={(k) => setParams(k === 'history' ? {} : { tab: k }, { replace: true })}
               items={[
@@ -69,7 +70,7 @@ export function AccountPage() {
                 { key: 'security', label: 'Привязки и безопасность', badge: <VerifyDot s={a.verification.status} /> },
               ]}
             />
-            <div className="p-3">
+            <div className="phone-scroll p-3 max-md:p-2">
               {tab === 'history' &&
                 (history.loading && !history.data ? <Loader /> : <PickemHistory rows={history.data ?? []} loadPicks={(id) => api.getMyStagePicks(id)} />)}
               {tab === 'finance' &&
@@ -119,47 +120,52 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
   ];
   return (
     <section
-      className={clsx('relative overflow-hidden rounded-md border p-3.5 sm:p-4', a.tier === 'legend' ? 'border-gold/60' : 'border-[#2a3446]')}
+      className={clsx('relative shrink-0 overflow-hidden rounded-md border p-2.5 sm:p-4', a.tier === 'legend' ? 'border-gold/60' : 'border-[#2a3446]')}
       style={{ background: 'linear-gradient(120deg, rgb(245 158 11 / 0.07), transparent 45%), #121824' }}
       aria-label="Сводка профиля"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar name={a.username} gold={a.tier === 'legend'} size={52} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-y-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <span className="sm:hidden">
+            <Avatar name={a.username} gold={a.tier === 'legend'} size={36} />
+          </span>
+          <span className="hidden sm:block">
+            <Avatar name={a.username} gold={a.tier === 'legend'} size={52} />
+          </span>
           <div className="min-w-0">
-            <div className="truncate font-display text-2xl font-semibold leading-none text-white">{a.username}</div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="truncate font-display text-[17px] font-semibold leading-none text-white sm:text-2xl">{a.username}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:mt-1.5">
               <TierBadge tier={a.tier} />
               <span className="num text-[11px] text-mute">{m?.streak_months ?? 0} мес. подряд</span>
               <VerifyPill status={a.verification.status} />
             </div>
-            <div className="mt-1 font-mono text-[10px] tracking-[0.12em] text-[#56637a]">
+            <div className="mt-1 hidden font-mono text-[10px] tracking-[0.12em] text-[#56637a] sm:block">
               ID {a.user_id.slice(0, 8).toUpperCase()}
               {a.created_at && <> · в клубе с {dateShort(a.created_at)}</>}
             </div>
           </div>
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line sm:max-w-md sm:ml-auto">
-          <div className="bg-[#0b0f17] px-3 py-2">
+          <div className="bg-[#0b0f17] px-2.5 py-1.5 sm:px-3 sm:py-2">
             <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">Major Club Pass</div>
             <div className={clsx('text-sm font-bold', active ? 'text-white' : 'text-fog')} style={active && tierColor ? { color: tierColor } : undefined}>
               {a.plan ? `${money(a.plan.price_cents, a.plan.currency)}/мес` : 'Подписка'}
             </div>
             <div className="truncate text-[11px] text-mute">{subText}</div>
           </div>
-          <Link to="/payouts" className="bg-[#0b0f17] px-3 py-2 transition-colors hover:bg-[#121824]">
+          <Link to="/payouts" className="bg-[#0b0f17] px-2.5 py-1.5 transition-colors hover:bg-[#121824] sm:px-3 sm:py-2">
             <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">Доступно к выводу</div>
-            <div className="num text-lg font-bold leading-tight text-emerald">{money(a.wallet.available_cents)}</div>
+            <div className="num text-[15px] font-bold leading-tight text-emerald sm:text-lg">{money(a.wallet.available_cents)}</div>
             <div className="text-[11px] text-mute">в заявках {money(a.wallet.held_cents)}</div>
           </Link>
         </div>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-4">
+      <dl className="mt-2 grid grid-cols-4 gap-px overflow-hidden rounded border border-line bg-line sm:mt-3">
         {kpis.map((x) => (
-          <div key={x.k} className="bg-[#0b0f17] px-3 py-2">
-            <dt className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">{x.k}</dt>
-            <dd className={clsx('num text-lg font-bold leading-tight', x.tone)}>{x.v}</dd>
-            {x.sub && <dd className="text-[10px] text-mute">{x.sub}</dd>}
+          <div key={x.k} className="min-w-0 bg-[#0b0f17] px-1.5 py-1 sm:px-3 sm:py-2">
+            <dt className="truncate text-[9px] font-bold uppercase tracking-[0.1em] text-mute sm:tracking-[0.14em]">{x.k}</dt>
+            <dd className={clsx('num truncate text-[13px] font-bold leading-tight sm:text-lg', x.tone)}>{x.v}</dd>
+            {x.sub && <dd className="hidden truncate text-[10px] text-mute sm:block">{x.sub}</dd>}
           </div>
         ))}
       </dl>

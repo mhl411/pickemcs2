@@ -13,16 +13,16 @@ import { TIER_META } from '../lib/constants';
 export function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="CS2 Pick'Em Club — на главную">
-      <svg viewBox="0 0 40 40" className="h-9 w-9" aria-hidden>
+      <svg viewBox="0 0 40 40" className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden>
         <rect x="1" y="1" width="38" height="38" rx="3" fill="#11161F" stroke="#2E3A4E" />
         <path d="M8 8h6M8 8v6M32 8h-6M32 8v6M8 32h6M8 32v-6M32 32h-6M32 32v-6" stroke="#F59E0B" strokeWidth="1.6" />
         <path d="M13.5 20.5l4.5 4.5 8.5-10" fill="none" stroke="#F59E0B" strokeWidth="3" strokeLinecap="square" />
       </svg>
       <div className="leading-none">
-        <div className="font-display text-[19px] font-semibold uppercase tracking-[0.04em] text-white">
+        <div className="font-display text-[17px] font-semibold uppercase tracking-[0.04em] text-white sm:text-[19px]">
           Pick<span className="text-gold">’</span>Em
         </div>
-        <div className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.28em] text-mute">CS2 Major Club</div>
+        <div className="mt-0.5 hidden text-[9px] font-bold uppercase tracking-[0.28em] text-mute min-[400px]:block">CS2 Major Club</div>
       </div>
     </Link>
   );
@@ -75,6 +75,8 @@ export function ScrollReset() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    // на телефоне прокручивается не окно, а рабочая зона вкладки
+    document.getElementById('app-scroll')?.scrollTo({ top: 0 });
   }, [pathname]);
   return null;
 }
@@ -139,11 +141,11 @@ export function SiteLayout() {
   const loc = useLocation();
   const { club } = useApp();
   return (
-    <div className="min-h-dvh">
+    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden pt-[env(safe-area-inset-top)] md:block md:h-auto md:max-h-none md:min-h-dvh md:overflow-visible md:pt-0">
       {api.mode === 'demo' && <DemoBanner />}
-      <header className="sticky top-0 z-40 border-b border-line bg-[#0b0f17]">
+      <header className="z-40 shrink-0 border-b border-line bg-[#0b0f17] md:sticky md:top-0">
         <ScrollReset />
-        <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-2 sm:py-3">
+        <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-1.5 sm:py-3">
           <Logo />
           <div className="hidden min-w-0 flex-1 min-[1360px]:block">
             <SectionNav base="" layoutKey="site" />
@@ -152,20 +154,22 @@ export function SiteLayout() {
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto max-w-[1640px] pb-1 min-[1360px]:hidden">
+        <div className="safe-x mx-auto max-w-[1640px] pb-0 sm:pb-1 min-[1360px]:hidden">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
-      <motion.main
-        key={loc.pathname.split('/')[1]}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="safe-x mx-auto max-w-[1640px] py-3 safe-bottom sm:py-4"
-      >
-        <Outlet />
-      </motion.main>
-      <footer className="safe-x mx-auto max-w-[1640px] border-t border-line py-6 text-xs text-mute safe-bottom">
+      <div id="app-scroll" className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain md:overflow-visible">
+        <motion.main
+          key={loc.pathname.split('/')[1]}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="safe-x mx-auto h-full max-w-[1640px] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:h-auto md:py-4"
+        >
+          <Outlet />
+        </motion.main>
+      </div>
+      <footer className="safe-x mx-auto hidden max-w-[1640px] border-t border-line py-6 text-xs text-mute safe-bottom md:block">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>CS2 Pick’Em Club — конкурс прогнозистов по очкам, без букмекерских коэффициентов.</span>
           {club?.is_admin && (
@@ -181,9 +185,9 @@ export function SiteLayout() {
 
 export function DemoBanner() {
   return (
-    <div className="relative z-50 border-b border-gold/30 bg-gold/10 text-amber-100">
-      <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-3 py-1.5 text-[11px] font-semibold">
-        <span className="hazard h-3 w-6 shrink-0 rounded-sm" aria-hidden />
+    <div className="relative z-50 shrink-0 border-b border-gold/30 bg-gold/10 text-amber-100">
+      <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-2 py-1 text-[10px] font-semibold sm:gap-3 sm:py-1.5 sm:text-[11px]">
+        <span className="hazard h-2.5 w-5 shrink-0 rounded-sm sm:h-3 sm:w-6" aria-hidden />
         <span className="truncate">
           Демо-режим: данные в браузере, расчёт призов и вывод недоступны. Подключите Supabase в <code className="font-mono">.env</code>.
         </span>

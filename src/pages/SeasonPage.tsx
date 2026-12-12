@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Empty, Loader, Panel } from '../components/ui';
 import { Avatar, TierBadge, TierIcon } from '../components/club';
 import { SectionIcon } from '../components/icons';
@@ -22,6 +23,7 @@ const MEDAL = [
 export function SeasonPage() {
   const { session, club } = useApp();
   const seasons = useAsync(() => api.listSeasons(), []);
+  const phone = useMediaQuery('(max-width: 767px)');
   const [seasonId, setSeasonId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,29 +49,7 @@ export function SeasonPage() {
   const share = (rank: number) => Math.floor((fund * (season.payout_table[rank - 1] ?? 0)) / 100);
   const podium = [rows[1], rows[0], rows[2]]; // 2 · 1 · 3
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <SectionIcon name="season" className="h-5 w-5 text-gold" />
-          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Сезонный рейтинг</h1>
-        </div>
-        <span className="text-xs text-mute">
-          {season.name} · {dateShort(season.starts_at)} — {dateShort(season.ends_at)}
-        </span>
-        {(seasons.data?.length ?? 0) > 1 && (
-          <select className="field ml-auto h-10 w-auto py-1" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
-            {seasons.data!.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      <BriefingLayout
-        briefing={
+  const briefing = (
           <Briefing
             title="Сезонная лига прогнозистов"
             headline={<>Фонд <b className="num text-gold">{money(fund)}</b> · чемпиону {money(share(1))}</>}
@@ -117,8 +97,131 @@ export function SeasonPage() {
               </>
             }
           />
-        }
-      >
+  );
+
+  if (phone) {
+    return (
+      <div className="phone-fit gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
+          <SectionIcon name="season" className="h-4 w-4 text-gold" />
+          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white">Сезонный рейтинг</h1>
+          {(seasons.data?.length ?? 0) > 1 ? (
+            <select className="field ml-auto h-8 w-auto max-w-[45%] py-0" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
+              {seasons.data!.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="ml-auto truncate text-[11px] text-mute">{season.name}</span>
+          )}
+        </div>
+        <div className="shrink-0">{briefing}</div>
+        {/* подиум: три компактные плашки */}
+        <div className="grid shrink-0 grid-cols-3 gap-1.5">
+          {[0, 1, 2].map((i) => {
+            const r = rows[i];
+            const m = MEDAL[i];
+            return (
+              <div key={i} className="min-w-0 rounded border px-1.5 py-1" style={{ borderColor: `${m.c}66`, background: m.bg }}>
+                <div className="flex items-center gap-1">
+                  <span className="num text-[11px] font-bold" style={{ color: m.c }}>
+                    #{i + 1}
+                  </span>
+                  <span className="truncate text-[12px] font-semibold text-white">{r?.username ?? '—'}</span>
+                </div>
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="num text-[12px] font-bold text-white">{r ? num(r.points, 1) : '—'}</span>
+                  <span className="num truncate text-[11px] text-emerald">{money(Math.floor(share(i + 1) / 100) * 100)}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {/* моя позиция */}
+        <div className="flex shrink-0 items-center gap-2 rounded border border-gold/30 bg-gold/[0.06] px-2.5 py-1.5 text-[12px]">
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Вы</span>
+          {me ? (
+            <>
+              <span className="num font-bold text-white">#{me.rank}</span>
+              <span className="num text-gold">{num(me.points, 1)} очк.</span>
+              <span className="ml-auto truncate text-[11px] text-mute">
+                {me.rank <= season.payout_table.length ? `приз ${money(share(me.rank))}` : `зона призов — топ-${season.payout_table.length}`}
+              </span>
+            </>
+          ) : (
+            <span className="truncate text-[11px] text-mute">{session ? 'очки появятся после расчёта турнира' : 'войдите, чтобы видеть позицию'}</span>
+          )}
+          {club?.tier && (
+            <span className="flex shrink-0 items-center gap-1">
+              <TierIcon tier={club.tier} className="h-3.5 w-3.5" />
+              <span className="num text-[11px] font-bold text-emerald">+{num(club.season_bonus_pct)}%</span>
+            </span>
+          )}
+        </div>
+        {/* таблица: место · игрок/ранг · очки · приз — прокручивается внутри панели */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded border border-line bg-carbon">
+          <div className="grid shrink-0 grid-cols-[24px_minmax(0,1fr)_50px_84px] gap-1.5 border-b border-line bg-[#0b0f17] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-mute">
+            <span>#</span>
+            <span>Игрок</span>
+            <span className="text-right">Очки</span>
+            <span className="text-right">Приз</span>
+          </div>
+          <div className="phone-scroll">
+            {board.loading && !rows.length ? (
+              <Loader />
+            ) : !rows.length ? (
+              <div className="p-3 text-center text-[12px] text-mute">Очки появятся после расчёта первого турнира сезона.</div>
+            ) : (
+              rows.map((r) => {
+                const mine = session?.userId === r.user_id;
+                const medal = r.rank <= 3 ? MEDAL[r.rank - 1] : null;
+                const paid = r.rank <= season.payout_table.length;
+                return (
+                  <div key={r.user_id} className={clsx('grid grid-cols-[24px_minmax(0,1fr)_50px_84px] items-center gap-1.5 border-b border-line/50 px-2 py-1.5 text-[12px] last:border-0', mine && 'bg-gold/10')}>
+                    <span className="num font-bold" style={{ color: medal?.c ?? (paid ? '#c3cad6' : '#7d8899') }}>
+                      {r.rank}
+                    </span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-semibold text-white">{r.username}</span>
+                      {r.tier && <TierIcon tier={r.tier} className="h-3.5 w-3.5 shrink-0" />}
+                      {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">вы</span>}
+                    </span>
+                    <span className="num text-right font-bold text-white">{num(r.points, 1)}</span>
+                    <span className={clsx('num truncate text-right', paid ? 'text-emerald' : 'text-mute')}>{paid ? money(share(r.rank)) : '—'}</span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2">
+          <SectionIcon name="season" className="h-5 w-5 text-gold" />
+          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Сезонный рейтинг</h1>
+        </div>
+        <span className="text-xs text-mute">
+          {season.name} · {dateShort(season.starts_at)} — {dateShort(season.ends_at)}
+        </span>
+        {(seasons.data?.length ?? 0) > 1 && (
+          <select className="field ml-auto h-10 w-auto py-1" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
+            {seasons.data!.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <BriefingLayout briefing={briefing}>
       <div className="space-y-3">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* ---- подиум 2 · 1 · 3 ---- */}

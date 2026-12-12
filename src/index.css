@@ -153,6 +153,31 @@
   padding-right: max(1rem, env(safe-area-inset-right));
 }
 
+/*
+ * Телефон (< 768px): каркас приложения строится по высоте экрана (100dvh),
+ * страница целиком не скроллится — вкладка ужимается, а длинные списки
+ * прокручиваются внутри своей панели (.phone-scroll).
+ */
+@media (max-width: 767px) {
+  .safe-x {
+    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-right: max(0.625rem, env(safe-area-inset-right));
+  }
+  .phone-fit {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .phone-scroll {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

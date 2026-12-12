@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { useCountdown } from '../hooks/useCountdown';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { TierBadge } from '../components/club';
@@ -24,6 +25,7 @@ const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
 export function TournamentsPage() {
   const list = useAsync(() => api.listTournaments(), []);
   const teams = useAsync(() => api.listTeams(), []);
+  const phone = useMediaQuery('(max-width: 767px)');
   if (list.loading && !list.data) return <Loader />;
 
   const items = (list.data ?? []).filter((t) => t.status !== 'draft');
@@ -33,6 +35,27 @@ export function TournamentsPage() {
   const featured = live.find((t) => !t.is_vip && t.status === 'upcoming') ?? live[0];
   const rest = live.filter((t) => t !== featured);
   const teamMap = new Map((teams.data ?? []).map((t) => [t.id, t]));
+
+  if (phone) {
+    // телефон: брифинг свёрнут, турниры — плотные строки во внутренней прокрутке, страница не листается
+    return (
+      <div className="phone-fit gap-1.5">
+        <div className="shrink-0">
+          <TournamentsBriefing t={featured ?? null} />
+        </div>
+        {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
+        <div className="phone-scroll space-y-1.5">
+          {[...(featured ? [featured] : []), ...rest].map((t, i) => (
+            <PhoneTournamentRow key={t.id} t={t} featured={i === 0 && !!featured} />
+          ))}
+          {done.length > 0 && <div className="label px-1 pt-1">Завершённые</div>}
+          {done.map((t) => (
+            <PhoneTournamentRow key={t.id} t={t} />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <BriefingLayout briefing={<TournamentsBriefing t={featured ?? null} />}>
@@ -115,6 +138,46 @@ function TournamentsBriefing({ t }: { t: Tournament | null }) {
         )
       }
     />
+  );
+}
+
+// =============================================================================== строка турнира (телефон)
+
+/** Плотная строка турнира: статус, формат, lock, фонд и куш за 100% — ~76px */
+function PhoneTournamentRow({ t, featured }: { t: Tournament; featured?: boolean }) {
+  const data = useAsync(() => Promise.all([api.getBundle(t.slug), api.getPool(t.id)]), [t.slug, t.id]);
+  const [bundle, pool] = data.data ?? [null, null];
+  const stages = bundle?.stages ?? [];
+  const current = stages.find((s) => !isLocked(s)) ?? stages[stages.length - 1];
+  const allLocked = stages.length > 0 && stages.every(isLocked);
+  const open = !allLocked && t.status !== 'finished';
+  return (
+    <Link
+      to={`/tournaments/${t.slug}`}
+      className={clsx(
+        'relative block overflow-hidden rounded-md border bg-[#121824] px-2.5 py-2 active:border-gold/70',
+        featured ? 'border-gold/40' : t.is_vip ? 'border-gold/30' : 'border-[#232d3d]',
+      )}
+      aria-label={`${t.name}: открыть Pick'Em`}
+    >
+      {featured && <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(80% 120% at 100% 0%, rgb(245 158 11 / 0.10), transparent 60%)' }} aria-hidden />}
+      <div className="relative flex items-center gap-1.5">
+        <StatusPill open={open} finished={t.status === 'finished' || !!t.settled_at} live={t.status === 'live'} />
+        <span className="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-mute">{formatTag(t, bundle, current)}</span>
+        {t.is_vip && <span className="shrink-0 rounded-sm bg-gold px-1 text-[10px] font-bold uppercase text-ink">VIP</span>}
+        <span className="ml-auto shrink-0 text-[11px]">{open && current && <LockCountdown at={current.lock_at} />}</span>
+      </div>
+      <div className="relative mt-1 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{t.name}</div>
+          <div className="truncate text-[11px] text-mute">{featured ? hookLine(t, current, allLocked) : `${current ? (current.kind === 'playoffs' ? 'Плей-офф' : current.name) : ''}${t.location ? ` · ${t.location}` : ''}`}</div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="num text-[15px] font-bold leading-none text-white">{pool ? dollars(pool.total_cents) : '—'}</div>
+          <div className="num text-[11px] text-emerald">{pool ? `100% · ${dollars(pool.grand_cents)}` : ''}</div>
+        </div>
+      </div>
+    </Link>
   );
 }
 
