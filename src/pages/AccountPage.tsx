@@ -118,7 +118,7 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
     { k: 'Точность Pick’Em', v: a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', tone: 'text-white' },
     { k: 'Всего выиграно', v: money(a.wallet.lifetime_won_cents), tone: 'text-emerald' },
     { k: 'Место в сезоне', v: a.season?.rank ? `#${a.season.rank}` : '—', sub: a.season?.rank ? `${num(a.season.points ?? 0, 1)} очк. · из ${a.season.players}` : 'нет очков', tone: 'text-gold' },
-    { k: 'Турниров / идеальных', v: `${a.career.tournaments} / ${a.career.perfect}`, sub: a.career.shields_used ? `щит: ${a.career.shields_used}` : undefined, tone: 'text-white' },
+    { k: 'Турниров / идеальных', v: `${a.career.tournaments} / ${a.career.perfect}`, sub: a.career.shields_used ? `защита: ${a.career.shields_used}` : undefined, tone: 'text-white' },
   ];
   return (
     <section
@@ -306,7 +306,7 @@ function AccountBriefing({ a, bonusPct }: { a: AccountSummary; bonusPct: number 
         </>
       }
       points={[
-        <>Вся ваша карьера прогнозиста: каждая сетка по этапам, верные слоты, очки, «Щит» и выигрыш.</>,
+        <>Вся ваша карьера прогнозиста: каждая сетка по этапам, верные слоты, очки, «Защита от ошибки» и выигрыш.</>,
         <>По истории видно, где теряются очки и как растёт место в сезонной таблице.</>,
         <>Финансовая история и привязки — прозрачный путь от начисления приза до вывода на кошелёк.</>,
       ]}
@@ -315,10 +315,10 @@ function AccountBriefing({ a, bonusPct }: { a: AccountSummary; bonusPct: number 
         <>
           <div className="flex items-center gap-2">
             <TierBadge tier={a.tier} size="md" />
-            <span className="num text-xs text-mute">{a.membership?.streak_months ?? 0} мес. выслуги</span>
+            <span className="num text-xs text-mute">{a.membership?.streak_months ?? 0} мес. стажа</span>
           </div>
           <div className="mt-2">
-            <RewardRow label="Призовые пулы турниров" value={a.club_active ? 'открыты · RTP 90%' : 'нужна подписка'} accent={a.club_active} />
+            <RewardRow label="Призовые турниры" value={a.club_active ? 'открыты · 90% — игрокам' : 'нужна подписка'} accent={a.club_active} />
             <RewardRow label="Бонус к сезонным очкам" value={a.tier ? `+${bonusPct}%` : '—'} />
             <RewardRow label="Выиграно за сезон" value={money(a.season?.prize_cents ?? 0)} accent />
             <RewardRow label="Проверка для вывода" value={`${steps.filter(Boolean).length} из ${steps.length}`} />

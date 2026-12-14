@@ -21,19 +21,19 @@ export function PrizePool({ pool }: { pool: PoolInfo }) {
     <section className="panel tac-corners p-5" aria-label="Призовой пул">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <div className="label text-gold">Джекпот · 0 ошибок</div>
+          <div className="label text-gold">Куш за 0 ошибок</div>
           <div className="num mt-1 text-3xl font-bold leading-none text-gold sm:text-[36px]">
             <AnimatedMoney cents={pool.jackpot_cents ?? pool.grand_cents} />
           </div>
           <div className="mt-1 text-[11px] text-mute">
-            {num(tiers[0]?.pct ?? 40)}% пула{pool.carryover_cents > 0 && <> + перенос <b className="text-gold">{money(pool.carryover_cents)}</b></>}
+            {num(tiers[0]?.pct ?? 40)}% банка{pool.carryover_cents > 0 && <> + перенос <b className="text-gold">{money(pool.carryover_cents)}</b></>}
           </div>
         </div>
         <div className="ml-auto text-right">
-          <div className="label">Пул · RTP {num(pool.rtp_bps / 100)}%</div>
+          <div className="label">Банк турнира</div>
           <div className="num mt-1 text-lg font-bold text-white">{money(pool.tier_pool_cents ?? pool.total_cents - pool.carryover_cents)}</div>
           <div className="num text-[11px] text-mute">
-            {num(pool.vip_entrants)} VIP × {money(pool.entry_contribution_cents)}
+            {num(pool.vip_entrants)} игроков · {num(pool.rtp_bps / 100)}% — игрокам
           </div>
         </div>
       </div>
@@ -77,14 +77,14 @@ export function PrizePool({ pool }: { pool: PoolInfo }) {
           <span className="h-6 w-0.5 shrink-0 bg-[#7d8899]" aria-hidden />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold text-white">{TIER_LABEL[5]}</div>
-            <div className="truncate text-[11px] text-mute">без денег · бонус в сезонный рейтинг × выслуга</div>
+            <div className="truncate text-[11px] text-mute">без денег · бонус в сезонный рейтинг × стаж</div>
           </div>
           <span className="num shrink-0 text-base font-bold text-sky">+{num(pool.five_error_bonus_points ?? 250)} очк.</span>
         </li>
       </ul>
       <p className="mt-2 text-[11px] leading-relaxed text-mute">
-        Пул = floor(VIP × вклад × RTP). <b className="text-sky">«Щит от 1 ошибки»</b> (Elite 4+ мес., Major Legend 7+ мес.) снимает одну ошибку и поднимает на тир выше.
-        Деление поровну с округлением вниз; выплаты + перенос никогда не превышают пул и входящий перенос — расчёт только на сервере.
+        Приз тира делится поровну между игроками. Если в тире никого нет, деньги не сгорают — уходят ниже или в куш следующего турнира.{' '}
+        <b className="text-sky">«Защита от 1 ошибки»</b> (стаж 4+ мес.) поднимает на тир выше.
       </p>
     </section>
   );

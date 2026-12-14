@@ -103,31 +103,29 @@ function TournamentsBriefing({ t }: { t: Tournament | null }) {
   const rtp = p ? p.rtp_bps / 100 : 90;
   return (
     <Briefing
-      title="Как работает турнирный Pick'Em"
-      headline={p ? <>Джекпот за 0 ошибок <b className="num text-gold">{dollars(p.jackpot_cents)}</b></> : 'Сетка 3-0 · 3-1/3-2 · 0-3 и плей-офф'}
+      title="Как играть в Pick'Em"
+      headline={p ? <>Куш за 0 ошибок <b className="num text-gold">{dollars(p.jackpot_cents)}</b></> : 'Угадай, кто пройдёт дальше'}
       points={[
+        <>Угадай, кто пройдёт этап: раздели команды по корзинам до таймера.</>,
+        <>Чем меньше ошибок за турнир — тем больше приз. {num(rtp)}% банка — игрокам.</>,
         <>
-          Слоты <b className="text-white">3-0</b>, <b className="text-white">3-1 / 3-2</b>, <b className="text-white">0-3</b> и плей-офф — до таймера этапа.
-        </>,
-        <>Пул — {num(rtp)}% от вкладов VIP-игроков, делится по тирам 0–4 ошибок.</>,
-        <>
-          <b className="text-sky">«Щит от 1 ошибки»</b> (Elite / Legend) поднимает на тир выше.
+          Стаж подписки 4+ мес. даёт <b className="text-sky">защиту от 1 ошибки</b>.
         </>,
       ]}
-      rewardLabel={t ? `Фонд · ${t.name}` : 'Призовой фонд турнира'}
+      rewardLabel={t ? `Банк · ${t.name}` : 'Банк турнира'}
       reward={
         p && t ? (
           <>
             <LiveAmount cents={p.total_cents} format={dollars} className="text-[24px] font-bold leading-none text-white" />
             <div className="mt-1 text-[11px] text-mute">
-              {num(p.vip_entrants)} VIP × {money(p.entry_contribution_cents)} · RTP {num(rtp)}%
+              {num(p.vip_entrants)} игроков × {money(p.entry_contribution_cents)} · {num(rtp)}% — игрокам
               {p.carryover_cents > 0 && <> · перенос {dollars(p.carryover_cents)}</>}
             </div>
             <div className="mt-2 rounded-sm border border-gold/40 bg-gold/10 px-2.5 py-2">
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">Джекпот · 0 ошибок</div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">Куш за 0 ошибок</div>
               <div className="num text-xl font-bold leading-tight text-gold">{dollars(p.jackpot_cents)}</div>
               <div className="text-[11px] text-mute">
-                {num(p.tiers[0]?.pct ?? 40)}% пула{p.carryover_cents > 0 ? ` + перенос ${dollars(p.carryover_cents)}` : ''} · не выигран — копится
+                {num(p.tiers[0]?.pct ?? 40)}% банка{p.carryover_cents > 0 ? ` + перенос ${dollars(p.carryover_cents)}` : ''} · не выиграли — копится
               </div>
             </div>
             <div className="mt-1.5">
@@ -182,7 +180,7 @@ function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?
         </div>
         <div className="shrink-0 text-right">
           <div className="num text-[15px] font-bold leading-none text-white">{pool ? dollars(pool.total_cents) : '—'}</div>
-          <div className="num text-[11px] text-emerald">{pool ? `джекпот ${dollars(pool.grand_cents)}` : ''}</div>
+          <div className="num text-[11px] text-emerald">{pool ? `куш ${dollars(pool.grand_cents)}` : ''}</div>
         </div>
       </div>
       {roster.length > 0 && (
@@ -212,11 +210,11 @@ function formatTag(t: Tournament, b: TournamentBundle | null | undefined, curren
 }
 
 function hookLine(t: Tournament, current: Stage | undefined, allLocked: boolean): string {
-  if (t.status === 'finished' || t.settled_at) return 'Итоги подведены — смотри попадания и выплаты победителям';
-  if (allLocked) return 'Прогнозы закрыты — следи за попаданиями своей сетки по ходу матчей';
-  if (current?.kind === 'playoffs') return 'Проведи команды через плей-офф до чемпиона, пока не закрылся приём';
-  if (current?.variant === 'groups') return `Выбери ${current.slots_adv} команд, которые выйдут из групп, и собери плей-офф`;
-  return 'Собери сетку 3:0 / 3:1·3:2 / 0:3 и плей-офф до дедлайна';
+  if (t.status === 'finished' || t.settled_at) return 'Итоги подведены — смотри, кто угадал';
+  if (allLocked) return 'Приём закрыт — следи за своей сеткой по ходу матчей';
+  if (current?.kind === 'playoffs') return 'Угадай чемпиона и всех победителей плей-офф';
+  if (current?.variant === 'groups') return `Угадай ${current.slots_adv} команд, которые выйдут из групп`;
+  return 'Угадай, кто пройдёт этап — 3:0, 3:1/3:2 и 0:3';
 }
 
 function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; teamMap: Map<string, Team>; index: number; featured?: boolean }) {
@@ -368,23 +366,23 @@ function PrizeBlock({ pool, featured }: { pool: PoolInfo | null | undefined; fea
   return (
     <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-px overflow-hidden rounded border border-[#2a3446] bg-[#2a3446]">
       <div className="relative bg-[#0b0f17] px-3 py-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold">Призовой фонд</div>
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold">Банк турнира</div>
         <div className={clsx('num mt-1 font-bold leading-none text-white', featured ? 'text-3xl sm:text-4xl' : 'text-2xl')}>{dollars(pool.total_cents)}</div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-mute">
           <span>
-            <b className="num text-fog">{num(pool.vip_entrants)}</b> VIP · RTP {num(pool.rtp_bps / 100)}%
+            <b className="num text-fog">{num(pool.vip_entrants)}</b> игроков · {num(pool.rtp_bps / 100)}% — игрокам
           </span>
           {pool.carryover_cents > 0 && (
             <span className="rounded-sm bg-gold/15 px-1 font-bold text-gold" title="Невыигранный банк прошлых турниров">
-              джекпот +{dollars(pool.carryover_cents)}
+              перенос +{dollars(pool.carryover_cents)}
             </span>
           )}
         </div>
       </div>
       <div className="bg-[#0f1520] px-3 py-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">Джекпот · 0 ошибок</div>
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">Куш за 0 ошибок</div>
         <div className={clsx('num mt-1 font-bold leading-none text-emerald', featured ? 'text-2xl sm:text-3xl' : 'text-xl')}>{dollars(perfect)}</div>
-        <div className="mt-1 text-[11px] text-mute">1 ошибка — {dollars(pool.master_cents)}</div>
+        <div className="mt-1 text-[11px] text-mute">за 1 ошибку — {dollars(pool.master_cents)}</div>
       </div>
     </div>
   );
@@ -470,7 +468,7 @@ function SectionBanners() {
       to: '/club',
       code: 'C-01',
       title: 'Клубная подписка',
-      hook: club?.club_active ? 'Не прерывай подписку — выслуга даёт бонус к очкам и щит' : 'Качай выслугу подписки и забирай бонус в сезоне',
+      hook: club?.club_active ? 'Не прерывай подписку — стаж даёт бонус к очкам и защиту от ошибки' : 'Качай стаж подписки и забирай бонус в сезоне',
       figure: club?.tier ? <TierBadge tier={club.tier} /> : '+30%',
       figLabel: club?.tier ? `${club.streak_months} мес. подряд` : 'бонус Major Legend',
       tone: 'text-gold',
@@ -479,7 +477,7 @@ function SectionBanners() {
       to: '/payouts',
       code: 'P-01',
       title: 'Выплаты и заявки',
-      hook: session ? 'Призы с пулов турниров и сезона — вывод на свой кошелёк' : 'Выигрыши зачисляются на баланс и выводятся заявкой',
+      hook: session ? 'Призы турниров и сезона — вывод на свой кошелёк' : 'Выигрыши зачисляются на баланс и выводятся заявкой',
       figure: money(club?.wallet.available_cents ?? 0),
       figLabel: 'доступно',
       tone: 'text-emerald',

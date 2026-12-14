@@ -32,7 +32,7 @@ export function ClubPage() {
       const url = await api.startCheckout(code);
       if (url) window.location.href = url;
       else {
-        toast(api.mode === 'demo' ? 'Демо: оплаченный период добавлен к выслуге' : 'Подписка активирована', 'success');
+        toast(api.mode === 'demo' ? 'Демо: оплаченный период добавлен к стажу' : 'Подписка активирована', 'success');
         await refreshClub();
       }
     } catch (e) {
@@ -66,15 +66,15 @@ export function ClubPage() {
 
   const briefing = (
     <Briefing
-      title="Зачем нужна VIP-подписка и выслуга"
-      headline={<>Все призовые пулы + до <b className="text-gold">+{maxBonus}%</b> к сезонным очкам</>}
+      title="Зачем нужна подписка"
+      headline={<>Все призовые турниры + до <b className="text-gold">+{maxBonus}%</b> к очкам</>}
       points={[
-        <>Открывает участие в призовых пулах всех турниров месяца.</>,
+        <>Играешь за деньги во всех турнирах месяца.</>,
         <>
-          Запускает счётчик непрерывной выслуги: <span className="text-white">Contender → Veteran → Elite → Major Legend</span>.
+          Каждый месяц подряд повышает ранг: <span className="text-white">Contender → Veteran → Elite → Legend</span>.
         </>,
         <>
-          При отмене подписки стаж <b className="text-red-300">сбрасывается</b> — продление без перерыва его сохраняет.
+          Отмена <b className="text-red-300">сбрасывает</b> стаж — продлевай без перерыва.
         </>,
       ]}
       reward={
@@ -84,13 +84,13 @@ export function ClubPage() {
             <span className="text-xs text-mute">к сезонным очкам на максимуме</span>
           </div>
           <div className="mt-2">
-            <RewardRow label="Призовые турниры месяца" value="все · RTP 90%" accent />
+            <RewardRow label="Призовые турниры месяца" value="все · 90% — игрокам" accent />
             <RewardRow label={`Veteran · ${tierOf('veteran')?.min_months ?? 2}+ мес.`} value={`+${tierOf('veteran')?.season_bonus_pct ?? 10}%`} />
-            <RewardRow label={`Elite · ${tierOf('elite')?.min_months ?? 4}+ мес.`} value={`+${tierOf('elite')?.season_bonus_pct ?? 20}% · Щит`} />
-            <RewardRow label={`Major Legend · ${tierOf('legend')?.min_months ?? 7}+ мес.`} value={`+${tierOf('legend')?.season_bonus_pct ?? 30}% · VIP-пулы`} />
+            <RewardRow label={`Elite · ${tierOf('elite')?.min_months ?? 4}+ мес.`} value={`+${tierOf('elite')?.season_bonus_pct ?? 20}% · защита`} />
+            <RewardRow label={`Major Legend · ${tierOf('legend')?.min_months ?? 7}+ мес.`} value={`+${tierOf('legend')?.season_bonus_pct ?? 30}% · VIP-турниры`} />
           </div>
           <p className="mt-2 text-[11px] leading-snug text-fog">
-            <b className="text-gold">«Щит от 1 ошибки»</b> снимает одну ошибку и поднимает на тир выше в каждом турнире (с ранга Elite); закрытые VIP-пулы — для Major Legend.
+            <b className="text-gold">«Защита от 1 ошибки»</b> прощает одну ошибку в каждом турнире (с ранга Elite); закрытые VIP-турниры — для Legend.
           </p>
         </>
       }
@@ -100,15 +100,15 @@ export function ClubPage() {
   const cancelModal = (
       <Modal open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Отменить Клубную подписку?">
       <p className="text-sm leading-relaxed text-fog">
-        Текущая выслуга — <b className="text-white">{streak} {plural(streak, ['месяц', 'месяца', 'месяцев'])}</b> ({club?.tier ? TIER_META[club.tier].title : '—'}). После отмены
-        счётчик сбросится до нуля, бонус к очкам и щиты пропадут. Доступ к пулам сохранится до конца оплаченного периода.
+        Текущий стаж — <b className="text-white">{streak} {plural(streak, ['месяц', 'месяца', 'месяцев'])}</b> ({club?.tier ? TIER_META[club.tier].title : '—'}). После отмены
+        счётчик сбросится до нуля, бонус к очкам и защита от ошибки пропадут. Доступ к пулам сохранится до конца оплаченного периода.
       </p>
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
           Оставить
         </Button>
         <Button variant="danger" loading={busy === 'cancel'} onClick={cancel}>
-          Отменить и сбросить выслугу
+          Отменить и сбросить стаж
         </Button>
       </div>
     </Modal>
@@ -116,16 +116,16 @@ export function ClubPage() {
 
   if (phone) {
     const statusLine = !session
-      ? 'Войдите, чтобы оформить пропуск и копить выслугу.'
+      ? 'Войдите, чтобы оформить пропуск и копить стаж.'
       : club?.status === 'active'
         ? `Активен до ${dateShort(club.period_end)}${nextTier ? ` · до ${TIER_META[nextTier.tier].title} ${nextTier.min_months - streak} мес.` : ' · максимальный ранг'}`
         : club?.status === 'canceled'
-          ? `Отменён — выслуга сброшена · доступ до ${dateShort(club.period_end)}`
-          : 'Без пропуска призовые пулы, сезонный зачёт и вывод недоступны.';
+          ? `Отменён — стаж сброшен · доступ до ${dateShort(club.period_end)}`
+          : 'Без пропуска призы, сезонный рейтинг и вывод недоступны.';
     const benefits = [
-      { icon: 'tournaments' as const, t: 'Все призовые пулы месяца · RTP 90%', warn: false },
-      { icon: 'club' as const, t: `Продление в течение ${grace} дн. сохраняет выслугу, бонус и щит`, warn: false },
-      { icon: 'payouts' as const, t: 'Отмена или пропуск продления — сброс выслуги до Contender', warn: true },
+      { icon: 'tournaments' as const, t: 'Все призовые турниры месяца — 90% банка игрокам', warn: false },
+      { icon: 'club' as const, t: `Продление в течение ${grace} дн. сохраняет стаж, бонус и защиту от ошибки`, warn: false },
+      { icon: 'payouts' as const, t: 'Отмена или пропуск продления — сброс стажа до Contender', warn: true },
     ];
     return (
       <div className="phone-fit gap-1.5">
@@ -145,7 +145,7 @@ export function ClubPage() {
             <TierBadge tier={club?.tier} />
           </div>
           <p className="mt-1 truncate text-[11px] text-mute">{statusLine}</p>
-          <ol className="mt-2 grid grid-cols-4 gap-1" aria-label="Шкала выслуги">
+          <ol className="mt-2 grid grid-cols-4 gap-1" aria-label="Шкала стажа">
             {TIER_ORDER.map((key, i) => {
               const t = cfg.find((x) => x.tier === key);
               if (!t) return null;
@@ -183,7 +183,7 @@ export function ClubPage() {
           {club?.club_active && (
             <li className="flex flex-wrap gap-1 pt-0.5 text-[11px]">
               <Perk on>+{num(club.season_bonus_pct)}% к очкам</Perk>
-              <Perk on={club.shields_total > 0}>Щит от 1 ошибки</Perk>
+              <Perk on={club.shields_total > 0}>Защита от 1 ошибки</Perk>
               <Perk on={club.vip_access}>VIP-пулы</Perk>
             </li>
           )}
@@ -197,7 +197,7 @@ export function ClubPage() {
               </div>
               {session ? (
                 <Button className="h-11 flex-1 !whitespace-normal px-2 text-center text-[13px] leading-tight" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
-                  {club?.status === 'active' ? 'Продлить без потери выслуги' : 'Подключить пропуск'}
+                  {club?.status === 'active' ? 'Продлить без потери стажа' : 'Подключить пропуск'}
                 </Button>
               ) : (
                 <Link to="/login" className="flex h-11 flex-1 items-center justify-center rounded bg-gold font-display text-[13px] font-semibold uppercase text-ink">
@@ -210,7 +210,7 @@ export function ClubPage() {
           )}
           {club?.status === 'active' && (
             <button className="mt-1.5 w-full text-center text-[11px] text-mute underline-offset-2 active:text-ruby" onClick={() => setConfirmCancel(true)}>
-              Отменить подписку (выслуга сбросится)
+              Отменить подписку (стаж сбросится)
             </button>
           )}
         </div>
@@ -223,7 +223,7 @@ export function ClubPage() {
     <BriefingLayout briefing={briefing}>
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* ---- пропуск: статус + шкала выслуги ---- */}
+        {/* ---- пропуск: статус + шкала стажа ---- */}
         <section
           className={clsx('relative min-w-0 overflow-hidden rounded-md border p-4 sm:p-5', club?.gold_frame ? 'border-gold/70' : 'border-[#2a3446]')}
           style={{ background: 'linear-gradient(120deg, rgb(245 158 11 / 0.08), transparent 45%), repeating-linear-gradient(135deg, rgb(255 255 255 / 0.015) 0 2px, transparent 2px 9px), #121824' }}
@@ -237,7 +237,7 @@ export function ClubPage() {
               <SectionIcon name="club" className="h-6 w-6 text-gold" />
               <div className="leading-none">
                 <div className="font-display text-2xl text-white">Major Club Pass</div>
-                <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-mute">Клубная подписка · непрерывная выслуга</div>
+                <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-mute">Клубная подписка · непрерывная стаж</div>
               </div>
             </div>
             <div className="ml-auto flex items-center gap-3">
@@ -249,7 +249,7 @@ export function ClubPage() {
             </div>
           </div>
           <p className="mt-2 text-sm text-mute">
-            {!session && 'Войдите, чтобы оформить пропуск и копить выслугу.'}
+            {!session && 'Войдите, чтобы оформить пропуск и копить стаж.'}
             {session && club?.status === 'active' && (
               <>
                 Активен до <b className="text-fog">{dateShort(club.period_end)}</b>
@@ -263,12 +263,12 @@ export function ClubPage() {
                 )}
               </>
             )}
-            {session && club?.status === 'canceled' && <>Отменён — выслуга сброшена. Доступ к пулам до <b className="text-fog">{dateShort(club.period_end)}</b>.</>}
+            {session && club?.status === 'canceled' && <>Отменён — стаж сброшен. Играть за призы можно до <b className="text-fog">{dateShort(club.period_end)}</b>.</>}
             {session && (club?.status === 'none' || club?.status === 'expired') && 'Без пропуска сетку собрать можно, но призовые пулы, сезонный зачёт и вывод недоступны.'}
           </p>
 
-          {/* шкала выслуги */}
-          <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Шкала выслуги">
+          {/* шкала стажа */}
+          <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Шкала стажа">
             {TIER_ORDER.map((key, i) => {
               const t = cfg.find((x) => x.tier === key);
               if (!t) return null;
@@ -303,9 +303,9 @@ export function ClubPage() {
                     {t.season_bonus_pct ? `+${num(t.season_bonus_pct)}%` : '×1.0'}
                   </div>
                   <ul className="mt-1.5 space-y-0.5 text-[11px] leading-snug text-fog">
-                    {!t.season_bonus_pct && <li>Все турниры и пулы</li>}
+                    {!t.season_bonus_pct && <li>Все призовые турниры</li>}
                     {t.priority_payout && <li>Приоритетный вывод</li>}
-                    {t.shields_per_season > 0 && <li>«Щит от 1 ошибки» в каждом турнире</li>}
+                    {t.shields_per_season > 0 && <li>«Защита от 1 ошибки» в каждом турнире</li>}
                     {t.vip_access && <li>Закрытые VIP-пулы</li>}
                     {t.gold_frame && <li>Золотая рамка</li>}
                   </ul>
@@ -326,7 +326,7 @@ export function ClubPage() {
               </div>
               <div className="mt-1 text-xs text-mute">{mainPlan.title}</div>
               <Button className="mt-4 h-auto min-h-[52px] w-full !whitespace-normal py-2 text-center leading-tight" size="lg" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
-                {club?.status === 'active' ? 'Продлить без потери выслуги' : 'Подключить Major Club Pass'}
+                {club?.status === 'active' ? 'Продлить без потери стажа' : 'Подключить Major Club Pass'}
               </Button>
             </>
           ) : (
@@ -335,7 +335,7 @@ export function ClubPage() {
           {club?.club_active && (
             <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
               <Perk on>+{num(club.season_bonus_pct)}% к очкам</Perk>
-              <Perk on={club.shields_total > 0}>Щит от 1 ошибки</Perk>
+              <Perk on={club.shields_total > 0}>Защита от 1 ошибки</Perk>
               <Perk on={club.vip_access}>VIP-пулы</Perk>
             </div>
           )}
@@ -361,19 +361,19 @@ export function ClubPage() {
         {[
           {
             tone: 'border-emerald/40',
-            title: 'Все призовые пулы · RTP 90%',
-            text: 'Каждый турнир с вашим прогнозом получает вклад VIP-участника; 90% банка возвращается игрокам через Grand и Master Pool.',
+            title: 'Все призовые турниры · 90% игрокам',
+            text: 'С подпиской вы играете за деньги в каждом турнире: 90% банка делится между игроками с наименьшим числом ошибок.',
             icon: 'tournaments' as const,
           },
           {
             tone: 'border-gold/40',
             title: 'Прогресс защищён при продлении',
-            text: `Продлите в течение ${grace} дн. после окончания периода — выслуга, бонус к очкам и щит сохранятся.`,
+            text: `Продлите в течение ${grace} дн. после окончания периода — стаж, бонус к очкам и защита от ошибки сохранятся.`,
             icon: 'club' as const,
           },
           {
             tone: 'border-ruby/50',
-            title: 'Отмена = сброс выслуги',
+            title: 'Отмена = сброс стажа',
             text: 'При отмене или пропуске продления счётчик месяцев обнуляется — ранг придётся набирать с Contender.',
             icon: 'payouts' as const,
             warn: true,

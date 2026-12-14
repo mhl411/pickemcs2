@@ -24,7 +24,7 @@ import type {
  */
 
 export const LEDGER_LABEL: Record<string, string> = {
-  prize_grand: 'Джекпот · 0 ошибок',
+  prize_grand: 'Куш за 0 ошибок',
   prize_master: 'Master Pool (до 0011)',
   prize_tier: 'Тир ошибок 1–4',
   prize_season: 'Сезонный фонд',
@@ -140,7 +140,7 @@ export function PickemHistory({
                 <span className="num block text-[11px] text-fog sm:hidden">
                   верно {r.settled ? r.correct_slots : correct}/{r.settled ? r.total_slots : decided || '—'} · <b className="text-gold">{pts(r.settled ? r.season_points : stagePts)}</b> очк.
                   {r.prize_cents > 0 && <b className="text-emerald"> · {money(r.prize_cents)}</b>}
-                  {r.shield_used && <span className="text-sky"> · щит</span>}
+                  {r.shield_used && <span className="text-sky"> · защита</span>}
                 </span>
               </span>
               <span className={clsx('justify-self-end rounded-sm border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider', st.tone)}>{st.label}</span>
@@ -193,16 +193,16 @@ export function PickemHistory({
                   {r.settled ? (
                     <span>
                       Ошибок <b className="text-fog">{r.mistakes}</b>
-                      {r.shield_used && <span className="text-sky"> → щит → {r.effective_mistakes}</span>} · тир{' '}
+                      {r.shield_used && <span className="text-sky"> → защита → {r.effective_mistakes}</span>} · тир{' '}
                       <b style={{ color: r.effective_mistakes != null && r.effective_mistakes <= 5 ? TIER_TONE[r.effective_mistakes] : undefined }}>
-                        {r.is_club ? errorTierLabel(r.effective_mistakes) : 'вне пула'}
+                        {r.is_club ? errorTierLabel(r.effective_mistakes) : 'без подписки'}
                       </b>
                       {r.prize_cents > 0 && <b className="text-emerald"> · {money(r.prize_cents)}</b>}
                       {' · '}в сезон <b className="text-gold">{pts(r.season_points)}</b> очк.
                       {r.is_club && r.effective_mistakes === 5 && <span className="text-sky"> (вкл. бонус за 5 ошибок)</span>}
                     </span>
                   ) : (
-                    <span>Турнир ещё не рассчитан — очки предварительные, без бонуса выслуги.</span>
+                    <span>Турнир ещё не рассчитан — очки предварительные, без бонуса стажа.</span>
                   )}
                   {linkTournaments && (
                     <Link to={`/tournaments/${r.slug}`} className="ml-auto text-gold hover:underline">
@@ -240,11 +240,11 @@ function Metric({ label, value, accent, tone }: { label: string; value: ReactNod
 
 function ShieldMark() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-sky/40 bg-sky/10 px-1.5 py-0.5 text-[10px] font-bold text-sky" title="Использован «Щит от ошибки»">
+    <span className="inline-flex items-center gap-1 rounded-sm border border-sky/40 bg-sky/10 px-1.5 py-0.5 text-[10px] font-bold text-sky" title="Использован «Защита от 1 ошибки»">
       <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
         <path d="M12 3 20 6v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6Z" />
       </svg>
-      Щит
+      Защита
     </span>
   );
 }

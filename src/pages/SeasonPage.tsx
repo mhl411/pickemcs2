@@ -252,7 +252,7 @@ export function SeasonPage() {
           </div>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs">
             <div className="bg-[#0b0f17] px-3 py-2">
-              <dt className="text-mute">Бонус выслуги</dt>
+              <dt className="text-mute">Бонус стажа</dt>
               <dd className="mt-0.5 flex items-center gap-1.5">
                 {club?.tier && <TierIcon tier={club.tier} className="h-4 w-4" />}
                 <span className="num text-base font-bold text-emerald">+{num(club?.season_bonus_pct ?? 0)}%</span>

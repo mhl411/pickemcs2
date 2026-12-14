@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { TIER_META } from '../lib/constants';
 import type { TenureTier } from '../lib/types';
 
-/** Бейдж выслуги в виде медали ранга */
+/** Бейдж стажа в виде медали ранга */
 export function TierBadge({ tier, size = 'sm' }: { tier: TenureTier | null | undefined; size?: 'sm' | 'md' }) {
   if (!tier) {
     return (
@@ -26,7 +26,7 @@ export function TierBadge({ tier, size = 'sm' }: { tier: TenureTier | null | und
   );
 }
 
-/** Медаль: кольцо цвета ранга, внутри — шевроны выслуги или звезда Legend */
+/** Медаль: кольцо цвета ранга, внутри — шевроны стажа или звезда Legend */
 export function TierIcon({ tier, className }: { tier: TenureTier; className?: string }) {
   const c = TIER_META[tier].color;
   const chevrons = { contender: 1, veteran: 2, elite: 3, legend: 0 }[tier];

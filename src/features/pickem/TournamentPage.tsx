@@ -13,7 +13,7 @@ import { useCountdown } from '../../hooks/useCountdown';
 import { poolLabel } from '../../lib/tiers';
 import { PHASE_META, shortCountdown, stageClosed, stagePhase } from '../../lib/stage-phase';
 import { TierBadge } from '../../components/club';
-import { dateShort, money, num } from '../../lib/format';
+import { dateShort, money, num, plural } from '../../lib/format';
 import { FORMAT_LABEL, stageTabLabel } from '../../lib/constants';
 import { SwissBoard } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
@@ -163,6 +163,17 @@ export function TournamentPage() {
     stage && (stage.kind === 'swiss' ? setSwiss((x) => ({ ...x, [stage.id]: saved.swiss[stage.id] ?? emptySlots(stage) })) : setPlayoff(saved.playoff));
   const lockAt = stage?.lock_at ?? b.questions[0]?.lock_at ?? t.starts_at;
 
+  // «Что делать сейчас»: одна короткая фраза по фазе этапа и заполнению сетки
+  const [doneN, totalN] = (progressOf(stage) || '0/0').split('/').map(Number);
+  const step = nextStep({
+    phase: stage ? stagePhase(stage) : undefined,
+    bonus: !stage,
+    loggedIn: !!session,
+    vipBlocked,
+    left: Math.max(0, (totalN || 0) - (doneN || 0)),
+    dirty,
+  });
+
   if (phone) {
     const season = seasons.data?.find((x) => x.id === t.season_id) ?? null;
     return (
@@ -174,6 +185,7 @@ export function TournamentPage() {
           forcedLocked={!!stage && (stage.status === 'locked' || stage.status === 'settled')}
           stageLocked={stage ? isLocked(stage) : false}
           phase={stage ? stagePhase(stage) : undefined}
+          step={step}
           vipBlocked={vipBlocked}
           onInfo={() => setInfoOpen(true)}
         />
@@ -274,6 +286,7 @@ export function TournamentPage() {
         vipBlocked={vipBlocked}
         stageLocked={stage ? isLocked(stage) : false}
         phase={stage ? stagePhase(stage) : undefined}
+        step={step}
         onReload={reload}
         resultsToggle={hasResults ? { value: showResults, set: setShowResults } : null}
         actions={
@@ -459,6 +472,7 @@ function TopBar({
   vipBlocked,
   stageLocked,
   phase,
+  step,
   onReload,
   resultsToggle,
   actions,
@@ -475,6 +489,7 @@ function TopBar({
   vipBlocked: boolean;
   stageLocked: boolean;
   phase?: import('../../lib/stage-phase').StagePhase;
+  step?: Step;
   onReload: () => void;
   resultsToggle: { value: boolean; set: (v: boolean) => void } | null;
   actions: ReactNode;
@@ -490,10 +505,10 @@ function TopBar({
   const one = pool ? payout(pool.master_cents, pool.master_winners) : null;
 
   const figures: { label: string; value: ReactNode; sub?: string; tone: string }[] = [
-    { label: 'VIP-участники', value: pool ? num(pool.vip_entrants) : '—', sub: pool ? `× ${money(pool.entry_contribution_cents)} в банк` : undefined, tone: 'text-fog' },
-    { label: `Фонд · RTP ${pool ? num(pool.rtp_bps / 100) : 90}%`, value: pool ? dollars(pool.total_cents) : '—', sub: pool?.carryover_cents ? `вкл. перенос ${dollars(pool.carryover_cents)}` : 'от VIP-участников', tone: 'text-white' },
-    { label: 'Джекпот · 0 ошибок', value: perfect?.value ?? '—', sub: pool?.carryover_cents ? `вкл. перенос ${dollars(pool.carryover_cents)}` : perfect?.sub, tone: 'text-gold' },
-    { label: '1 ошибка', value: one?.value ?? '—', sub: one?.sub, tone: 'text-emerald' },
+    { label: 'Игроков в банке', value: pool ? num(pool.vip_entrants) : '—', sub: 'с подпиской', tone: 'text-fog' },
+    { label: 'Банк турнира', value: pool ? dollars(pool.total_cents) : '—', sub: pool ? `${num(pool.rtp_bps / 100)}% — игрокам` : undefined, tone: 'text-white' },
+    { label: 'Куш за 0 ошибок', value: perfect?.value ?? '—', sub: pool?.carryover_cents ? `+ перенос ${dollars(pool.carryover_cents)}` : perfect?.sub, tone: 'text-gold' },
+    { label: 'За 1 ошибку', value: one?.value ?? '—', sub: one?.sub, tone: 'text-emerald' },
   ];
 
   return (
@@ -510,11 +525,11 @@ function TopBar({
             {t.is_vip && <Badge className="border-gold bg-gold text-ink">VIP · Major Legend</Badge>}
             {session && (
               <span className={clsx('text-[11px]', club?.club_active ? 'text-emerald' : 'text-mute')}>
-                {vipBlocked ? 'только просмотр' : club?.club_active ? '● в призовом пуле' : '○ без подписки — вне пула'}
+                {vipBlocked ? 'только просмотр' : club?.club_active ? '● играете за приз' : '○ без подписки — вне пула'}
               </span>
             )}
             {session && club?.tier && (
-              <Link to="/club" className="flex items-center gap-1.5" title="Выслуга подписки">
+              <Link to="/club" className="flex items-center gap-1.5" title="Стаж подписки подписки">
                 <TierBadge tier={club.tier} />
                 <span className="num text-[11px] text-mute">{club.streak_months} мес.</span>
               </Link>
@@ -583,12 +598,12 @@ function TopBar({
 
       {/* строка 3: статус приёма прогнозов и режим отображения */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-3 py-1.5 text-xs sm:px-4">
-        <span className={clsx('flex items-center gap-1.5 font-semibold', phase === 'upcoming' ? 'text-sky' : stageLocked ? 'text-red-300' : 'text-emerald')}>
+        <span className={clsx('flex items-center gap-1.5 font-semibold', step ? step.tone : phase === 'upcoming' ? 'text-sky' : stageLocked ? 'text-red-300' : 'text-emerald')}>
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
             <rect x="4" y="11" width="16" height="10" rx="2" />
             <path d={stageLocked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
           </svg>
-          {phase ? PHASE_META[phase].label : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
+          {step ? step.text : phase ? PHASE_META[phase].label : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
         </span>
         <span className="text-mute">{FORMAT_LABEL[bundle.tournament.format]}</span>
         {resultsToggle && (
@@ -628,7 +643,7 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
     tone = 'border-gold/40';
     body = (
       <>
-        Прогноз сохранится, но <b className="text-white">в призовой пул и сезонный зачёт</b> идут только участники с активной{' '}
+        Прогноз сохранится, но <b className="text-white">в борьбу за приз и сезонный зачёт</b> идут только участники с активной{' '}
         <Link to="/club" className="text-gold underline-offset-2 hover:underline">
           Клубной подпиской
         </Link>
@@ -640,10 +655,10 @@ function ParticipationCard({ isVip, vipBlocked }: { isVip: boolean; vipBlocked: 
     body = (
       <span className="flex flex-wrap items-center gap-2">
         <span className="h-2 w-2 rounded-full bg-emerald" />
-        <b className="text-emerald">Участвуете в призовом пуле.</b>
+        <b className="text-emerald">Вы играете за приз.</b>
         <TierBadge tier={club.tier} />
         {club.season_bonus_pct > 0 && <span className="text-mute">+{num(club.season_bonus_pct)}% к сезонным очкам</span>}
-        {club.shields_total > 0 && <span className="text-sky">· «Щит от 1 ошибки» активен</span>}
+        {club.shields_total > 0 && <span className="text-sky">· «Защита от 1 ошибки» включена</span>}
         {isVip && <span className="text-gold">· VIP-доступ</span>}
       </span>
     );
@@ -668,7 +683,7 @@ function ScoreCard({ score }: { score: NonNullable<import('../../lib/types').MyE
           <div className="label">Ошибок</div>
           <div className="font-display text-2xl text-white">
             {score.effective_mistakes}
-            {score.shield_used && <span className="ml-2 align-middle text-xs text-emerald">щит ✓</span>}
+            {score.shield_used && <span className="ml-2 align-middle text-xs text-emerald">защита ✓</span>}
           </div>
         </div>
         <div>
@@ -694,7 +709,7 @@ function RulesCard({ season, always }: { season: import('../../lib/types').Seaso
   ];
   return (
     <div className={clsx('rounded-lg border border-line bg-carbon p-4', !always && 'hidden sm:block')}>
-      <div className="label mb-3">Как считаются очки · {season.name}</div>
+      <div className="label mb-3">Очки за угаданный слот · {season.name}</div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {cells.map(([k, v]) => (
           <div key={k} className="rounded-lg border border-line/70 bg-ink/60 px-3 py-2">
@@ -704,8 +719,7 @@ function RulesCard({ season, always }: { season: import('../../lib/types').Seaso
         ))}
       </div>
       <p className="mt-3 text-xs leading-relaxed text-mute">
-        Ошибка — неверный или пустой слот в корзинах этапов и в плей-офф. Пул делится по тирам: <b className="text-gold">0 ошибок</b> — джекпот (40% + перенос),
-        1 / 2 / 3 / 4 ошибки — 25 / 17 / 13 / 5%, <b className="text-sky">5 ошибок</b> — бонус сезонных очков. Очки всех турниров суммируются в сезонный рейтинг с бонусом выслуги.
+        Ошибка — неверная или пустая команда в слоте. Меньше ошибок за турнир — больше приз; очки идут в сезонный рейтинг.
       </p>
     </div>
   );
@@ -723,7 +737,9 @@ function PhoneHead({
   vipBlocked,
   onInfo,
   phase,
+  step,
 }: {
+  step?: Step;
   phase?: import('../../lib/stage-phase').StagePhase;
   bundle: TournamentBundle;
   pool: import('../../lib/types').PoolInfo | null;
@@ -736,28 +752,28 @@ function PhoneHead({
   const t = bundle.tournament;
   const { club, session } = useApp();
   const figures = [
-    { k: `Фонд · RTP ${pool ? num(pool.rtp_bps / 100) : 90}%`, v: pool ? dollars(pool.total_cents) : '—', c: 'text-white' },
-    { k: 'Джекпот 0 ош.', v: pool ? dollars(pool.grand_cents) : '—', c: 'text-gold' },
-    { k: '1 ошибка', v: pool ? dollars(pool.master_cents) : '—', c: 'text-emerald' },
+    { k: 'Банк турнира', v: pool ? dollars(pool.total_cents) : '—', c: 'text-white' },
+    { k: 'Куш 0 ошибок', v: pool ? dollars(pool.grand_cents) : '—', c: 'text-gold' },
+    { k: 'За 1 ошибку', v: pool ? dollars(pool.master_cents) : '—', c: 'text-emerald' },
   ];
   return (
     <section className="panel shrink-0 overflow-hidden" aria-label="Турнир">
       <div className="flex items-center gap-2 px-2.5 pt-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em]">
-            <span className={clsx('flex items-center gap-1 whitespace-nowrap', phase === 'upcoming' ? 'text-sky' : stageLocked ? 'text-red-300' : 'text-emerald')}>
+            <span className={clsx('flex min-w-0 items-center gap-1 truncate whitespace-nowrap', step ? step.tone : phase === 'upcoming' ? 'text-sky' : stageLocked ? 'text-red-300' : 'text-emerald')}>
               <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
                 <rect x="4" y="11" width="16" height="10" rx="2" />
                 <path d={stageLocked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
               </svg>
-              {phase === 'upcoming' ? 'Ждёт итогов этапа' : phase === 'finished' ? 'Этап завершён' : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
+              {step ? step.short : phase === 'upcoming' ? 'Ждёт итогов этапа' : phase === 'finished' ? 'Этап завершён' : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
             </span>
             {t.is_vip && <span className="rounded-sm bg-gold px-1 text-ink">VIP</span>}
             {session && !vipBlocked && (
               <span
                 className={clsx('h-1.5 w-1.5 shrink-0 rounded-full', club?.club_active ? 'bg-emerald' : 'bg-mute')}
-                title={club?.club_active ? 'Вы в призовом пуле' : 'Без подписки — вне пула'}
-                aria-label={club?.club_active ? 'в призовом пуле' : 'вне пула'}
+                title={club?.club_active ? 'Вы играете за приз' : 'Без подписки — без приза'}
+                aria-label={club?.club_active ? 'играете за приз' : 'без приза'}
               />
             )}
           </div>
@@ -901,4 +917,30 @@ function UpcomingStage({ bundle, stage, compact }: { bundle: TournamentBundle; s
       <div className="num text-[11px] text-[#9c8064]">Дедлайн этапа (план): {new Date(stage.lock_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
     </div>
   );
+}
+
+// =============================================================================== «что делать сейчас»
+
+type Step = { text: string; short: string; tone: string };
+
+function nextStep(o: { phase?: import('../../lib/stage-phase').StagePhase; bonus: boolean; loggedIn: boolean; vipBlocked: boolean; left: number; dirty: boolean }): Step {
+  const teams = (n: number) => `${n} ${plural(n, ['команду', 'команды', 'команд'])}`;
+  if (o.vipBlocked) return { text: 'Турнир только для Major Legend (стаж 7+ мес.)', short: 'Только для Legend', tone: 'text-gold' };
+  if (o.bonus)
+    return o.left
+      ? { text: `Ответь на бонусные вопросы — осталось ${o.left}`, short: `Бонусы: осталось ${o.left}`, tone: 'text-emerald' }
+      : { text: 'Бонусные вопросы отвечены ✓', short: 'Бонусы готовы ✓', tone: 'text-emerald' };
+  switch (o.phase) {
+    case 'upcoming':
+      return { text: 'Этап откроется после итогов предыдущего', short: 'Откроется после итогов', tone: 'text-sky' };
+    case 'locked':
+      return { text: 'Этап закрыт — ждём итоги матчей', short: 'Этап закрыт — ждём итоги', tone: 'text-red-300' };
+    case 'finished':
+      return { text: 'Этап завершён — смотри, что угадал', short: 'Этап завершён', tone: 'text-fog' };
+  }
+  if (o.left > 0)
+    return { text: `Собери сетку этапа — осталось выбрать ${teams(o.left)}`, short: `Собери сетку · ещё ${o.left}`, tone: 'text-emerald' };
+  if (!o.loggedIn) return { text: 'Сетка готова — войди, чтобы сохранить', short: 'Готово — войди и сохрани', tone: 'text-gold' };
+  if (o.dirty) return { text: 'Сетка готова — нажми «Зафиксировать»', short: 'Готово — зафиксируй', tone: 'text-gold' };
+  return { text: 'Сетка сохранена ✓ — менять можно до заморозки', short: 'Сетка сохранена ✓', tone: 'text-emerald' };
 }

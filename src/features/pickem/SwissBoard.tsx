@@ -137,7 +137,13 @@ export function SwissBoard({
   const actualIn = (bucket: SwissBucket) => teams.filter((t) => results.get(t.id) === bucket).map((t) => t.id);
 
   const renderBucket = (bucket: SwissBucket) => (
-    <BucketBox key={bucket} title={groups ? `Проходят дальше · ${slots.advance.length}` : BUCKET_TITLE[bucket]} tone={bucket === '0-3' ? 'out' : 'in'} hot={overBucket === bucket}>
+    <BucketBox
+      key={bucket}
+      title={groups ? 'Проходят дальше' : BUCKET_TITLE[bucket]}
+      count={`${slots[bucket].filter(Boolean).length}/${slots[bucket].length}`}
+      tone={bucket === '0-3' ? 'out' : 'in'}
+      hot={overBucket === bucket}
+    >
       {showResults && results.size > 0
         ? actualIn(bucket).map((id) => <Emblem key={id} team={byId.get(id)} mark={slots[bucket].includes(id) ? 'hit' : undefined} />)
         : slots[bucket].map((id, i) => (
@@ -209,7 +215,7 @@ export function SwissBoard({
               )}
               {!groups && (
                 <p className="shrink-0 px-1 text-[11px] leading-snug text-[#b89a7a]">
-                  {locked ? 'Этап закрыт — прогноз только для просмотра.' : 'Тап по команде → выберите корзину внизу, или перетащите эмблему в слот. Тап по слоту с командой — замена.'}
+                  {locked ? 'Этап закрыт — сетка только для просмотра.' : 'Тапни команду, затем корзину — или перетащи эмблему в слот.'}
                 </p>
               )}
             </>
@@ -457,7 +463,7 @@ function PoolBox({ label, matches, expected, byId }: { label: string; matches: S
   );
 }
 
-function BucketBox({ title, tone, hot, muted, children }: { title: string; tone: 'in' | 'out'; hot?: boolean; muted?: boolean; children: ReactNode }) {
+function BucketBox({ title, tone, hot, muted, count, children }: { title: string; tone: 'in' | 'out'; hot?: boolean; muted?: boolean; count?: string; children: ReactNode }) {
   return (
     <div
       className={clsx(
@@ -467,7 +473,10 @@ function BucketBox({ title, tone, hot, muted, children }: { title: string; tone:
         hot && 'ring-2 ring-gold',
       )}
     >
-      <div className={clsx('mb-1 text-center text-[10px] font-bold uppercase tracking-[0.1em] sm:mb-1.5', tone === 'in' ? 'text-[#b8f0c8]' : 'text-[#f5c2c9]')}>{title}</div>
+      <div className={clsx('mb-1 text-center text-[10px] font-bold uppercase tracking-[0.1em] sm:mb-1.5', tone === 'in' ? 'text-[#b8f0c8]' : 'text-[#f5c2c9]')}>
+        {title}
+        {count && <span className="num ml-1.5 font-normal opacity-70">{count}</span>}
+      </div>
       <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
     </div>
   );

@@ -133,7 +133,7 @@ function HeaderClub() {
           'group flex items-stretch overflow-hidden rounded-sm border bg-[#121824] transition-colors hover:border-gold/60',
           club?.gold_frame ? 'border-gold/70' : 'border-line',
         )}
-        title="Ранг выслуги и призовой баланс"
+        title="Ранг стажа и призовой баланс"
       >
         <span className="flex items-center gap-1.5 px-2 py-1.5">
           {club?.tier ? <TierIcon tier={club.tier} className="h-5 w-5" /> : <span className="h-2 w-2 rounded-full bg-mute" />}
