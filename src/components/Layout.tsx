@@ -154,8 +154,8 @@ function HeaderClub() {
       <button
         onClick={openWelcome}
         className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-line bg-[#121824] font-display text-[15px] text-mute transition-colors hover:border-gold/60 hover:text-white"
-        title="Справка / Гид"
-        aria-label="Справка / Гид"
+        title="Как играть"
+        aria-label="Как играть"
       >
         ?
       </button>

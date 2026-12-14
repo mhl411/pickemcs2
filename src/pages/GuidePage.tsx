@@ -6,7 +6,7 @@ import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { openWelcome, useGuideChapters, useGuideFacts } from '../components/guide';
 import { money, num } from '../lib/format';
 
-/** Вкладка «Гид от А до Я»: полный разбор механик; на телефоне — главы-чипы и одна прокручиваемая панель */
+/** Вкладка «Как играть»: полный разбор механик; на телефоне — главы-чипы и одна прокручиваемая панель */
 export function GuidePage() {
   const chapters = useGuideChapters();
   const f = useGuideFacts();
@@ -37,7 +37,7 @@ export function GuidePage() {
     <div className="phone-fit gap-1.5 lg:gap-3">
       <div className="flex shrink-0 items-center gap-2">
         <SectionIcon name="guide" className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
-        <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl">Гид от А до Я</h1>
+        <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl">Как играть</h1>
         <Link to="/tournaments" className="ml-auto whitespace-nowrap text-[12px] font-semibold text-gold hover:underline">
           К прогнозам →
         </Link>

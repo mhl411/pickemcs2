@@ -9,7 +9,7 @@ import { DEFAULT_TIER_PCTS } from '../lib/tiers';
 import { SectionIcon } from './icons';
 
 /*
- * Приветствие при входе и общие данные гида «От А до Я».
+ * Приветствие при входе и общие данные гида «Как играть».
  * Все цифры (цена подписки, бонусы стажа, фонд сезона и приз за 1-е место) берутся из базы,
  * доли тиров — по умолчанию лестницы 0–4 ошибок (точные значения каждого турнира — в его банке).
  */
@@ -203,13 +203,13 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
                   onClick={() => go('/guide')}
                   className="flex h-11 items-center justify-center whitespace-nowrap rounded border border-line-2 px-4 font-display text-[14px] font-semibold uppercase tracking-[0.06em] text-fog hover:border-gold/60 hover:text-white"
                 >
-                  Открыть полный гид
+                  Открыть «Как играть»
                 </button>
               </div>
               <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[12px] text-mute">
                 <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={hide} onChange={(e) => toggleHide(e.target.checked)} />
                 Больше не показывать при входе
-                <span className="ml-auto hidden text-[11px] sm:inline">гид всегда во вкладке «Гид от А до Я»</span>
+                <span className="ml-auto hidden text-[11px] sm:inline">правила всегда во вкладке «Как играть»</span>
               </label>
             </div>
           </motion.div>
@@ -219,7 +219,7 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-// ======================================================================= гид от А до Я
+// ======================================================================= гид «Как играть»
 
 export type GuideChapter = { id: string; title: string; body: ReactNode };
 

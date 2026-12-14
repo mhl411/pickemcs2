@@ -1,13 +1,13 @@
 import { SectionTitle, Panel } from '../components/ui';
 import { openWelcome, useGuideChapters } from '../components/guide';
 
-/** Зеркало вкладки «Гид от А до Я»: предпросмотр всех глав и приветствия. Цифры в тексте берутся из базы (тарифы, стаж, сезон). */
+/** Зеркало вкладки «Как играть»: предпросмотр всех глав и приветствия. Цифры в тексте берутся из базы (тарифы, стаж, сезон). */
 export function AdminGuide() {
   const chapters = useGuideChapters();
   return (
     <div className="space-y-3">
       <SectionTitle
-        kicker="Гид от А до Я · предпросмотр"
+        kicker="Как играть · предпросмотр"
         title="Гид и приветствие"
         right={
           <button onClick={openWelcome} className="h-10 rounded border border-line-2 px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">
