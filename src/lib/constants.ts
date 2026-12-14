@@ -9,6 +9,7 @@ import { t as tt } from '../i18n';
 export const SECTIONS = [
   { key: 'tournaments', get label() { return tt('Турниры / Pick\'Em'); }, get short() { return tt('Турниры'); }, path: 'tournaments' },
   { key: 'season', get label() { return tt('Сезонный рейтинг'); }, get short() { return tt('Рейтинг'); }, path: 'season' },
+  { key: 'cup', get label() { return tt('Кубок $10 000'); }, get short() { return tt('$10K'); }, path: 'cup' },
   { key: 'club', get label() { return tt('Клубная подписка'); }, get short() { return tt('Клуб'); }, path: 'club' },
   { key: 'payouts', get label() { return tt('Выплаты и заявки'); }, get short() { return tt('Выплаты'); }, path: 'payouts' },
   { key: 'guide', get label() { return tt('Как играть'); }, get short() { return tt('Правила'); }, path: 'guide' },
@@ -78,6 +79,11 @@ export const REGIONS = ['EU', 'CIS', 'NA', 'SA', 'ASIA', 'OCE', 'MENA'] as const
 
 /** Коды ошибок сервера → человеческие сообщения */
 export const ERROR_TEXT: Record<string, string> = {
+  get QUARTER_OVERLAP() { return tt('Даты пересекаются с другим кварталом'); },
+  get QUARTER_SETTLED() { return tt('Квартал уже разыгран — изменить нельзя'); },
+  get QUARTER_NOT_FINISHED() { return tt('Квартал ещё идёт — розыгрыш после его окончания'); },
+  get QUARTER_NOT_FOUND() { return tt('Квартал не найден'); },
+  get QUARTER_OVERPAY() { return tt('Выплаты превысили бы фонд — розыгрыш остановлен'); },
   get STAGE_NOT_READY() { return tt('Этап ожидает итогов предыдущего — состав ещё не сформирован'); },
   get STAGE_NOT_LOCKED() { return tt('Этап ещё принимает прогнозы — дождитесь дедлайна'); },
   get STAGE_RESULTS_INCOMPLETE() { return tt('Итоги этапа внесены не полностью'); },

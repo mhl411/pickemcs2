@@ -1,4 +1,5 @@
 import { LangSwitcher } from '../components/LangSwitcher';
+import { AdminCup } from './AdminCup';
 import { WelcomeHost } from '../components/guide';
 import { AdminGuide } from './AdminGuide';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
@@ -29,16 +30,13 @@ export default function AdminApp() {
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-3">
           <Logo />
           <span className="hidden rounded-sm border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] min-[400px]:inline font-bold uppercase tracking-[0.2em] text-gold">Admin</span>
-          <div className="hidden min-w-0 flex-1 min-[1560px]:block">
-            <SectionNav base="/admin" layoutKey="admin" />
-          </div>
           <LangSwitcher className="ml-auto" />
           <Link to="/tournaments" className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-mute hover:text-white" title={tt('← На сайт')} aria-label={tt('← На сайт')}>
             <span className="sm:hidden">←</span>
             <span className="hidden sm:inline">{tt('← На сайт')}</span>
           </Link>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:max-[1559px]:block">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 lg:block">
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>
@@ -52,6 +50,7 @@ export default function AdminApp() {
             <Route index element={<Navigate to="tournaments" replace />} />
             <Route path="tournaments" element={<AdminTournaments />} />
             <Route path="season" element={<AdminSeason />} />
+            <Route path="cup" element={<AdminCup />} />
             <Route path="club" element={<AdminClub />} />
             <Route path="payouts" element={<AdminPayouts />} />
             <Route path="tournaments/teams" element={<AdminTeams />} />

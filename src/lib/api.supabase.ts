@@ -10,6 +10,10 @@ import type {
   BonusQuestion,
   ClubInfo,
   ClubSettings,
+  QuarterDraw,
+  QuarterInfo,
+  QuarterQualifier,
+  QuarterSettleSummary,
   LeaderRow,
   LedgerRow,
   MyEntry,
@@ -206,6 +210,9 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         p_client_request_id: clientRequestId,
       });
     },
+    async getQuarterDraw() {
+      return rpc<QuarterInfo>('get_quarter_draw');
+    },
     async listLedger() {
       const rows = must(await sb.from('ledger').select('*').order('id', { ascending: false }).limit(50)) as any[];
       return rows.map((r) => nums(r, ['amount_cents', 'balance_after_cents'])) as LedgerRow[];
@@ -383,6 +390,18 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       },
       async setBan(userId, banned, reason) {
         await rpc('admin_set_ban', { p_user: userId, p_banned: banned, p_reason: reason ?? null });
+      },
+      async listQuarterDraws() {
+        return rpc<QuarterDraw[]>('admin_list_quarter_draws');
+      },
+      async saveQuarterDraw(d) {
+        return rpc<string>('admin_save_quarter_draw', { p: d });
+      },
+      async quarterQualifiers(id) {
+        return rpc<QuarterQualifier[]>('admin_quarter_qualifiers', { p_id: id });
+      },
+      async settleQuarterDraw(id) {
+        return rpc<QuarterSettleSummary>('admin_settle_quarter_draw', { p_id: id });
       },
     },
   };

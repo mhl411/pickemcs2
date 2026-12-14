@@ -113,7 +113,7 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
     nav(to);
   };
 
-  const blocks: { icon: 'tournaments' | 'season' | 'club' | 'payouts' | 'guide'; title: string; body: ReactNode }[] = [
+  const blocks: { icon: 'tournaments' | 'season' | 'cup' | 'club' | 'payouts' | 'guide'; title: string; body: ReactNode }[] = [
     {
       icon: 'guide',
       title: tt('Что это'),
@@ -139,6 +139,11 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
       body: (
         <>{tr('<0>Куш за 0 ошибок</0> — {v}% банка; если никто не угадал, он копится в следующий турнир. За 1–4 ошибки — {join}%. Очки идут в сезон: топ-{paidPlaces} делит фонд{v2}.', { v: f.pcts[0], join: f.pcts.slice(1).join(' / '), paidPlaces: f.paidPlaces, v2: f.firstPrize > 0 && <>{tr(', чемпиону — {v}', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</> }, [<b className="text-gold" />])}</>
       ),
+    },
+    {
+      icon: 'cup',
+      title: tt('Кубок $10 000'),
+      body: <>{tr('Раз в квартал — розыгрыш <0>$10 000</0> среди VIP-игроков, закрывших хотя бы один турнир на 0 или 1 ошибку.', {}, [<b className="text-gold" />])}</>,
     },
   ];
 
@@ -313,6 +318,17 @@ export function useGuideChapters(): GuideChapter[] {
         <>{tr('В конце сезона топ-{paidPlaces} делит сезонный фонд{v}.{v2}', { paidPlaces: f.paidPlaces, v: f.fund > 0 && <>{tr(' (сейчас {v})', { v: <b className="text-white">{money(f.fund)}</b> })}</>, v2: f.firstPrize > 0 && (
             <>{tr(' Чемпиону сезона — {v}.', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</>
           ) })}</>,
+      ]),
+    },
+    {
+      id: 'cup',
+      title: tt('Кубок $10 000'),
+      body: list([
+        <>{tt('Каждые 3 месяца (квартал) платформа разыгрывает фонд $10 000 — сверх призов турниров и сезона.')}</>,
+        <>{tr('Претендент — VIP-игрок с активной подпиской на финал квартала, закрывший хотя бы один турнир на <0>0</0> или <1>1</1> ошибку (после «Защиты от 1 ошибки»).', {}, [<b className="text-gold" />, <b className="text-emerald" />])}</>,
+        <>{tt('Фонд делится по долям: 0 ошибок — 2 доли, 1 ошибка — 1 доля (настраивается администратором).')}</>,
+        <>{tt('Если претендентов нет, весь фонд переходит в следующий квартал. Выплаты никогда не превышают фонд.')}</>,
+        <>{tt('Доли зачисляются на баланс один раз после финала квартала и видны в истории начислений.')}</>,
       ]),
     },
     {

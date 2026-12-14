@@ -52,7 +52,7 @@ export function PayoutsPage() {
   const min = settings.data?.min_withdrawal_cents ?? 1000;
   const sumKinds = (kinds: string[]) => (ledger.data ?? []).filter((l) => kinds.includes(l.kind)).reduce((n, l) => n + l.amount_cents, 0);
   const wonTournaments = sumKinds(['prize_grand', 'prize_master', 'prize_tier']);
-  const wonSeason = sumKinds(['prize_season']);
+  const wonSeason = sumKinds(['prize_season', 'prize_quarter']);
   const available = club?.wallet.available_cents ?? 0;
   const cents = Math.round(Number(amount.replace(',', '.')) * 100) || 0;
   const checklist = useMemo(
@@ -137,7 +137,7 @@ export function PayoutsPage() {
           <dl className="ml-auto grid grid-cols-3 gap-2 text-right text-[10px]">
             {[
               [tt('Турниры'), money(wonTournaments), 'text-gold'],
-              [tt('Сезон'), money(wonSeason), 'text-sky'],
+              [tt('Сезон и Кубок'), money(wonSeason), 'text-sky'],
               [tt('В заявках'), money(club?.wallet.held_cents ?? 0), 'text-fog'],
             ].map(([k, v, c]) => (
               <div key={k} className="min-w-0">
@@ -259,7 +259,7 @@ export function PayoutsPage() {
           <dl className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-[11px]">
             {[
               [tt('Турниры'), money(wonTournaments), 'text-gold'],
-              [tt('Сезон'), money(wonSeason), 'text-sky'],
+              [tt('Сезон и Кубок'), money(wonSeason), 'text-sky'],
               [tt('В заявках'), money(club?.wallet.held_cents ?? 0), 'text-fog'],
             ].map(([k, v, c]) => (
               <div key={k} className="bg-[#0b0f17] px-2 py-1.5">

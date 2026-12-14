@@ -29,17 +29,22 @@ import type {
   TierConfig,
   Tournament,
   Withdrawal,
+  QuarterDraw,
+  QuarterQualifier,
 } from './types';
 import type { AccountSummary, PickemHistoryRow, PickemStageHistory, StagePickDetail, VerificationStatus } from './types';
 import { uuid } from './format';
+import { QUARTER_PRIZE_CENTS, quarterOf, quarterPhase, quarterShare } from './quarter';
 import { DEFAULT_TIER_PCTS, tierDistribution } from './tiers';
 import { stageClosed, stagePhase } from './stage-phase';
 import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './demo-world';
 
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
+type DemoQuarter = Omit<QuarterDraw, 'phase' | 'pool_cents' | 'zero_count' | 'one_count' | 'total_weight'> & { awards: QuarterQualifier[] | null };
+
 interface DemoDB {
-  v: 10;
+  v: 11;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -59,6 +64,7 @@ interface DemoDB {
   payoutAccounts: PayoutAccount[];
   withdrawals: Withdrawal[];
   session: Session | null;
+  quarters: DemoQuarter[];
 }
 
 const KEY = 'pickem-demo-db';
@@ -153,7 +159,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 10,
+    v: 11,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -176,7 +182,32 @@ function seed(): DemoDB {
     payoutAccounts: [],
     withdrawals: [],
     session: { userId: 'demo-user', email: 'demo@pickem.club' },
+    quarters: [],
   };
+
+  // Кубок $10 000: текущий квартал идёт, прошлый уже разыгран
+  const cur = quarterOf(new Date());
+  const prev = quarterOf(new Date(Date.parse(cur.starts_at) - DAY));
+  const draw = (q: { title: string; starts_at: string; ends_at: string }) => ({
+    id: uuid(), ...q, status: 'scheduled' as const, prize_cents: QUARTER_PRIZE_CENTS, carryover_in_cents: 0, weight_zero: 2, weight_one: 1,
+    carry_unclaimed: true, settled_at: null as string | null, winners: 0, paid_cents: 0, rolled_cents: 0, rolled_to: null as string | null, awards: null as QuarterQualifier[] | null,
+  });
+  const last = draw(prev);
+  const lastAwards: [string, number, number][] = [['smoke_criminal', 0, 2], ['aim_architect', 1, 1], ['eco_round', 1, 1], ['lurk_mode', 1, 2]];
+  const lw = lastAwards.reduce((a, [, e]) => a + (e === 0 ? 2 : 1), 0);
+  last.awards = lastAwards.map(([username, best, results], i) => {
+    const weight = best === 0 ? 2 : 1;
+    return { user_id: `u-q${i}`, username, best_errors: best, results, weight, amount_cents: quarterShare(QUARTER_PRIZE_CENTS, weight, lw), credited: true };
+  });
+  Object.assign(last, {
+    status: 'settled', settled_at: cur.starts_at, winners: last.awards.length,
+    paid_cents: last.awards.reduce((a, x) => a + x.amount_cents, 0),
+  });
+  last.rolled_cents = QUARTER_PRIZE_CENTS - last.paid_cents;
+  const current = draw(cur);
+  current.carryover_in_cents = last.rolled_cents;
+  last.rolled_to = last.rolled_cents ? current.id : null;
+  db.quarters = [current, last];
 
   const S1 = ['3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'LVG', 'TYL', 'NRG', 'B8', 'WC', 'M80'];
   const S3 = ['VIT', 'MOUZ', 'TS', 'NAVI', 'FAZE', 'G2', 'MGLZ', 'AUR', 'FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER'];
@@ -217,7 +248,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 10) return db;
+      if (db.v === 11) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
@@ -243,6 +274,11 @@ const LEADERS: [string, TenureTier, number, number, number][] = [
   ['b_site_hold', 'veteran', 228.0, 3, 0], ['flash_assist', 'contender', 199.5, 2, 0], ['half_buy', 'contender', 184.2, 2, 0],
 ];
 
+// Кубок $10 000: претенденты текущего квартала в демо-мире (ник, лучший результат, турниров ≤ 1 ошибки)
+const CUP_CONTENDERS: [string, number, number][] = [
+  ['aim_architect', 0, 2], ['smoke_criminal', 0, 1], ['clutch_or_kick', 1, 2], ['lurk_mode', 1, 1], ['retake_king', 1, 1],
+];
+
 const delay = <T,>(v: T, ms = 120) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 const serverOnly = () => Promise.reject(new Error('DEMO_SERVER_ONLY'));
 
@@ -256,6 +292,28 @@ export function createDemoApi(): Api {
     if (db.club.status === 'canceled') return 'contender';
     const sorted = [...db.tiers].sort((a, b) => b.min_months - a.min_months);
     return sorted.find((t) => t.min_months <= Math.max(streak, 1))?.tier ?? 'contender';
+  };
+  // претенденты действуют в нерассчитанном квартале, который уже начался (не для архивных окон)
+  const cupLive = (q: DemoQuarter) => q.status === 'scheduled' && Date.parse(q.starts_at) <= Date.now() && Date.parse(q.starts_at) > Date.now() - 200 * DAY;
+  const cupQualifiers = (q: DemoQuarter): QuarterQualifier[] => {
+    if (q.awards) return q.awards;
+    if (!cupLive(q)) return [];
+    const rows = CUP_CONTENDERS.map(([username, best, results], i) => ({ user_id: `u-c${i}`, username, best_errors: best, results, weight: best === 0 ? q.weight_zero : q.weight_one, amount_cents: 0, credited: false }));
+    const total = rows.reduce((a, r) => a + r.weight, 0);
+    return rows.map((r) => ({ ...r, amount_cents: quarterShare(q.prize_cents + q.carryover_in_cents, r.weight, total) }));
+  };
+  const quarterView = (q: DemoQuarter): QuarterDraw => {
+    const rows = cupQualifiers(q);
+    const { awards: _a, ...rest } = q;
+    void _a;
+    return {
+      ...rest,
+      phase: quarterPhase(q.status, q.starts_at, q.ends_at),
+      pool_cents: q.prize_cents + q.carryover_in_cents,
+      zero_count: rows.filter((r) => r.best_errors === 0).length,
+      one_count: rows.filter((r) => r.best_errors === 1).length,
+      total_weight: rows.reduce((a, r) => a + r.weight, 0),
+    };
   };
   const needSession = () => {
     if (!db.session) throw new Error('AUTH_REQUIRED');
@@ -553,6 +611,20 @@ export function createDemoApi(): Api {
     async listLedger() {
       return delay([]);
     },
+    async getQuarterDraw() {
+      const cur = [...db.quarters].filter((q) => q.status === 'scheduled').sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+      const last = [...db.quarters].filter((q) => q.status === 'settled').sort((a, b) => b.ends_at.localeCompare(a.ends_at))[0];
+      const d = cur ?? last;
+      if (!d) return delay({ draw: null, me: null, last: null });
+      const live = !!cur && cupLive(cur);
+      const vip = db.club.status === 'active' || db.club.status === 'canceled';
+      return delay({
+        draw: quarterView(d),
+        // демо-игрок: лучший результат квартала — 2 ошибки, до Кубка не хватает одной
+        me: db.session ? { is_vip: vip, best_errors: live && vip ? 2 : null, results: live && vip ? 1 : 0, qualified: false, est_share_cents: 0, award_cents: null } : null,
+        last: last && last.id !== d.id ? { id: last.id, title: last.title, winners: last.winners, paid_cents: last.paid_cents, rolled_cents: last.rolled_cents, settled_at: last.settled_at! } : null,
+      });
+    },
 
     // ----------------------------------------------------------- аккаунт (демо повторяет серверные _account_summary/_pickem_history)
     async getMyAccount() {
@@ -795,6 +867,63 @@ export function createDemoApi(): Api {
         return row;
       },
       settleSeason: serverOnly,
+      async listQuarterDraws() {
+        return delay([...db.quarters].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map(quarterView));
+      },
+      async saveQuarterDraw(d) {
+        const starts = Date.parse(d.starts_at ?? '');
+        const ends = Date.parse(d.ends_at ?? '');
+        if (!d.title || d.title.length > 60 || !(ends > starts) || (d.prize_cents ?? 0) < 0) throw new Error('INVALID_INPUT');
+        if (db.quarters.some((q) => q.id !== d.id && Date.parse(q.starts_at) < ends && starts < Date.parse(q.ends_at))) throw new Error('QUARTER_OVERLAP');
+        if (d.id) {
+          const q = db.quarters.find((x) => x.id === d.id);
+          if (!q) throw new Error('QUARTER_NOT_FOUND');
+          if (q.status === 'settled') throw new Error('QUARTER_SETTLED');
+          Object.assign(q, d);
+          commit();
+          return delay(q.id);
+        }
+        const q: DemoQuarter = {
+          id: uuid(), title: d.title, starts_at: d.starts_at!, ends_at: d.ends_at!, status: 'scheduled', prize_cents: d.prize_cents ?? QUARTER_PRIZE_CENTS,
+          carryover_in_cents: 0, weight_zero: d.weight_zero ?? 2, weight_one: d.weight_one ?? 1, carry_unclaimed: d.carry_unclaimed ?? true,
+          settled_at: null, winners: 0, paid_cents: 0, rolled_cents: 0, rolled_to: null, awards: null,
+        };
+        db.quarters.push(q);
+        commit();
+        return delay(q.id);
+      },
+      async quarterQualifiers(id) {
+        const q = db.quarters.find((x) => x.id === id);
+        if (!q) throw new Error('QUARTER_NOT_FOUND');
+        return delay(cupQualifiers(q));
+      },
+      async settleQuarterDraw(id) {
+        // демо повторяет admin_settle_quarter_draw; деньги в демо на баланс не зачисляются
+        const q = db.quarters.find((x) => x.id === id);
+        if (!q) throw new Error('QUARTER_NOT_FOUND');
+        if (q.status === 'settled') return delay({ already_settled: true, winners: q.winners, paid_cents: q.paid_cents, rolled_cents: q.rolled_cents, rolled_to: q.rolled_to });
+        if (Date.now() < Date.parse(q.ends_at)) throw new Error('QUARTER_NOT_FINISHED');
+        const pool = q.prize_cents + q.carryover_in_cents;
+        const awards = cupQualifiers(q).map((r) => ({ ...r, credited: false }));
+        const paid = awards.reduce((a, r) => a + r.amount_cents, 0);
+        let rest = pool - paid;
+        let next: DemoQuarter | undefined;
+        if (rest > 0 && q.carry_unclaimed) {
+          next = [...db.quarters].filter((x) => x.status === 'scheduled' && x.id !== q.id && Date.parse(x.starts_at) >= Date.parse(q.ends_at) - DAY).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+          if (!next) {
+            const start = new Date(Math.max(Date.parse(q.ends_at), ...db.quarters.map((x) => Date.parse(x.ends_at))));
+            const nq = quarterOf(start);
+            const end = new Date(start);
+            end.setMonth(end.getMonth() + 3);
+            next = { ...q, id: uuid(), title: nq.title, starts_at: start.toISOString(), ends_at: end.toISOString(), status: 'scheduled', carryover_in_cents: 0, settled_at: null, winners: 0, paid_cents: 0, rolled_cents: 0, rolled_to: null, awards: null };
+            db.quarters.push(next);
+          }
+          next.carryover_in_cents += rest;
+        } else rest = 0;
+        Object.assign(q, { status: 'settled', settled_at: new Date().toISOString(), winners: awards.length, paid_cents: paid, rolled_cents: rest, rolled_to: next?.id ?? null, awards });
+        commit();
+        return delay({ already_settled: false, winners: awards.length, paid_cents: paid, rolled_cents: rest, rolled_to: next?.id ?? null, pool_cents: pool });
+      },
       async savePlan(p) {
         if (p.id) Object.assign(db.plans.find((x) => x.id === p.id)!, p);
         else db.plans.push({ id: uuid(), code: 'plan', title: 'Тариф', price_cents: 999, currency: 'USD', period_months: 1, is_active: true, sort: 9, ...p } as Plan);

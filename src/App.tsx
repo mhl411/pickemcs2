@@ -15,6 +15,7 @@ import { PayoutsPage } from './pages/PayoutsPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { GuidePage } from './pages/GuidePage';
+import { CupPage } from './pages/CupPage';
 import { useLang } from './i18n';
 
 // админка грузится отдельным чанком
@@ -33,6 +34,7 @@ export function App() {
               <Route path="tournaments" element={<TournamentsPage />} />
               <Route path="tournaments/:slug" element={<TournamentPage />} />
               <Route path="season" element={<SeasonPage />} />
+              <Route path="cup" element={<CupPage />} />
               <Route path="club" element={<ClubPage />} />
               <Route path="payouts" element={<PayoutsPage />} />
               <Route path="account" element={<AccountPage />} />

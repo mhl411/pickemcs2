@@ -18,6 +18,10 @@ import type {
   Plan,
   PlayoffPick,
   PoolInfo,
+  QuarterDraw,
+  QuarterInfo,
+  QuarterQualifier,
+  QuarterSettleSummary,
   ResultBucket,
   RpcResult,
   Season,
@@ -85,6 +89,13 @@ export interface AdminApi {
   setWithdrawalStatus(id: string, status: WithdrawalStatus, note?: string): Promise<void>;
   verifySteam(userId: string): Promise<void>;
   setBan(userId: string, banned: boolean, reason?: string): Promise<void>;
+  // --- Кубок $10 000 (квартальные розыгрыши)
+  listQuarterDraws(): Promise<QuarterDraw[]>;
+  saveQuarterDraw(d: Partial<Pick<QuarterDraw, 'id' | 'title' | 'starts_at' | 'ends_at' | 'prize_cents' | 'weight_zero' | 'weight_one' | 'carry_unclaimed'>>): Promise<string>;
+  /** до расчёта — претенденты с ожидаемой долей, после — победители с начислением */
+  quarterQualifiers(id: string): Promise<QuarterQualifier[]>;
+  /** фиксация розыгрыша: начисление долей + перенос остатка (идемпотентно, RPC admin_settle_quarter_draw) */
+  settleQuarterDraw(id: string): Promise<QuarterSettleSummary>;
 }
 
 export interface Api {
@@ -104,6 +115,8 @@ export interface Api {
   listPlans(): Promise<Plan[]>;
   listTiers(): Promise<TierConfig[]>;
   getClubSettings(): Promise<ClubSettings>;
+  /** Кубок $10 000: текущий квартал, личный статус и итог прошлого (RPC get_quarter_draw) */
+  getQuarterDraw(): Promise<QuarterInfo>;
   // --- пользователь
   getClub(): Promise<ClubInfo | null>;
   getMyEntry(tournamentId: string): Promise<MyEntry>;

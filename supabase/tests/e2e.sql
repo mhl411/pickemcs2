@@ -588,6 +588,67 @@ begin
   assert (d ->> 'paid_cents')::bigint + (d ->> 'carryover_out_cents')::bigint + (d ->> 'remainder_cents')::bigint = 1001, 'весь банк учтён';
 end $$;
 
+
+-- ---------------------------------------------------------------- Кубок $10 000 (квартальный розыгрыш)
+-- после winter-clash: u2 и u5 — 0 ошибок (вес 2), u3 — 1 ошибка после щита (вес 1), u4 без подписки — нет
+select id as qd from public.quarter_draws order by starts_at limit 1 \gset
+select tests.as_user(:'u2');
+set role authenticated;
+select public.get_quarter_draw() as qinfo \gset
+select tests.expect_error(format('select public.admin_settle_quarter_draw(%L)', :'qd'), 'FORBIDDEN');
+select tests.expect_error('select public.admin_list_quarter_draws()', 'FORBIDDEN');
+select tests.as_user(:'u4');
+select (public.get_quarter_draw() -> 'me' ->> 'qualified')::boolean as u4_qualified \gset
+select tests.as_user(:'admin');
+select tests.expect_error(format('select public.admin_settle_quarter_draw(%L)', :'qd'), 'QUARTER_NOT_FINISHED');
+select tests.expect_error($q$select public.admin_save_quarter_draw('{"title":"X","starts_at":"2000-01-01","ends_at":"2100-01-01"}')$q$, 'QUARTER_OVERLAP');
+select tests.expect_error($q$select public.admin_save_quarter_draw('{"title":"X","starts_at":"2001-02-01","ends_at":"2001-01-01"}')$q$, 'INVALID_INPUT');
+select jsonb_array_length(public.admin_quarter_qualifiers(:'qd')) as q_count \gset
+reset role;
+
+select (:'qinfo'::jsonb -> 'draw' ->> 'zero_count')::int = 2 and (:'qinfo'::jsonb -> 'draw' ->> 'one_count')::int = 1
+   and (:'qinfo'::jsonb -> 'draw' ->> 'pool_cents')::bigint = 1000000
+   and (:'qinfo'::jsonb -> 'me' ->> 'qualified')::boolean and (:'qinfo'::jsonb -> 'me' ->> 'best_errors')::int = 0
+   and (:'qinfo'::jsonb -> 'me' ->> 'est_share_cents')::bigint = 400000
+   and not :'u4_qualified'::boolean and :q_count = 3 as quarter_live_ok \gset
+\echo quarter_live=:quarter_live_ok info=:qinfo
+select 1 / (case when :'quarter_live_ok'::boolean then 1 else 0 end) as quarter_live_check;
+
+-- квартал закончился → фиксация розыгрыша
+update public.quarter_draws set ends_at = now() where id = :'qd';
+select coalesce((select available_cents from public.wallets where user_id = :'u3'), 0) as u3_before \gset
+select tests.as_user(:'admin');
+set role authenticated;
+select public.admin_settle_quarter_draw(:'qd') as qsettle \gset
+select (public.admin_settle_quarter_draw(:'qd') ->> 'already_settled')::boolean as q_idem \gset
+-- прошлый квартал без претендентов: весь фонд переносится дальше
+select public.admin_save_quarter_draw('{"title":"Q1 2020","starts_at":"2020-01-01","ends_at":"2020-04-01","prize_cents":1000000}') as qd_empty \gset
+select public.admin_settle_quarter_draw(:'qd_empty') as qempty \gset
+reset role;
+
+do $$
+declare
+  v_qd uuid := (select id from public.quarter_draws where title not in ('Q1 2020') and status = 'settled' order by settled_at limit 1);
+  v_next public.quarter_draws;
+begin
+  assert (select status from public.quarter_draws where id = v_qd) = 'settled', 'квартал рассчитан';
+  assert (select count(*) from public.quarter_awards where draw_id = v_qd) = 3, '3 победителя';
+  assert (select amount_cents from public.quarter_awards where draw_id = v_qd and user_id = '00000000-0000-0000-0000-0000000000b2') = 400000, 'u2: 2/5 фонда';
+  assert (select amount_cents from public.quarter_awards where draw_id = v_qd and user_id = '00000000-0000-0000-0000-0000000000c3') = 200000, 'u3: 1/5 фонда';
+  assert (select count(*) from public.ledger where kind = 'prize_quarter') = 3, 'ровно 3 начисления (повтор не начисляет)';
+  assert (select sum(amount_cents) from public.ledger where kind = 'prize_quarter') <= 1000000, 'выплаты ≤ фонда';
+  assert (select paid_cents + rolled_cents from public.quarter_draws where id = v_qd) <= 1000000, 'выплачено + перенос ≤ фонда';
+  -- пустой квартал: всё в перенос, следующий создан без пересечений
+  select n.* into v_next from public.quarter_draws q join public.quarter_draws n on n.id = q.rolled_to where q.title = 'Q1 2020';
+  assert v_next.id is not null and v_next.carryover_in_cents = 1000000, 'перенос $10 000 в следующий квартал';
+  assert (select winners = 0 and paid_cents = 0 and rolled_cents = 1000000 from public.quarter_draws where title = 'Q1 2020'), 'без победителей';
+  assert not exists (select 1 from public.quarter_draws a join public.quarter_draws b on a.id < b.id
+                      where a.starts_at < b.ends_at and b.starts_at < a.ends_at), 'окна кварталов не пересекаются';
+end $$;
+select (select available_cents from public.wallets where user_id = :'u3') - :u3_before = 200000 and :'q_idem'::boolean as quarter_paid_ok \gset
+\echo quarter_settle=:qsettle empty=:qempty paid_ok=:quarter_paid_ok
+select 1 / (case when :'quarter_paid_ok'::boolean then 1 else 0 end) as quarter_paid_check;
+
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
 \echo '=============================='

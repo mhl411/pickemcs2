@@ -490,3 +490,63 @@ export interface UserDossier {
   pickem: PickemHistoryRow[];
   finance: FinanceHistory;
 }
+
+// ---------------------------------------------------------------- Кубок $10 000 (квартальный розыгрыш)
+export type QuarterPhase = 'upcoming' | 'active' | 'closed' | 'settled';
+
+export interface QuarterDraw {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  status: 'scheduled' | 'settled';
+  phase: QuarterPhase;
+  prize_cents: number;
+  carryover_in_cents: number;
+  pool_cents: number;
+  weight_zero: number;
+  weight_one: number;
+  carry_unclaimed: boolean;
+  settled_at: string | null;
+  winners: number;
+  paid_cents: number;
+  rolled_cents: number;
+  rolled_to: string | null;
+  zero_count: number;
+  one_count: number;
+  total_weight: number;
+}
+
+export interface QuarterMe {
+  is_vip: boolean;
+  best_errors: number | null;
+  results: number;
+  qualified: boolean;
+  est_share_cents: number;
+  award_cents: number | null;
+}
+
+export interface QuarterInfo {
+  draw: QuarterDraw | null;
+  me: QuarterMe | null;
+  last: { id: string; title: string; winners: number; paid_cents: number; rolled_cents: number; settled_at: string } | null;
+}
+
+export interface QuarterQualifier {
+  user_id: string;
+  username: string;
+  best_errors: number;
+  results: number;
+  weight: number;
+  amount_cents: number;
+  credited: boolean;
+}
+
+export interface QuarterSettleSummary {
+  already_settled: boolean;
+  winners: number;
+  paid_cents: number;
+  rolled_cents: number;
+  rolled_to: string | null;
+  pool_cents?: number;
+}

@@ -29,6 +29,7 @@ export const LEDGER_LABEL: Record<string, string> = {
   get prize_master() { return tt('Master Pool (до 0011)'); },
   get prize_tier() { return tt('Тир ошибок 1–4'); },
   get prize_season() { return tt('Сезонный фонд'); },
+  get prize_quarter() { return tt('Кубок $10 000'); },
   get withdrawal_hold() { return tt('Заявка на вывод'); },
   get withdrawal_refund() { return tt('Возврат по заявке'); },
   get adjustment() { return tt('Корректировка'); },

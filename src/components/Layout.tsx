@@ -49,14 +49,14 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
           to={`${base}/${s.path}`}
           className={({ isActive }) =>
             clsx(
-              'group relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-2 py-2 font-display text-[13px] font-medium tracking-[0.03em] lg:px-2.5 lg:text-[14px] transition-colors sm:py-2.5',
+              'group relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-1.5 py-2 font-display text-[13px] font-medium tracking-[0.02em] transition-colors sm:py-2.5 xl:px-2.5 xl:text-[14px] xl:tracking-[0.03em]',
               isActive ? 'text-white' : 'text-mute hover:bg-white/[0.03] hover:text-fog',
             )
           }
         >
           {({ isActive }) => (
             <>
-              <SectionIcon name={s.key} className={clsx('h-4 w-4 transition-colors', isActive ? 'text-gold' : 'text-[#56637a] group-hover:text-fog')} />
+              <SectionIcon name={s.key} className={clsx('hidden h-4 w-4 transition-colors xl:block', isActive ? 'text-gold' : 'text-[#56637a] group-hover:text-fog')} />
               <span className="relative">{s.label}</span>
               {isActive && (
                 <motion.span
@@ -81,7 +81,7 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
   return (
     <nav
       className={clsx(
-        'z-40 grid shrink-0 grid-cols-5 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] lg:hidden',
+        'z-40 grid shrink-0 grid-cols-6 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] lg:hidden',
         fixed && 'fixed inset-x-0 bottom-0',
       )}
       aria-label={tt('Разделы')}
@@ -188,15 +188,12 @@ export function SiteLayout() {
         <ScrollReset />
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-1.5 sm:py-2">
           <Logo />
-          <div className="hidden min-w-0 flex-1 min-[1560px]:block">
-            <SectionNav base="" layoutKey="site" />
-          </div>
           <div className="ml-auto flex items-center gap-1.5">
             <LangSwitcher />
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-0.5 lg:max-[1559px]:block">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-0.5 lg:block">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
