@@ -221,7 +221,7 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
 
 // ======================================================================= гид «Как играть»
 
-export type GuideChapter = { id: string; title: string; body: ReactNode };
+export type GuideChapter = { id: string; title: string; nav?: string; body: ReactNode };
 
 /** Главы полного гида — общие для сайта и предпросмотра в админке */
 export function useGuideChapters(): GuideChapter[] {
@@ -244,7 +244,8 @@ export function useGuideChapters(): GuideChapter[] {
     },
     {
       id: 'play',
-      title: 'Как играть',
+      title: 'Как собрать прогноз',
+      nav: 'Прогноз',
       body: list([
         <>Турнир идёт по этапам: Этап I → II → III → Плей-офф. У каждого свой таймер заморозки.</>,
         <>
@@ -287,6 +288,7 @@ export function useGuideChapters(): GuideChapter[] {
     {
       id: 'club',
       title: `Подписка и стаж · ${f.price}/мес`,
+      nav: 'Подписка и стаж',
       body: (
         <div className="space-y-2">
           {list([

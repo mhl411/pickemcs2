@@ -50,12 +50,12 @@ export function GuidePage() {
                 key={c.id}
                 onClick={() => setActive(c.id)}
                 className={clsx(
-                  'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-left text-[12px] font-semibold transition md:text-[13px]',
+                  'flex min-w-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-left text-[12px] font-semibold transition md:text-[13px]',
                   active === c.id ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line text-mute hover:text-white',
                 )}
               >
                 <span className="num text-[10px] opacity-70">{String(i + 1).padStart(2, '0')}</span>
-                {c.title}
+                <span className="min-w-0 truncate">{c.nav ?? c.title}</span>
               </button>
             ))}
           </nav>

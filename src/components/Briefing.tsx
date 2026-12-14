@@ -24,8 +24,10 @@ export function BriefingLayout({ briefing, children, fit }: { briefing: ReactNod
   return (
     <div
       className={clsx(
-        'grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]',
-        fit && 'flex min-h-0 flex-1 flex-col gap-1.5 xl:grid xl:grid-rows-[minmax(0,1fr)] xl:gap-3',
+        // fit: до xl строго flex-колонка (брифинг по высоте содержимого, рабочая зона — остаток); grid без fit
+        fit
+          ? 'flex min-h-0 flex-1 flex-col gap-1.5 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[minmax(0,1fr)] xl:gap-3'
+          : 'grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]',
       )}
     >
       <div className={clsx('order-2 min-w-0 xl:order-1', fit && 'flex min-h-0 flex-1 flex-col')}>{children}</div>
