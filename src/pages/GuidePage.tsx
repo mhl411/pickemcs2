@@ -5,6 +5,7 @@ import { SectionIcon } from '../components/icons';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { openWelcome, useGuideChapters, useGuideFacts } from '../components/guide';
 import { money, num } from '../lib/format';
+import { t as tt, tr } from '../i18n';
 
 /** Вкладка «Как играть»: полный разбор механик; на телефоне — главы-чипы и одна прокручиваемая панель */
 export function GuidePage() {
@@ -15,19 +16,17 @@ export function GuidePage() {
 
   const briefing = (
     <Briefing
-      title="Коротко о главном"
-      headline={<>Подписка {f.price}/мес · 90% банка — игрокам</>}
-      points={[<>Угадай этапы турнира — меньше ошибок, больше приз.</>, <>Стаж подписки даёт бонус к очкам и защиту от ошибки.</>, <>Очки копятся в сезон — топ делит фонд.</>]}
-      rewardLabel="Что можно забрать"
+      title={tt('Коротко о главном')}
+      headline={<>{tr('Подписка {price}/мес · 90% банка — игрокам', { price: f.price })}</>}
+      points={[<>{tt('Угадай этапы турнира — меньше ошибок, больше приз.')}</>, <>{tt('Стаж подписки даёт бонус к очкам и защиту от ошибки.')}</>, <>{tt('Очки копятся в сезон — топ делит фонд.')}</>]}
+      rewardLabel={tt('Что можно забрать')}
       reward={
         <>
-          <RewardRow label="Куш за 0 ошибок" value={`${f.pcts[0]}% банка + перенос`} accent />
-          <RewardRow label="1–4 ошибки" value={`${f.pcts.slice(1).join(' / ')}%`} />
-          <RewardRow label="Бонус стажа" value={`до +${num(f.maxBonus)}%`} />
-          {f.firstPrize > 0 && <RewardRow label="Чемпион сезона" value={money(f.firstPrize)} accent />}
-          <button onClick={openWelcome} className="mt-2.5 h-9 w-full rounded border border-line-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-fog hover:border-gold/60 hover:text-white">
-            Показать приветствие
-          </button>
+          <RewardRow label={tt('Куш за 0 ошибок')} value={tt('{v}% банка + перенос', { v: f.pcts[0] })} accent />
+          <RewardRow label={tt('1–4 ошибки')} value={`${f.pcts.slice(1).join(' / ')}%`} />
+          <RewardRow label={tt('Бонус стажа')} value={tt('до +{maxBonus}%', { maxBonus: num(f.maxBonus) })} />
+          {f.firstPrize > 0 && <RewardRow label={tt('Чемпион сезона')} value={money(f.firstPrize)} accent />}
+          <button onClick={openWelcome} className="mt-2.5 h-9 w-full rounded border border-line-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-fog hover:border-gold/60 hover:text-white">{tt('Показать приветствие')}</button>
         </>
       }
     />
@@ -37,14 +36,12 @@ export function GuidePage() {
     <div className="phone-fit gap-1.5 lg:gap-3">
       <div className="flex shrink-0 items-center gap-2">
         <SectionIcon name="guide" className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
-        <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl">Как играть</h1>
-        <Link to="/tournaments" className="ml-auto whitespace-nowrap text-[12px] font-semibold text-gold hover:underline">
-          К прогнозам →
-        </Link>
+        <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl">{tt('Как играть')}</h1>
+        <Link to="/tournaments" className="ml-auto whitespace-nowrap text-[12px] font-semibold text-gold hover:underline">{tt('К прогнозам →')}</Link>
       </div>
       <BriefingLayout fit briefing={briefing}>
         <div className="flex min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-3">
-          <nav className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible" aria-label="Главы гида">
+          <nav className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible" aria-label={tt('Главы гида')}>
             {chapters.map((c, i) => (
               <button
                 key={c.id}

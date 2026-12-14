@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "build:docs": "tsc -b && VITE_ROUTER=memory vite build --base ./ --outDir docs --emptyOutDir && touch docs/.nojekyll",
     "typecheck": "tsc -b --noEmit",
-    "test:db": "bash supabase/tests/run_local.sh"
+    "test:db": "bash supabase/tests/run_local.sh",
+    "i18n:check": "node scripts/i18n/extract.cjs && node scripts/i18n/check.cjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -7,7 +7,7 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { useCountdown } from '../hooks/useCountdown';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { TIER_LABEL } from '../lib/tiers';
+import { tierLabel } from '../lib/tiers';
 import { stageClosed } from '../lib/stage-phase';
 import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
@@ -15,6 +15,7 @@ import { TierBadge } from '../components/club';
 import { Briefing, BriefingLayout, LiveAmount, RewardRow } from '../components/Briefing';
 import { money, num, plural } from '../lib/format';
 import type { PoolInfo, Stage, Team, Tournament, TournamentBundle } from '../lib/types';
+import { t as tt, tr } from '../i18n';
 
 /*
  * Вход на сайт: баннеры турниров в духе брифинга CS2 Major —
@@ -45,12 +46,12 @@ export function TournamentsPage() {
         <div className="shrink-0">
           <TournamentsBriefing t={featured ?? null} />
         </div>
-        {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
+        {!items.length && <Empty title={tt('Пока нет турниров')}>{tt('Администратор скоро опубликует ближайший турнир.')}</Empty>}
         <div className="phone-scroll space-y-1.5">
           {[...(featured ? [featured] : []), ...rest].map((t, i) => (
             <PhoneTournamentRow key={t.id} t={t} featured={i === 0 && !!featured} teamMap={teamMap} />
           ))}
-          {done.length > 0 && <div className="label px-1 pt-1">Завершённые</div>}
+          {done.length > 0 && <div className="label px-1 pt-1">{tt('Завершённые')}</div>}
           {done.map((t) => (
             <PhoneTournamentRow key={t.id} t={t} teamMap={teamMap} />
           ))}
@@ -64,7 +65,7 @@ export function TournamentsPage() {
     <div className="phone-fit">
       <BriefingLayout fit briefing={<TournamentsBriefing t={featured ?? null} />}>
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
+          {!items.length && <Empty title={tt('Пока нет турниров')}>{tt('Администратор скоро опубликует ближайший турнир.')}</Empty>}
           {featured && (
             <div className="grid shrink-0 grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px]">
               <TournamentBanner t={featured} teamMap={teamMap} index={1} featured />
@@ -75,7 +76,7 @@ export function TournamentsPage() {
           )}
           {(rest.length > 0 || done.length > 0) && (
             <div className="phone-scroll -mr-1 pr-1">
-              <div className="label mb-1.5">Другие турниры</div>
+              <div className="label mb-1.5">{tt('Другие турниры')}</div>
               <div className="grid grid-cols-2 gap-2 2xl:grid-cols-3">
                 {[...rest, ...done].map((t) => (
                   <PhoneTournamentRow key={t.id} t={t} teamMap={teamMap} />
@@ -98,43 +99,34 @@ function TournamentsBriefing({ t }: { t: Tournament | null }) {
   const rtp = p ? p.rtp_bps / 100 : 90;
   return (
     <Briefing
-      title="Как играть в Pick'Em"
-      headline={p ? <>Куш за 0 ошибок <b className="num text-gold">{dollars(p.jackpot_cents)}</b></> : 'Угадай, кто пройдёт дальше'}
+      title={tt('Как играть в Pick\'Em')}
+      headline={p ? <>{tr('Куш за 0 ошибок {v}', { v: <b className="num text-gold">{dollars(p.jackpot_cents)}</b> })}</> : tt('Угадай, кто пройдёт дальше')}
       points={[
-        <>Угадай, кто пройдёт этап: раздели команды по корзинам до таймера.</>,
-        <>Чем меньше ошибок за турнир — тем больше приз. {num(rtp)}% банка — игрокам.</>,
-        <>
-          Стаж подписки 4+ мес. даёт <b className="text-sky">защиту от 1 ошибки</b>.
-        </>,
+        <>{tt('Угадай, кто пройдёт этап: раздели команды по корзинам до таймера.')}</>,
+        <>{tr('Чем меньше ошибок за турнир — тем больше приз. {rtp}% банка — игрокам.', { rtp: num(rtp) })}</>,
+        <>{tr('Стаж подписки 4+ мес. даёт <0>защиту от 1 ошибки</0>.', {}, [<b className="text-sky" />])}</>,
       ]}
-      rewardLabel={t ? `Банк · ${t.name}` : 'Банк турнира'}
+      rewardLabel={t ? tt('Банк · {name}', { name: t.name }) : tt('Банк турнира')}
       reward={
         p && t ? (
           <>
             <LiveAmount cents={p.total_cents} format={dollars} className="text-[24px] font-bold leading-none text-white" />
-            <div className="mt-1 text-[11px] text-mute">
-              {num(p.vip_entrants)} игроков × {money(p.entry_contribution_cents)} · {num(rtp)}% — игрокам
-              {p.carryover_cents > 0 && <> · перенос {dollars(p.carryover_cents)}</>}
-            </div>
+            <div className="mt-1 text-[11px] text-mute">{tr('{vip_entrants} игроков × {entry_contribution_cents} · {rtp}% — игрокам{v}', { vip_entrants: num(p.vip_entrants), entry_contribution_cents: money(p.entry_contribution_cents), rtp: num(rtp), v: p.carryover_cents > 0 && <>{tr(' · перенос {carryover_cents}', { carryover_cents: dollars(p.carryover_cents) })}</> })}</div>
             <div className="mt-2 rounded-sm border border-gold/40 bg-gold/10 px-2.5 py-2">
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">Куш за 0 ошибок</div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">{tt('Куш за 0 ошибок')}</div>
               <div className="num text-xl font-bold leading-tight text-gold">{dollars(p.jackpot_cents)}</div>
-              <div className="text-[11px] text-mute">
-                {num(p.tiers[0]?.pct ?? 40)}% банка{p.carryover_cents > 0 ? ` + перенос ${dollars(p.carryover_cents)}` : ''} · не выиграли — копится
-              </div>
+              <div className="text-[11px] text-mute">{tr('{num}% банка{v} · не выиграли — копится', { num: num(p.tiers[0]?.pct ?? 40), v: p.carryover_cents > 0 ? tt(' + перенос {carryover_cents}', { carryover_cents: dollars(p.carryover_cents) }) : '' })}</div>
             </div>
             <div className="mt-1.5">
               {p.tiers.slice(1).map((x) => (
-                <RewardRow key={x.errors} label={`${TIER_LABEL[x.errors]} · ${num(x.pct)}%`} value={dollars(x.total_cents)} />
+                <RewardRow key={x.errors} label={`${tierLabel(x.errors)} · ${num(x.pct)}%`} value={dollars(x.total_cents)} />
               ))}
-              <RewardRow label={TIER_LABEL[5]} value={`+${num(p.five_error_bonus_points)} очк.`} />
+              <RewardRow label={tierLabel(5)} value={tt('+{five_error_bonus_points} очк.', { five_error_bonus_points: num(p.five_error_bonus_points) })} />
             </div>
-            <Link to={`/tournaments/${t.slug}`} className="mt-3 flex h-10 w-full items-center justify-center rounded bg-gold font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400">
-              Собрать сетку
-            </Link>
+            <Link to={`/tournaments/${t.slug}`} className="mt-3 flex h-10 w-full items-center justify-center rounded bg-gold font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400">{tt('Собрать сетку')}</Link>
           </>
         ) : (
-          <p className="text-xs text-mute">Фонд появится, когда администратор опубликует турнир.</p>
+          <p className="text-xs text-mute">{tt('Фонд появится, когда администратор опубликует турнир.')}</p>
         )
       }
     />
@@ -159,7 +151,7 @@ function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?
         'relative block overflow-hidden rounded-md border bg-[#121824] px-2.5 py-2 active:border-gold/70',
         featured ? 'border-gold/40' : t.is_vip ? 'border-gold/30' : 'border-[#232d3d]',
       )}
-      aria-label={`${t.name}: открыть Pick'Em`}
+      aria-label={tt('{name}: открыть Pick\'Em', { name: t.name })}
     >
       {featured && <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(80% 120% at 100% 0%, rgb(245 158 11 / 0.10), transparent 60%)' }} aria-hidden />}
       <div className="relative flex items-center gap-1.5">
@@ -171,15 +163,15 @@ function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?
       <div className="relative mt-1 flex items-end justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{t.name}</div>
-          <div className="truncate text-[11px] text-mute">{featured ? hookLine(t, current, allLocked) : `${current ? (current.kind === 'playoffs' ? 'Плей-офф' : current.name) : ''}${t.location ? ` · ${t.location}` : ''}`}</div>
+          <div className="truncate text-[11px] text-mute">{featured ? hookLine(t, current, allLocked) : `${current ? (current.kind === 'playoffs' ? tt('Плей-офф') : current.name) : ''}${t.location ? ` · ${t.location}` : ''}`}</div>
         </div>
         <div className="shrink-0 text-right">
           <div className="num text-[15px] font-bold leading-none text-white">{pool ? dollars(pool.total_cents) : '—'}</div>
-          <div className="num text-[11px] text-emerald">{pool ? `куш ${dollars(pool.grand_cents)}` : ''}</div>
+          <div className="num text-[11px] text-emerald">{pool ? tt('куш {grand_cents}', { grand_cents: dollars(pool.grand_cents) }) : ''}</div>
         </div>
       </div>
       {roster.length > 0 && (
-        <div className="relative mt-1.5 flex items-center gap-1" aria-label={`Участники: ${roster.length} команд`}>
+        <div className="relative mt-1.5 flex items-center gap-1" aria-label={tt('Участники: {length} команд', { length: roster.length })}>
           <span className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
             {roster.slice(0, 10).map((id) => (
               <TeamLogo key={id} team={teamMap?.get(id)} size={22} />
@@ -187,7 +179,7 @@ function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?
           </span>
           <span className="num shrink-0 text-[10px] text-mute">
             {roster.length > 10 ? `+${roster.length - 10} · ` : ''}
-            {roster.length} {plural(roster.length, ['команда', 'команды', 'команд'])}
+            {roster.length} {plural(roster.length, [tt('команда'), tt('команды'), tt('команд')])}
           </span>
         </div>
       )}
@@ -205,11 +197,11 @@ function formatTag(t: Tournament, b: TournamentBundle | null | undefined, curren
 }
 
 function hookLine(t: Tournament, current: Stage | undefined, allLocked: boolean): string {
-  if (t.status === 'finished' || t.settled_at) return 'Итоги подведены — смотри, кто угадал';
-  if (allLocked) return 'Приём закрыт — следи за своей сеткой по ходу матчей';
-  if (current?.kind === 'playoffs') return 'Угадай чемпиона и всех победителей плей-офф';
-  if (current?.variant === 'groups') return `Угадай ${current.slots_adv} команд, которые выйдут из групп`;
-  return 'Угадай, кто пройдёт этап — 3:0, 3:1/3:2 и 0:3';
+  if (t.status === 'finished' || t.settled_at) return tt('Итоги подведены — смотри, кто угадал');
+  if (allLocked) return tt('Приём закрыт — следи за своей сеткой по ходу матчей');
+  if (current?.kind === 'playoffs') return tt('Угадай чемпиона и всех победителей плей-офф');
+  if (current?.variant === 'groups') return tt('Угадай {slots_adv} команд, которые выйдут из групп', { slots_adv: current.slots_adv });
+  return tt('Угадай, кто пройдёт этап — 3:0, 3:1/3:2 и 0:3');
 }
 
 function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; teamMap: Map<string, Team>; index: number; featured?: boolean }) {
@@ -232,7 +224,7 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
           'hover:border-gold/70 focus-visible:border-gold focus-visible:outline-none',
           t.is_vip ? 'border-gold/35' : 'border-[#232d3d]',
         )}
-        aria-label={`${t.name}: открыть Pick'Em`}
+        aria-label={tt('{name}: открыть Pick\'Em', { name: t.name })}
       >
         <BannerBackdrop featured={featured} />
         <CornerMarks code={`T-${String(index).padStart(2, '0')}`} slug={t.slug} />
@@ -250,7 +242,7 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
           <div>
             <h2 className={clsx('font-display leading-[0.95] text-white', featured ? 'text-3xl sm:text-5xl' : 'text-2xl')}>{t.name}</h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
-              {current && <span className="text-fog">{current.kind === 'playoffs' ? 'Плей-офф' : current.name}</span>}
+              {current && <span className="text-fog">{current.kind === 'playoffs' ? tt('Плей-офф') : current.name}</span>}
               {t.location && <span>{t.location}</span>}
               {open && current && <LockCountdown at={current.lock_at} />}
             </div>
@@ -266,11 +258,8 @@ function TournamentBanner({ t, teamMap, index, featured }: { t: Tournament; team
         </div>
 
         <div className="relative flex items-center justify-between border-t border-[#232d3d] bg-black/25 px-4 py-2.5 text-sm">
-          <span className="font-display text-fog transition-colors group-hover:text-white">{open ? 'Собрать Pick’Em' : 'Открыть сетку'}</span>
-          <span className="flex items-center gap-1 font-display text-gold">
-            Войти
-            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">▸</span>
-          </span>
+          <span className="font-display text-fog transition-colors group-hover:text-white">{open ? tt('Собрать Pick’Em') : tt('Открыть сетку')}</span>
+          <span className="flex items-center gap-1 font-display text-gold">{tr('Войти<0>▸</0>', {}, [<span className="inline-block transition-transform duration-200 group-hover:translate-x-1" />])}</span>
         </div>
       </Link>
     </motion.div>
@@ -303,13 +292,13 @@ function Participants({ ids, teamMap, featured, max, expected }: { ids: string[]
   return (
     <aside
       className={clsx('hidden shrink-0 flex-col rounded border border-[#2a3446] bg-[#0b0f17]/80 p-2 sm:flex', featured ? 'w-[188px]' : 'w-[156px]')}
-      aria-label={`Участники: ${ids.length} команд`}
+      aria-label={tt('Участники: {length} команд', { length: ids.length })}
       onMouseLeave={() => setActive(null)}
     >
       <div className="flex items-baseline justify-between gap-1 px-0.5">
-        <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Участники</span>
+        <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{tt('Участники')}</span>
         <span className="num whitespace-nowrap text-[10px] text-fog">
-          {ids.length || expected} {plural(ids.length || expected, ['команда', 'команды', 'команд'])}
+          {ids.length || expected} {plural(ids.length || expected, [tt('команда'), tt('команды'), tt('команд')])}
         </span>
       </div>
       <div className="mt-1.5 grid grid-cols-4 gap-1">
@@ -346,9 +335,9 @@ function Participants({ ids, teamMap, featured, max, expected }: { ids: string[]
             {cur.name} <span className="font-mono text-mute">· {cur.tag}</span>
           </span>
         ) : ids.length ? (
-          <span className="text-mute">{ids.length > max ? `+${ids.length - max} · ` : ''}наведите на эмблему</span>
+          <span className="text-mute">{tr('{v}наведите на эмблему', { v: ids.length > max ? `+${ids.length - max} · ` : '' })}</span>
         ) : (
-          <span className="text-mute">состав после жеребьёвки</span>
+          <span className="text-mute">{tt('состав после жеребьёвки')}</span>
         )}
       </div>
     </aside>
@@ -361,23 +350,19 @@ function PrizeBlock({ pool, featured }: { pool: PoolInfo | null | undefined; fea
   return (
     <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-px overflow-hidden rounded border border-[#2a3446] bg-[#2a3446]">
       <div className="relative bg-[#0b0f17] px-3 py-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold">Банк турнира</div>
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold">{tt('Банк турнира')}</div>
         <div className={clsx('num mt-1 font-bold leading-none text-white', featured ? 'text-3xl sm:text-4xl' : 'text-2xl')}>{dollars(pool.total_cents)}</div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-mute">
-          <span>
-            <b className="num text-fog">{num(pool.vip_entrants)}</b> игроков · {num(pool.rtp_bps / 100)}% — игрокам
-          </span>
+          <span>{tr('{v} игроков · {num}% — игрокам', { v: <b className="num text-fog">{num(pool.vip_entrants)}</b>, num: num(pool.rtp_bps / 100) })}</span>
           {pool.carryover_cents > 0 && (
-            <span className="rounded-sm bg-gold/15 px-1 font-bold text-gold" title="Невыигранный банк прошлых турниров">
-              перенос +{dollars(pool.carryover_cents)}
-            </span>
+            <span className="rounded-sm bg-gold/15 px-1 font-bold text-gold" title={tt('Невыигранный банк прошлых турниров')}>{tr('перенос +{carryover_cents}', { carryover_cents: dollars(pool.carryover_cents) })}</span>
           )}
         </div>
       </div>
       <div className="bg-[#0f1520] px-3 py-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">Куш за 0 ошибок</div>
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald">{tt('Куш за 0 ошибок')}</div>
         <div className={clsx('num mt-1 font-bold leading-none text-emerald', featured ? 'text-2xl sm:text-3xl' : 'text-xl')}>{dollars(perfect)}</div>
-        <div className="mt-1 text-[11px] text-mute">за 1 ошибку — {dollars(pool.master_cents)}</div>
+        <div className="mt-1 text-[11px] text-mute">{tr('за 1 ошибку — {master_cents}', { master_cents: dollars(pool.master_cents) })}</div>
       </div>
     </div>
   );
@@ -404,7 +389,7 @@ function LockCountdown({ at }: { at: string }) {
   const pad = (n: number) => String(n).padStart(2, '0');
   return (
     <span className={clsx('num font-bold', c.total < 3_600_000 ? 'text-red-300' : 'text-gold')}>
-      lock {c.days > 0 ? `${c.days}д ` : ''}
+      lock {c.days > 0 ? tt('{days}д ', { days: c.days }) : ''}
       {pad(c.hours)}:{pad(c.minutes)}:{pad(c.seconds)}
     </span>
   );
@@ -453,28 +438,28 @@ function SectionBanners() {
     {
       to: '/season',
       code: 'S-01',
-      title: 'Сезонный рейтинг',
-      hook: 'Очки всех турниров сезона в одной таблице — топ делит фонд',
+      title: tt('Сезонный рейтинг'),
+      hook: tt('Очки всех турниров сезона в одной таблице — топ делит фонд'),
       figure: fund != null ? dollars(fund) : '—',
-      figLabel: 'фонд сезона',
+      figLabel: tt('фонд сезона'),
       tone: 'text-sky',
     },
     {
       to: '/club',
       code: 'C-01',
-      title: 'Клубная подписка',
-      hook: club?.club_active ? 'Не прерывай подписку — стаж даёт бонус к очкам и защиту от ошибки' : 'Качай стаж подписки и забирай бонус в сезоне',
+      title: tt('Клубная подписка'),
+      hook: club?.club_active ? tt('Не прерывай подписку — стаж даёт бонус к очкам и защиту от ошибки') : tt('Качай стаж подписки и забирай бонус в сезоне'),
       figure: club?.tier ? <TierBadge tier={club.tier} /> : '+30%',
-      figLabel: club?.tier ? `${club.streak_months} мес. подряд` : 'бонус Major Legend',
+      figLabel: club?.tier ? tt('{streak_months} мес. подряд', { streak_months: club.streak_months }) : tt('бонус Major Legend'),
       tone: 'text-gold',
     },
     {
       to: '/payouts',
       code: 'P-01',
-      title: 'Выплаты и заявки',
-      hook: session ? 'Призы турниров и сезона — вывод на свой кошелёк' : 'Выигрыши зачисляются на баланс и выводятся заявкой',
+      title: tt('Выплаты и заявки'),
+      hook: session ? tt('Призы турниров и сезона — вывод на свой кошелёк') : tt('Выигрыши зачисляются на баланс и выводятся заявкой'),
       figure: money(club?.wallet.available_cents ?? 0),
-      figLabel: 'доступно',
+      figLabel: tt('доступно'),
       tone: 'text-emerald',
     },
   ];

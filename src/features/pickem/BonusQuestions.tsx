@@ -5,6 +5,7 @@ import type { BonusAnswer, BonusQuestion } from '../../lib/types';
 import { Button, Empty } from '../../components/ui';
 import { LockTimer } from '../../components/LockTimer';
 import { plural } from '../../lib/format';
+import { t as tt, tr } from '../../i18n';
 
 export function BonusQuestions({
   questions,
@@ -26,15 +27,13 @@ export function BonusQuestions({
   const dirty = Object.entries(draft).some(([q, o]) => initial[q] !== o);
   const total = questions.reduce((n, q) => n + (q.is_void ? 0 : q.points), 0);
 
-  if (!questions.length) return <Empty title="Бонусных вопросов нет">Администратор ещё не добавил вопросы к этому турниру.</Empty>;
+  if (!questions.length) return <Empty title={tt('Бонусных вопросов нет')}>{tt('Администратор ещё не добавил вопросы к этому турниру.')}</Empty>;
 
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px] text-mute sm:mb-4 sm:gap-3 sm:text-sm">
-        <span>
-          До <b className="text-gold">{total}</b> бонусных {plural(total, ['очка', 'очков', 'очков'])} в таблицу турнира и сезонный рейтинг.
-        </span>
-        <span className="rounded-md border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest">без коэффициентов</span>
+        <span>{tr('До {v} бонусных {total} в таблицу турнира и сезонный рейтинг.', { v: <b className="text-gold">{total}</b>, total: plural(total, [tt('очка'), tt('очков'), tt('очков')]) })}</span>
+        <span className="rounded-md border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest">{tt('без коэффициентов')}</span>
       </div>
       <div className="grid gap-1.5 sm:gap-3 lg:grid-cols-2">
         {questions.map((q, qi) => {
@@ -55,9 +54,9 @@ export function BonusQuestions({
                 <div className="min-w-0 flex-1">
                   <h3 className="text-[13px] font-bold leading-snug text-white sm:text-base">{q.prompt}</h3>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
-                    <span className="font-mono text-[11px] font-bold text-emerald">+{q.points} очк.</span>
+                    <span className="font-mono text-[11px] font-bold text-emerald">{tr('+{points} очк.', { points: q.points })}</span>
                     {q.is_void ? (
-                      <span className="label text-ruby">аннулирован</span>
+                      <span className="label text-ruby">{tt('аннулирован')}</span>
                     ) : (
                       <span className="max-sm:origin-left max-sm:scale-[0.85]">
                         <LockTimer lockAt={q.lock_at} compact />
@@ -110,9 +109,7 @@ export function BonusQuestions({
                 .map(([question_id, option_id]) => ({ question_id, option_id })),
             )
           }
-        >
-          Сохранить ответы
-        </Button>
+        >{tt('Сохранить ответы')}</Button>
       </div>
     </div>
   );

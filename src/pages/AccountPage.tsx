@@ -12,6 +12,7 @@ import { FinanceHistoryView, PickemHistory, VERIFY_META, VerificationSteps, Veri
 import { ERROR_TEXT, PAYOUT_METHODS, TIER_META } from '../lib/constants';
 import { dateShort, money, num } from '../lib/format';
 import type { AccountSummary, PayoutMethod, RpcResult } from '../lib/types';
+import { t as tt, tr } from '../i18n';
 
 type Tab = 'history' | 'finance' | 'security';
 
@@ -49,12 +50,10 @@ export function AccountPage() {
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
         <div className="flex items-center gap-2">
           <UserIcon className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
-          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl sm:font-normal sm:normal-case sm:tracking-normal">Аккаунт игрока</h1>
+          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl sm:font-normal sm:normal-case sm:tracking-normal">{tt('Аккаунт игрока')}</h1>
         </div>
-        <span className="hidden text-xs text-mute sm:inline">История прогнозов, выплаты, подписка и привязки в одном месте</span>
-        <Button variant="ghost" size="sm" className="ml-auto max-md:h-7 max-md:px-2" onClick={() => api.signOut().then(() => nav('/tournaments'))}>
-          Выйти
-        </Button>
+        <span className="hidden text-xs text-mute sm:inline">{tt('История прогнозов, выплаты, подписка и привязки в одном месте')}</span>
+        <Button variant="ghost" size="sm" className="ml-auto max-md:h-7 max-md:px-2" onClick={() => api.signOut().then(() => nav('/tournaments'))}>{tt('Выйти')}</Button>
       </div>
 
       <BriefingLayout fit briefing={<AccountBriefing a={a} bonusPct={club?.season_bonus_pct ?? 0} />}>
@@ -67,9 +66,9 @@ export function AccountPage() {
               value={tab}
               onChange={(k) => setParams(k === 'history' ? {} : { tab: k }, { replace: true })}
               items={[
-                { key: 'history', label: 'История прогнозов', badge: <Count n={counts.history} /> },
-                { key: 'finance', label: 'Финансовая история', badge: <Count n={counts.finance} /> },
-                { key: 'security', label: 'Привязки и безопасность', badge: <VerifyDot s={a.verification.status} /> },
+                { key: 'history', label: tt('История прогнозов'), badge: <Count n={counts.history} /> },
+                { key: 'finance', label: tt('Финансовая история'), badge: <Count n={counts.finance} /> },
+                { key: 'security', label: tt('Привязки и безопасность'), badge: <VerifyDot s={a.verification.status} /> },
               ]}
             />
             <div className="phone-scroll p-3 max-md:p-2">
@@ -79,7 +78,7 @@ export function AccountPage() {
                 (finance.loading && !finance.data ? (
                   <Loader />
                 ) : (
-                  <FinanceHistoryView data={finance.data ?? { withdrawals: [], ledger: [] }} onCopy={(id) => toast(`ID заявки ${id.slice(0, 8)}… скопирован`, 'info')} />
+                  <FinanceHistoryView data={finance.data ?? { withdrawals: [], ledger: [] }} onCopy={(id) => toast(tt('ID заявки {slice}… скопирован', { slice: id.slice(0, 8) }), 'info')} />
                 ))}
               {tab === 'security' && (
                 <SecurityPanel
@@ -113,18 +112,18 @@ function VerifyDot({ s }: { s: AccountSummary['verification']['status'] }) {
 function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string }) {
   const m = a.membership;
   const active = a.club_active && m?.status === 'active';
-  const subText = !m || m.status === 'none' || m.status === 'expired' ? 'не подключена' : m.status === 'canceled' ? `отменена · доступ до ${dateShort(m.period_end)}` : `активна до ${dateShort(m.period_end)}`;
+  const subText = !m || m.status === 'none' || m.status === 'expired' ? tt('не подключена') : m.status === 'canceled' ? tt('отменена · доступ до {period_end}', { period_end: dateShort(m.period_end) }) : tt('активна до {period_end}', { period_end: dateShort(m.period_end) });
   const kpis = [
-    { k: 'Точность Pick’Em', v: a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', tone: 'text-white' },
-    { k: 'Всего выиграно', v: money(a.wallet.lifetime_won_cents), tone: 'text-emerald' },
-    { k: 'Место в сезоне', v: a.season?.rank ? `#${a.season.rank}` : '—', sub: a.season?.rank ? `${num(a.season.points ?? 0, 1)} очк. · из ${a.season.players}` : 'нет очков', tone: 'text-gold' },
-    { k: 'Турниров / идеальных', v: `${a.career.tournaments} / ${a.career.perfect}`, sub: a.career.shields_used ? `защита: ${a.career.shields_used}` : undefined, tone: 'text-white' },
+    { k: tt('Точность Pick’Em'), v: a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', tone: 'text-white' },
+    { k: tt('Всего выиграно'), v: money(a.wallet.lifetime_won_cents), tone: 'text-emerald' },
+    { k: tt('Место в сезоне'), v: a.season?.rank ? `#${a.season.rank}` : '—', sub: a.season?.rank ? tt('{num} очк. · из {players}', { num: num(a.season.points ?? 0, 1), players: a.season.players }) : tt('нет очков'), tone: 'text-gold' },
+    { k: tt('Турниров / идеальных'), v: `${a.career.tournaments} / ${a.career.perfect}`, sub: a.career.shields_used ? tt('защита: {shields_used}', { shields_used: a.career.shields_used }) : undefined, tone: 'text-white' },
   ];
   return (
     <section
       className={clsx('relative shrink-0 overflow-hidden rounded-md border p-2.5 sm:p-4', a.tier === 'legend' ? 'border-gold/60' : 'border-[#2a3446]')}
       style={{ background: 'linear-gradient(120deg, rgb(245 158 11 / 0.07), transparent 45%), #121824' }}
-      aria-label="Сводка профиля"
+      aria-label={tt('Сводка профиля')}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-y-3">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -138,12 +137,12 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
             <div className="truncate font-display text-[17px] font-semibold leading-none text-white sm:text-2xl">{a.username}</div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:mt-1.5">
               <TierBadge tier={a.tier} />
-              <span className="num text-[11px] text-mute">{m?.streak_months ?? 0} мес. подряд</span>
+              <span className="num text-[11px] text-mute">{tr('{v} мес. подряд', { v: m?.streak_months ?? 0 })}</span>
               <VerifyPill status={a.verification.status} />
             </div>
             <div className="mt-1 hidden font-mono text-[10px] tracking-[0.12em] text-[#56637a] sm:block">
               ID {a.user_id.slice(0, 8).toUpperCase()}
-              {a.created_at && <> · в клубе с {dateShort(a.created_at)}</>}
+              {a.created_at && <>{tr(' · в клубе с {created_at}', { created_at: dateShort(a.created_at) })}</>}
             </div>
           </div>
         </div>
@@ -151,14 +150,14 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
           <div className="bg-[#0b0f17] px-2.5 py-1.5 sm:px-3 sm:py-2">
             <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">Major Club Pass</div>
             <div className={clsx('text-sm font-bold', active ? 'text-white' : 'text-fog')} style={active && tierColor ? { color: tierColor } : undefined}>
-              {a.plan ? `${money(a.plan.price_cents, a.plan.currency)}/мес` : 'Подписка'}
+              {a.plan ? tt('{price_cents}/мес', { price_cents: money(a.plan.price_cents, a.plan.currency) }) : tt('Подписка')}
             </div>
             <div className="truncate text-[11px] text-mute">{subText}</div>
           </div>
           <Link to="/payouts" className="bg-[#0b0f17] px-2.5 py-1.5 transition-colors hover:bg-[#121824] sm:px-3 sm:py-2">
-            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">Доступно к выводу</div>
+            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">{tt('Доступно к выводу')}</div>
             <div className="num text-[15px] font-bold leading-tight text-emerald sm:text-lg">{money(a.wallet.available_cents)}</div>
-            <div className="text-[11px] text-mute">в заявках {money(a.wallet.held_cents)}</div>
+            <div className="text-[11px] text-mute">{tr('в заявках {held_cents}', { held_cents: money(a.wallet.held_cents) })}</div>
           </Link>
         </div>
       </div>
@@ -202,7 +201,7 @@ function SecurityPanel({
         toast(ok, 'success');
         after?.();
         await onChanged();
-      } else toast(ERROR_TEXT[r.error ?? ''] ?? r.error ?? 'Ошибка', 'error');
+      } else toast(ERROR_TEXT[r.error ?? ''] ?? r.error ?? tt('Ошибка'), 'error');
     } catch (e) {
       fail(e);
     } finally {
@@ -215,7 +214,7 @@ function SecurityPanel({
       <div className="space-y-3">
         <div className="rounded border border-line bg-ink/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="label text-gold">Проверка аккаунта</div>
+            <div className="label text-gold">{tt('Проверка аккаунта')}</div>
             <VerifyPill status={v.status} />
           </div>
           <p className="mt-1 text-xs text-mute">{VERIFY_META[v.status].hint}</p>
@@ -224,7 +223,7 @@ function SecurityPanel({
           </div>
         </div>
 
-        <Field label="Steam ID (SteamID64)" hint="Один Steam — один аккаунт. После подтверждения администратором поле блокируется.">
+        <Field label="Steam ID (SteamID64)" hint={tt('Один Steam — один аккаунт. После подтверждения администратором поле блокируется.')}>
           <div className="flex gap-2">
             <input
               className="field font-mono"
@@ -235,17 +234,17 @@ function SecurityPanel({
               disabled={v.steam_verified}
               aria-label="Steam ID"
             />
-            <Button variant="outline" disabled={!steam || v.steam_verified} loading={busy === 'steam'} onClick={() => run('steam', () => api.linkSteam(steam.trim()), 'Steam привязан', () => setSteam(''))}>
-              {v.steam_id ? 'Изменить' : 'Привязать'}
+            <Button variant="outline" disabled={!steam || v.steam_verified} loading={busy === 'steam'} onClick={() => run('steam', () => api.linkSteam(steam.trim()), tt('Steam привязан'), () => setSteam(''))}>
+              {v.steam_id ? tt('Изменить') : tt('Привязать')}
             </Button>
           </div>
         </Field>
       </div>
 
       <div>
-        <div className="label mb-1.5">Реквизиты для вывода</div>
+        <div className="label mb-1.5">{tt('Реквизиты для вывода')}</div>
         <div className="space-y-1.5">
-          {a.payout_accounts.length === 0 && <div className="rounded border border-dashed border-line px-3 py-3 text-sm text-mute">Реквизиты ещё не добавлены.</div>}
+          {a.payout_accounts.length === 0 && <div className="rounded border border-dashed border-line px-3 py-3 text-sm text-mute">{tt('Реквизиты ещё не добавлены.')}</div>}
           {a.payout_accounts.map((p) => (
             <div key={p.id} className="flex items-center gap-3 rounded border border-line bg-ink px-3 py-2 text-sm">
               <span className="whitespace-nowrap font-bold text-white">{PAYOUT_METHODS.find((m) => m.key === p.method)?.label}</span>
@@ -253,15 +252,13 @@ function SecurityPanel({
               <button
                 className="ml-auto text-xs text-mute hover:text-ruby"
                 disabled={busy === 'rm'}
-                onClick={() => run('rm', () => api.removePayoutAccount(p.id), 'Реквизиты удалены')}
-              >
-                удалить
-              </button>
+                onClick={() => run('rm', () => api.removePayoutAccount(p.id), tt('Реквизиты удалены'))}
+              >{tt('удалить')}</button>
             </div>
           ))}
         </div>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[150px_minmax(0,1fr)]">
-          <select className="field" value={method} onChange={(e) => setMethod(e.target.value as PayoutMethod)} aria-label="Способ вывода">
+          <select className="field" value={method} onChange={(e) => setMethod(e.target.value as PayoutMethod)} aria-label={tt('Способ вывода')}>
             {PAYOUT_METHODS.map((m) => (
               <option key={m.key} value={m.key}>
                 {m.label}
@@ -273,21 +270,17 @@ function SecurityPanel({
             value={details}
             onChange={(e) => setDetails(e.target.value)}
             placeholder={PAYOUT_METHODS.find((m) => m.key === method)?.placeholder}
-            aria-label="Реквизиты"
+            aria-label={tt('Реквизиты')}
           />
           <Button
             variant="outline"
             className="sm:col-span-2"
             disabled={!details}
             loading={busy === 'acc'}
-            onClick={() => run('acc', () => api.addPayoutAccount(method, details), 'Реквизиты добавлены', () => setDetails(''))}
-          >
-            Добавить реквизиты
-          </Button>
+            onClick={() => run('acc', () => api.addPayoutAccount(method, details), tt('Реквизиты добавлены'), () => setDetails(''))}
+          >{tt('Добавить реквизиты')}</Button>
         </div>
-        <p className="mt-2 text-[11px] text-mute">
-          Полный адрес видите только вы и администратор при проверке заявки. Уникальность проверяется по хешу: один кошелёк нельзя привязать к нескольким аккаунтам.
-        </p>
+        <p className="mt-2 text-[11px] text-mute">{tt('Полный адрес видите только вы и администратор при проверке заявки. Уникальность проверяется по хешу: один кошелёк нельзя привязать к нескольким аккаунтам.')}</p>
       </div>
     </div>
   );
@@ -299,34 +292,30 @@ function AccountBriefing({ a, bonusPct }: { a: AccountSummary; bonusPct: number 
   const steps = [a.club_active, !!a.verification.steam_id, a.verification.steam_verified, a.verification.payout_accounts > 0, a.verification.flags === 0];
   return (
     <Briefing
-      title="Зачем нужен профиль"
+      title={tt('Зачем нужен профиль')}
       headline={
-        <>
-          {a.season?.rank ? <>#{a.season.rank} в сезоне · </> : null}к выводу <b className="num text-emerald">{money(a.wallet.available_cents)}</b>
-        </>
+        <>{tr('{v}к выводу {v2}', { v: a.season?.rank ? <>{tr('#{rank} в сезоне · ', { rank: a.season.rank })}</> : null, v2: <b className="num text-emerald">{money(a.wallet.available_cents)}</b> })}</>
       }
       points={[
-        <>Вся ваша карьера прогнозиста: каждая сетка по этапам, верные слоты, очки, «Защита от ошибки» и выигрыш.</>,
-        <>По истории видно, где теряются очки и как растёт место в сезонной таблице.</>,
-        <>Финансовая история и привязки — прозрачный путь от начисления приза до вывода на кошелёк.</>,
+        <>{tt('Вся ваша карьера прогнозиста: каждая сетка по этапам, верные слоты, очки, «Защита от ошибки» и выигрыш.')}</>,
+        <>{tt('По истории видно, где теряются очки и как растёт место в сезонной таблице.')}</>,
+        <>{tt('Финансовая история и привязки — прозрачный путь от начисления приза до вывода на кошелёк.')}</>,
       ]}
-      rewardLabel="Привилегии аккаунта"
+      rewardLabel={tt('Привилегии аккаунта')}
       reward={
         <>
           <div className="flex items-center gap-2">
             <TierBadge tier={a.tier} size="md" />
-            <span className="num text-xs text-mute">{a.membership?.streak_months ?? 0} мес. стажа</span>
+            <span className="num text-xs text-mute">{tr('{v} мес. стажа', { v: a.membership?.streak_months ?? 0 })}</span>
           </div>
           <div className="mt-2">
-            <RewardRow label="Призовые турниры" value={a.club_active ? 'открыты · 90% — игрокам' : 'нужна подписка'} accent={a.club_active} />
-            <RewardRow label="Бонус к сезонным очкам" value={a.tier ? `+${bonusPct}%` : '—'} />
-            <RewardRow label="Выиграно за сезон" value={money(a.season?.prize_cents ?? 0)} accent />
-            <RewardRow label="Проверка для вывода" value={`${steps.filter(Boolean).length} из ${steps.length}`} />
+            <RewardRow label={tt('Призовые турниры')} value={a.club_active ? tt('открыты · 90% — игрокам') : tt('нужна подписка')} accent={a.club_active} />
+            <RewardRow label={tt('Бонус к сезонным очкам')} value={a.tier ? `+${bonusPct}%` : '—'} />
+            <RewardRow label={tt('Выиграно за сезон')} value={money(a.season?.prize_cents ?? 0)} accent />
+            <RewardRow label={tt('Проверка для вывода')} value={tt('{length} из {length2}', { length: steps.filter(Boolean).length, length2: steps.length })} />
           </div>
           {!a.club_active && (
-            <Link to="/club" className="mt-2.5 flex h-10 items-center justify-center rounded bg-gold font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400">
-              Подключить Major Club Pass
-            </Link>
+            <Link to="/club" className="mt-2.5 flex h-10 items-center justify-center rounded bg-gold font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400">{tt('Подключить Major Club Pass')}</Link>
           )}
         </>
       }

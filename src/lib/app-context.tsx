@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { api, type Session } from './api';
 import type { ClubInfo } from './types';
 import { errorText } from './constants';
+import { t as tt } from '../i18n';
 
 type Tone = 'info' | 'success' | 'error';
 interface Toast {
@@ -95,6 +96,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 export function useApp(): AppState {
   const v = useContext(Ctx);
-  if (!v) throw new Error('useApp вне AppProvider');
+  if (!v) throw new Error(tt('useApp вне AppProvider'));
   return v;
 }

@@ -1,14 +1,13 @@
 import clsx from 'clsx';
 import { TIER_META } from '../lib/constants';
 import type { TenureTier } from '../lib/types';
+import { t as tt } from '../i18n';
 
 /** Бейдж стажа в виде медали ранга */
 export function TierBadge({ tier, size = 'sm' }: { tier: TenureTier | null | undefined; size?: 'sm' | 'md' }) {
   if (!tier) {
     return (
-      <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-mute">
-        Без клуба
-      </span>
+      <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-mute">{tt('Без клуба')}</span>
     );
   }
   const m = TIER_META[tier];

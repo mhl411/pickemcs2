@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { t as tt } from '../i18n';
 
 type Variant = 'gold' | 'ghost' | 'danger' | 'emerald' | 'outline';
 
@@ -75,7 +76,7 @@ export function SectionTitle({ kicker, title, right }: { kicker?: string; title:
   );
 }
 
-export function Loader({ label = 'Загрузка…' }: { label?: string }) {
+export function Loader({ label = tt('Загрузка…') }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-mute">
       <Spinner />
@@ -172,7 +173,7 @@ export function Modal({
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <h3 className="font-display text-lg text-white">{title}</h3>
-              <button onClick={onClose} className="-mr-2 -mt-1 rounded-lg p-2 text-mute hover:bg-white/5 hover:text-white" aria-label="Закрыть">
+              <button onClick={onClose} className="-mr-2 -mt-1 rounded-lg p-2 text-mute hover:bg-white/5 hover:text-white" aria-label={tt('Закрыть')}>
                 ✕
               </button>
             </div>

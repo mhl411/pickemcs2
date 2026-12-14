@@ -2,7 +2,8 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useEffect } from 'react';
 import type { PoolInfo } from '../lib/types';
 import { money, num } from '../lib/format';
-import { TIER_LABEL, TIER_TONE } from '../lib/tiers';
+import { tierLabel, TIER_TONE } from '../lib/tiers';
+import { t as tt, tr } from '../i18n';
 
 function AnimatedMoney({ cents }: { cents: number }) {
   const mv = useMotionValue(0);
@@ -18,23 +19,19 @@ function AnimatedMoney({ cents }: { cents: number }) {
 export function PrizePool({ pool }: { pool: PoolInfo }) {
   const tiers = pool.tiers ?? [];
   return (
-    <section className="panel tac-corners p-5" aria-label="Призовой пул">
+    <section className="panel tac-corners p-5" aria-label={tt('Призовой пул')}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <div className="label text-gold">Куш за 0 ошибок</div>
+          <div className="label text-gold">{tt('Куш за 0 ошибок')}</div>
           <div className="num mt-1 text-3xl font-bold leading-none text-gold sm:text-[36px]">
             <AnimatedMoney cents={pool.jackpot_cents ?? pool.grand_cents} />
           </div>
-          <div className="mt-1 text-[11px] text-mute">
-            {num(tiers[0]?.pct ?? 40)}% банка{pool.carryover_cents > 0 && <> + перенос <b className="text-gold">{money(pool.carryover_cents)}</b></>}
-          </div>
+          <div className="mt-1 text-[11px] text-mute">{tr('{num}% банка{v}', { num: num(tiers[0]?.pct ?? 40), v: pool.carryover_cents > 0 && <>{tr(' + перенос {v}', { v: <b className="text-gold">{money(pool.carryover_cents)}</b> })}</> })}</div>
         </div>
         <div className="ml-auto text-right">
-          <div className="label">Банк турнира</div>
+          <div className="label">{tt('Банк турнира')}</div>
           <div className="num mt-1 text-lg font-bold text-white">{money(pool.tier_pool_cents ?? pool.total_cents - pool.carryover_cents)}</div>
-          <div className="num text-[11px] text-mute">
-            {num(pool.vip_entrants)} игроков · {num(pool.rtp_bps / 100)}% — игрокам
-          </div>
+          <div className="num text-[11px] text-mute">{tr('{vip_entrants} игроков · {num}% — игрокам', { vip_entrants: num(pool.vip_entrants), num: num(pool.rtp_bps / 100) })}</div>
         </div>
       </div>
 
@@ -51,21 +48,21 @@ export function PrizePool({ pool }: { pool: PoolInfo }) {
             <span className="h-6 w-0.5 shrink-0" style={{ background: TIER_TONE[t.errors] }} aria-hidden />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
-                <span className="truncate text-sm font-semibold text-white">{TIER_LABEL[t.errors]}</span>
+                <span className="truncate text-sm font-semibold text-white">{tierLabel(t.errors)}</span>
                 <span className="num text-[11px] text-mute">{num(t.pct)}%</span>
               </div>
               <div className="truncate text-[11px] text-mute">
                 {pool.settled
                   ? t.winners
-                    ? `${t.winners} побед. · по ${money(t.share_cents)}`
+                    ? tt('{winners} побед. · по {share_cents}', { winners: t.winners, share_cents: money(t.share_cents) })
                     : t.moved_to === 'carryover'
-                      ? 'нет победителей → перенос'
-                      : 'нет победителей → каскад ниже'
+                      ? tt('нет победителей → перенос')
+                      : tt('нет победителей → каскад ниже')
                   : t.errors === 0
-                    ? 'делится поровну · без победителя переносится целиком'
+                    ? tt('делится поровну · без победителя переносится целиком')
                     : t.errors === 4
-                      ? 'делится поровну · без победителей → перенос'
-                      : 'делится поровну · без победителей → в следующий тир'}
+                      ? tt('делится поровну · без победителей → перенос')
+                      : tt('делится поровну · без победителей → в следующий тир')}
               </div>
             </div>
             <span className="num shrink-0 text-base font-bold" style={{ color: TIER_TONE[t.errors] }}>
@@ -76,16 +73,13 @@ export function PrizePool({ pool }: { pool: PoolInfo }) {
         <li className="flex items-center gap-3 py-2">
           <span className="h-6 w-0.5 shrink-0 bg-[#7d8899]" aria-hidden />
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-white">{TIER_LABEL[5]}</div>
-            <div className="truncate text-[11px] text-mute">без денег · бонус в сезонный рейтинг × стаж</div>
+            <div className="text-sm font-semibold text-white">{tierLabel(5)}</div>
+            <div className="truncate text-[11px] text-mute">{tt('без денег · бонус в сезонный рейтинг × стаж')}</div>
           </div>
-          <span className="num shrink-0 text-base font-bold text-sky">+{num(pool.five_error_bonus_points ?? 250)} очк.</span>
+          <span className="num shrink-0 text-base font-bold text-sky">{tr('+{num} очк.', { num: num(pool.five_error_bonus_points ?? 250) })}</span>
         </li>
       </ul>
-      <p className="mt-2 text-[11px] leading-relaxed text-mute">
-        Приз тира делится поровну между игроками. Если в тире никого нет, деньги не сгорают — уходят ниже или в куш следующего турнира.{' '}
-        <b className="text-sky">«Защита от 1 ошибки»</b> (стаж 4+ мес.) поднимает на тир выше.
-      </p>
+      <p className="mt-2 text-[11px] leading-relaxed text-mute">{tr('Приз тира делится поровну между игроками. Если в тире никого нет, деньги не сгорают — уходят ниже или в куш следующего турнира. <0>«Защита от 1 ошибки»</0> (стаж 4+ мес.) поднимает на тир выше.', {}, [<b className="text-sky" />])}</p>
     </section>
   );
 }

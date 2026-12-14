@@ -20,6 +20,7 @@ import type { ResultBucket, Stage, SwissBucket, SwissMatch, Team } from '../../l
 import { TeamLogo } from '../../components/TeamLogo';
 import { bucketOfSlotId, findTeam, placeTeam, removeTeam, type SwissSlots } from './model';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { t as tt, tr } from '../../i18n';
 
 /*
  * Доска этапа с корзинами в стиле турнирного хаба:
@@ -48,7 +49,7 @@ const SWISS_COLUMNS: Box[][] = [
   [{ kind: 'bucket', bucket: 'advance' }, { kind: 'pool', pool: '2:2' }, { kind: 'out', record: '2:3' }, { kind: 'out', record: '1:3' }],
 ];
 
-export const BUCKET_TITLE: Record<SwissBucket, string> = { '3-0': '3:0 — прошли', advance: '3:1 3:2 — прошли', '0-3': '0:3 — выбыли' };
+export const BUCKET_TITLE: Record<SwissBucket, string> = { get '3-0'() { return tt('3:0 — прошли'); }, get advance() { return tt('3:1 3:2 — прошли'); }, get '0-3'() { return tt('0:3 — выбыли'); } };
 
 export function SwissBoard({
   stage,
@@ -139,7 +140,7 @@ export function SwissBoard({
   const renderBucket = (bucket: SwissBucket) => (
     <BucketBox
       key={bucket}
-      title={groups ? 'Проходят дальше' : BUCKET_TITLE[bucket]}
+      title={groups ? tt('Проходят дальше') : BUCKET_TITLE[bucket]}
       count={`${slots[bucket].filter(Boolean).length}/${slots[bucket].length}`}
       tone={bucket === '0-3' ? 'out' : 'in'}
       hot={overBucket === bucket}
@@ -169,7 +170,7 @@ export function SwissBoard({
       const [w] = b.record.split(':').map(Number);
       const ids = teams.filter((t) => records.get(t.id)?.l === 3 && records.get(t.id)?.w === w).map((t) => t.id);
       return (
-        <BucketBox key={`out-${b.record}`} title={`${b.record} — выбыли`} tone="out" muted>
+        <BucketBox key={`out-${b.record}`} title={tt('{record} — выбыли', { record: b.record })} tone="out" muted>
           {ids.length ? ids.map((id) => <Emblem key={id} team={byId.get(id)} />) : <span className="px-1 text-[11px] text-[#b89a7a]">—</span>}
         </BucketBox>
       );
@@ -215,7 +216,7 @@ export function SwissBoard({
               )}
               {!groups && (
                 <p className="shrink-0 px-1 text-[11px] leading-snug text-[#b89a7a]">
-                  {locked ? 'Этап закрыт — сетка только для просмотра.' : 'Тапни команду, затем корзину — или перетащи эмблему в слот.'}
+                  {locked ? tt('Этап закрыт — сетка только для просмотра.') : tt('Тапни команду, затем корзину — или перетащи эмблему в слот.')}
                 </p>
               )}
             </>
@@ -225,7 +226,7 @@ export function SwissBoard({
               {groupNames.length ? (
                 groupNames.map((g) => <PoolBox key={g} label={g} matches={matches.filter((m) => m.pool === g)} expected={0} byId={byId} />)
               ) : (
-                <div className="col-span-2 rounded border border-[#4a3628] bg-[#2a1e16] px-3 py-4 text-center text-[11px] text-[#b89a7a]">Матчи групп появятся после жеребьёвки</div>
+                <div className="col-span-2 rounded border border-[#4a3628] bg-[#2a1e16] px-3 py-4 text-center text-[11px] text-[#b89a7a]">{tt('Матчи групп появятся после жеребьёвки')}</div>
               )}
             </div>
           )}
@@ -260,12 +261,12 @@ export function SwissBoard({
                 {groupNames.length ? (
                   groupNames.map((g) => <PoolBox key={g} label={g} matches={matches.filter((m) => m.pool === g)} expected={0} byId={byId} />)
                 ) : (
-                  <div className="col-span-2 w-72 rounded border border-[#4a3628] bg-[#2a1e16] px-3 py-6 text-center text-xs text-[#b89a7a]">Матчи групп появятся после жеребьёвки</div>
+                  <div className="col-span-2 w-72 rounded border border-[#4a3628] bg-[#2a1e16] px-3 py-6 text-center text-xs text-[#b89a7a]">{tt('Матчи групп появятся после жеребьёвки')}</div>
                 )}
               </div>
               <div className="flex w-[300px] flex-col gap-2">
                 {renderBucket('advance')}
-                <BucketBox title="Выбыли" tone="out" muted>
+                <BucketBox title={tt('Выбыли')} tone="out" muted>
                   {teams.filter((t) => results.get(t.id) === 'eliminated').map((t) => (
                     <Emblem key={t.id} team={t} />
                   ))}
@@ -308,7 +309,7 @@ export function SwissBoard({
                 <TeamLogo team={byId.get(selected)} size={32} />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold text-white">{byId.get(selected)!.name}</div>
-                  <div className="text-[11px] text-mute">Куда поставить?</div>
+                  <div className="text-[11px] text-mute">{tt('Куда поставить?')}</div>
                 </div>
               </div>
               <div className="ml-auto flex flex-wrap gap-2">
@@ -325,7 +326,7 @@ export function SwissBoard({
                         selectedAt?.bucket === b && 'bg-white/10',
                       )}
                     >
-                      {groups ? 'Проходит' : b === 'advance' ? '3:1 3:2' : b.replace('-', ':')}
+                      {groups ? tt('Проходит') : b === 'advance' ? '3:1 3:2' : b.replace('-', ':')}
                     </button>
                   );
                 })}
@@ -336,11 +337,9 @@ export function SwissBoard({
                       setSelected(null);
                     }}
                     className="h-11 whitespace-nowrap rounded border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog"
-                  >
-                    Убрать
-                  </button>
+                  >{tt('Убрать')}</button>
                 )}
-                <button onClick={() => setSelected(null)} className="h-11 w-11 rounded border border-line text-mute" aria-label="Отменить выбор">
+                <button onClick={() => setSelected(null)} className="h-11 w-11 rounded border border-line text-mute" aria-label={tt('Отменить выбор')}>
                   ✕
                 </button>
               </div>
@@ -375,10 +374,10 @@ function TeamPool({
 }) {
   const { setNodeRef } = useDroppable({ id: 'pool', disabled: locked });
   return (
-    <section ref={setNodeRef} className={clsx('h-fit shrink-0 rounded border bg-[#1f1610] transition', compact ? 'p-1.5' : 'p-2', isOver ? 'border-[#c9a36b]' : 'border-[#3d2c1f]')} aria-label="Команды этапа">
+    <section ref={setNodeRef} className={clsx('h-fit shrink-0 rounded border bg-[#1f1610] transition', compact ? 'p-1.5' : 'p-2', isOver ? 'border-[#c9a36b]' : 'border-[#3d2c1f]')} aria-label={tt('Команды этапа')}>
       <div className={clsx('flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c9a36b]', compact ? 'mb-1' : 'mb-2')}>
-        <span>Команды · {teams.length}</span>
-        <span className="font-normal normal-case tracking-normal text-[#9c8064]">тащите в корзину</span>
+        <span>{tr('Команды · {length}', { length: teams.length })}</span>
+        <span className="font-normal normal-case tracking-normal text-[#9c8064]">{tt('тащите в корзину')}</span>
       </div>
       <div className="grid grid-cols-8 gap-1 lg:grid-cols-2 lg:gap-1.5">
         {teams.map((t) => (
@@ -400,7 +399,7 @@ function PoolItem({ team, at, locked, selected, hidden, onSelect }: { team: Team
       onClick={locked ? undefined : onSelect}
       aria-pressed={selected}
       title={team.name}
-      aria-label={`${team.name}${at ? ', уже в прогнозе' : ''}`}
+      aria-label={`${team.name}${at ? tt(', уже в прогнозе') : ''}`}
       className={clsx(
         'relative flex touch-manipulation select-none flex-col items-center gap-0.5 rounded border py-1 transition lg:flex-row lg:gap-1.5 lg:px-1.5',
         locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing',
@@ -527,7 +526,7 @@ function PickSlot({
           transition={{ type: 'spring', damping: 16, stiffness: 380 }}
           onClick={onTap}
           onDoubleClick={() => !locked && onRemove()}
-          title={`${team.name}${locked ? '' : ' — двойной клик, чтобы убрать'}`}
+          title={`${team.name}${locked ? '' : tt(' — двойной клик, чтобы убрать')}`}
           className={clsx(
             'grid h-10 w-10 touch-manipulation place-items-center rounded bg-black/25',
             !locked && 'cursor-grab active:cursor-grabbing',
@@ -544,7 +543,7 @@ function PickSlot({
           type="button"
           disabled={locked}
           onClick={onTap}
-          aria-label="Пустой слот"
+          aria-label={tt('Пустой слот')}
           className={clsx(
             'grid h-10 w-10 place-items-center rounded border border-dashed text-lg leading-none',
             drop.isOver ? 'border-gold bg-gold/20 text-gold' : armed ? 'border-white/60 text-white/80' : 'border-white/25 text-white/40',

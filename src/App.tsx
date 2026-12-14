@@ -15,16 +15,19 @@ import { PayoutsPage } from './pages/PayoutsPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { GuidePage } from './pages/GuidePage';
+import { useLang } from './i18n';
 
 // админка грузится отдельным чанком
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 export function App() {
+  // смена языка перемонтирует маршруты (адрес сохраняется) — все тексты, включая константы-геттеры, пересчитываются
+  const { lang } = useLang();
   return (
     <MotionConfig reducedMotion="user">
       <AppProvider>
         <Router>
-          <Routes>
+          <Routes key={lang}>
             <Route element={<SiteLayout />}>
               <Route index element={<Navigate to="/tournaments" replace />} />
               <Route path="tournaments" element={<TournamentsPage />} />

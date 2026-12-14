@@ -26,6 +26,7 @@ import type {
   TournamentBundle,
   Withdrawal,
 } from './types';
+import { t as tt } from '../i18n';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -171,7 +172,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       const base = import.meta.env.VITE_CHECKOUT_URL as string | undefined;
       const { data } = await sb.auth.getSession();
       if (!data.session) throw new Error('AUTH_REQUIRED');
-      if (!base) throw new Error('Платёжный провайдер не настроен (VITE_CHECKOUT_URL)');
+      if (!base) throw new Error(tt('Платёжный провайдер не настроен (VITE_CHECKOUT_URL)'));
       const u = new URL(base);
       u.searchParams.set('user_id', data.session.user.id);
       u.searchParams.set('plan', planCode);

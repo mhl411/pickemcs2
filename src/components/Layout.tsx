@@ -1,5 +1,6 @@
 import { WelcomeHost, openWelcome } from './guide';
 import clsx from 'clsx';
+import { LangSwitcher } from './LangSwitcher';
 import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
@@ -10,16 +11,17 @@ import { money } from '../lib/format';
 import { TierIcon } from './club';
 import { SectionIcon, UserIcon } from './icons';
 import { TIER_META } from '../lib/constants';
+import { t as tt, tr } from '../i18n';
 
 export function Logo() {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="CS2 Pick'Em Club — на главную">
+    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={tt('CS2 Pick\'Em Club — на главную')}>
       <svg viewBox="0 0 40 40" className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden>
         <rect x="1" y="1" width="38" height="38" rx="3" fill="#11161F" stroke="#2E3A4E" />
         <path d="M8 8h6M8 8v6M32 8h-6M32 8v6M8 32h6M8 32v-6M32 32h-6M32 32v-6" stroke="#F59E0B" strokeWidth="1.6" />
         <path d="M13.5 20.5l4.5 4.5 8.5-10" fill="none" stroke="#F59E0B" strokeWidth="3" strokeLinecap="square" />
       </svg>
-      <div className="leading-none">
+      <div className="hidden leading-none min-[370px]:block">
         <div className="font-display text-[17px] font-semibold uppercase tracking-[0.04em] text-white sm:text-[19px]">
           Pick<span className="text-gold">’</span>Em
         </div>
@@ -40,7 +42,7 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
   }, [loc.pathname]);
 
   return (
-    <nav ref={ref} className="no-scrollbar flex gap-0.5 overflow-x-auto" aria-label="Разделы">
+    <nav ref={ref} className="no-scrollbar flex gap-0.5 overflow-x-auto" aria-label={tt('Разделы')}>
       {SECTIONS.map((s) => (
         <NavLink
           key={s.key}
@@ -82,7 +84,7 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
         'z-40 grid shrink-0 grid-cols-5 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] lg:hidden',
         fixed && 'fixed inset-x-0 bottom-0',
       )}
-      aria-label="Разделы"
+      aria-label={tt('Разделы')}
     >
       {SECTIONS.map((s) => (
         <NavLink
@@ -121,9 +123,7 @@ function HeaderClub() {
   const { session, club } = useApp();
   if (!session) {
     return (
-      <Link to="/login" className="rounded-md border border-gold/50 bg-gold/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-gold hover:bg-gold/20">
-        Войти
-      </Link>
+      <Link to="/login" className="rounded-md border border-gold/50 bg-gold/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-gold hover:bg-gold/20">{tt('Войти')}</Link>
     );
   }
   return (
@@ -134,28 +134,28 @@ function HeaderClub() {
           'group flex items-stretch overflow-hidden rounded-sm border bg-[#121824] transition-colors hover:border-gold/60',
           club?.gold_frame ? 'border-gold/70' : 'border-line',
         )}
-        title="Ранг стажа и призовой баланс"
+        title={tt('Ранг стажа и призовой баланс')}
       >
         <span className="flex items-center gap-1.5 px-2 py-1.5">
           {club?.tier ? <TierIcon tier={club.tier} className="h-5 w-5" /> : <span className="h-2 w-2 rounded-full bg-mute" />}
           <span className="hidden leading-none sm:block">
             <span className="block text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: club?.tier ? TIER_META[club.tier].color : '#7d8899' }}>
-              {club?.tier ? TIER_META[club.tier].title : 'Без клуба'}
+              {club?.tier ? TIER_META[club.tier].title : tt('Без клуба')}
             </span>
-            <span className="num block text-[10px] text-mute">{club?.streak_months ?? 0} мес. подряд</span>
+            <span className="num block text-[10px] text-mute">{tr('{v} мес. подряд', { v: club?.streak_months ?? 0 })}</span>
           </span>
-          <span className="num text-xs font-bold text-white sm:hidden">{club?.streak_months ?? 0}м</span>
+          <span className="num whitespace-nowrap text-xs font-bold text-white sm:hidden">{tr('{v}м', { v: club?.streak_months ?? 0 })}</span>
         </span>
         <span className="flex flex-col justify-center border-l border-line bg-[#0b0f17] px-2 py-1 text-right leading-none">
-          <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-mute sm:block">Баланс</span>
+          <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-mute sm:block">{tt('Баланс')}</span>
           <span className="num text-sm font-bold text-emerald">{money(club?.wallet.available_cents ?? 0)}</span>
         </span>
       </Link>
       <button
         onClick={openWelcome}
         className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-line bg-[#121824] font-display text-[15px] text-mute transition-colors hover:border-gold/60 hover:text-white"
-        title="Как играть"
-        aria-label="Как играть"
+        title={tt('Как играть')}
+        aria-label={tt('Как играть')}
       >
         ?
       </button>
@@ -167,15 +167,13 @@ function HeaderClub() {
             isActive ? 'border-gold text-gold' : 'border-line text-mute',
           )
         }
-        title="Аккаунт игрока"
-        aria-label="Аккаунт игрока"
+        title={tt('Аккаунт игрока')}
+        aria-label={tt('Аккаунт игрока')}
       >
         <UserIcon />
       </NavLink>
       {club?.is_admin && (
-        <Link to="/admin/tournaments" className="hidden h-9 items-center rounded-sm border border-line px-2.5 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60 md:flex">
-          Админ
-        </Link>
+        <Link to="/admin/tournaments" className="hidden h-9 items-center rounded-sm border border-line px-2.5 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60 md:flex">{tt('Админ')}</Link>
       )}
     </div>
   );
@@ -193,7 +191,8 @@ export function SiteLayout() {
           <div className="hidden min-w-0 flex-1 min-[1560px]:block">
             <SectionNav base="" layoutKey="site" />
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1.5">
+            <LangSwitcher />
             <HeaderClub />
           </div>
         </div>
@@ -223,9 +222,7 @@ export function DemoBanner() {
     <div className="relative z-50 shrink-0 border-b border-gold/30 bg-gold/10 text-amber-100">
       <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-2 py-1 text-[10px] font-semibold sm:gap-3 sm:py-1.5 sm:text-[11px]">
         <span className="hazard h-2.5 w-5 shrink-0 rounded-sm sm:h-3 sm:w-6" aria-hidden />
-        <span className="truncate">
-          Демо-режим: данные в браузере, расчёт призов и вывод недоступны. Подключите Supabase в <code className="font-mono">.env</code>.
-        </span>
+        <span className="truncate">{tr('Демо-режим: данные в браузере, расчёт призов и вывод недоступны. Подключите Supabase в <0>.env</0>.', {}, [<code className="font-mono" />])}</span>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { TierBadge } from '../components/club';
 import { FinanceHistoryView, PickemHistory, VerificationSteps, VerifyPill } from '../components/profile';
 import { PAYOUT_METHODS } from '../lib/constants';
 import { dateShort, money, num } from '../lib/format';
+import { t as tt, tr } from '../i18n';
 
 type Tab = 'pickem' | 'finance' | 'links';
 
@@ -21,12 +22,10 @@ export function PlayerDossier({ userId, initial = 'pickem' }: { userId: string; 
   const teamsQ = useAsync(() => api.listTeams(), []);
   const teamMap = useMemo(() => new Map((teamsQ.data ?? []).map((t) => [t.id, t])), [teamsQ.data]);
 
-  if (d.loading && !d.data) return <Loader label="Сбор досье…" />;
+  if (d.loading && !d.data) return <Loader label={tt('Сбор досье…')} />;
   if (d.error || !d.data)
     return (
-      <div className="rounded-md border border-gold/30 bg-gold/5 p-3 text-sm text-amber-100">
-        Досье формирует RPC <code className="font-mono">admin_user_dossier</code> — в демо доступно только для demo_player, полностью — при подключённом Supabase.
-      </div>
+      <div className="rounded-md border border-gold/30 bg-gold/5 p-3 text-sm text-amber-100">{tr('Досье формирует RPC <0>admin_user_dossier</0> — в демо доступно только для demo_player, полностью — при подключённом Supabase.', {}, [<code className="font-mono" />])}</div>
     );
 
   const { account: a, pickem, finance } = d.data;
@@ -35,17 +34,17 @@ export function PlayerDossier({ userId, initial = 'pickem' }: { userId: string; 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-bold text-white">{a.username}</span>
         <TierBadge tier={a.tier} />
-        <span className="num text-xs text-mute">{a.membership?.streak_months ?? 0} мес. · подписка {a.club_active ? 'активна' : 'нет'}</span>
+        <span className="num text-xs text-mute">{tr('{v} мес. · подписка {v2}', { v: a.membership?.streak_months ?? 0, v2: a.club_active ? tt('активна') : tt('нет') })}</span>
         <VerifyPill status={a.verification.status} />
-        <span className="ml-auto font-mono text-[11px] text-mute">с {dateShort(a.created_at)}</span>
+        <span className="ml-auto font-mono text-[11px] text-mute">{tr('с {created_at}', { created_at: dateShort(a.created_at) })}</span>
       </div>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs sm:grid-cols-5">
         {[
-          ['Доступно', money(a.wallet.available_cents), 'text-emerald'],
-          ['В заявках', money(a.wallet.held_cents), 'text-gold'],
-          ['Выиграно', money(a.wallet.lifetime_won_cents), 'text-white'],
-          ['Точность', a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', 'text-white'],
-          ['Место в сезоне', a.season?.rank ? `#${a.season.rank}` : '—', 'text-gold'],
+          [tt('Доступно'), money(a.wallet.available_cents), 'text-emerald'],
+          [tt('В заявках'), money(a.wallet.held_cents), 'text-gold'],
+          [tt('Выиграно'), money(a.wallet.lifetime_won_cents), 'text-white'],
+          [tt('Точность'), a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', 'text-white'],
+          [tt('Место в сезоне'), a.season?.rank ? `#${a.season.rank}` : '—', 'text-gold'],
         ].map(([k, v, c]) => (
           <div key={k} className="bg-[#0b0f17] px-2.5 py-1.5">
             <dt className="text-mute">{k}</dt>
@@ -57,13 +56,13 @@ export function PlayerDossier({ userId, initial = 'pickem' }: { userId: string; 
         value={tab}
         onChange={setTab}
         items={[
-          { key: 'pickem', label: 'История прогнозов' },
-          { key: 'finance', label: 'Финансовая история' },
-          { key: 'links', label: 'Привязки' },
+          { key: 'pickem', label: tt('История прогнозов') },
+          { key: 'finance', label: tt('Финансовая история') },
+          { key: 'links', label: tt('Привязки') },
         ]}
       />
       {tab === 'pickem' && <PickemHistory rows={pickem} loadPicks={(stageId) => api.admin.userStagePicks(userId, stageId)} linkTournaments={false} teams={teamMap} />}
-      {tab === 'finance' && <FinanceHistoryView data={finance} onCopy={(id) => toast(`ID ${id.slice(0, 8)}… скопирован`, 'info')} />}
+      {tab === 'finance' && <FinanceHistoryView data={finance} onCopy={(id) => toast(tt('ID {slice}… скопирован', { slice: id.slice(0, 8) }), 'info')} />}
       {tab === 'links' && (
         <div className="space-y-3">
           <VerificationSteps v={a.verification} clubActive={a.club_active} />
@@ -71,18 +70,18 @@ export function PlayerDossier({ userId, initial = 'pickem' }: { userId: string; 
             <div className="rounded border border-line bg-ink p-3">
               <div className="label mb-1">Steam ID</div>
               <div className="font-mono text-fog">{a.verification.steam_id ?? '—'}</div>
-              <div className="text-[11px] text-mute">{a.verification.steam_verified ? 'подтверждён' : a.verification.steam_id ? 'не подтверждён' : 'не привязан'}</div>
+              <div className="text-[11px] text-mute">{a.verification.steam_verified ? tt('подтверждён') : a.verification.steam_id ? tt('не подтверждён') : tt('не привязан')}</div>
             </div>
             <div className="rounded border border-line bg-ink p-3">
-              <div className="label mb-1">Реквизиты ({a.payout_accounts.length})</div>
+              <div className="label mb-1">{tr('Реквизиты ({length})', { length: a.payout_accounts.length })}</div>
               {a.payout_accounts.map((p) => (
                 <div key={p.id} className="flex gap-2 text-xs">
                   <span className="font-bold text-white">{PAYOUT_METHODS.find((m) => m.key === p.method)?.label}</span>
                   <span className="truncate font-mono text-fog">{p.details_masked}</span>
                 </div>
               ))}
-              {!a.payout_accounts.length && <div className="text-xs text-mute">нет</div>}
-              {a.verification.flags > 0 && <div className="mt-1 text-xs text-red-300">Совпадений с другими аккаунтами: {a.verification.flags}</div>}
+              {!a.payout_accounts.length && <div className="text-xs text-mute">{tt('нет')}</div>}
+              {a.verification.flags > 0 && <div className="mt-1 text-xs text-red-300">{tr('Совпадений с другими аккаунтами: {flags}', { flags: a.verification.flags })}</div>}
             </div>
           </div>
         </div>
@@ -110,7 +109,7 @@ export function DossierFinder() {
 
   return (
     <div className="relative">
-      <input className="field h-10 w-full py-1 sm:w-64" placeholder="Досье игрока: ник…" value={q} onChange={(e) => void search(e.target.value)} aria-label="Поиск игрока" />
+      <input className="field h-10 w-full py-1 sm:w-64" placeholder={tt('Досье игрока: ник…')} value={q} onChange={(e) => void search(e.target.value)} aria-label={tt('Поиск игрока')} />
       {found.length > 0 && (
         <div className="absolute right-0 z-20 mt-1 w-full overflow-hidden rounded border border-line bg-[#121824] shadow-xl sm:w-64">
           {found.map((u) => (
@@ -127,7 +126,7 @@ export function DossierFinder() {
           ))}
         </div>
       )}
-      <Modal open={!!user} onClose={() => setUser(null)} title={`Досье · ${user?.username ?? ''}`} wide>
+      <Modal open={!!user} onClose={() => setUser(null)} title={tt('Досье · {v}', { v: user?.username ?? '' })} wide>
         {user && <PlayerDossier userId={user.id} />}
       </Modal>
     </div>

@@ -12,6 +12,7 @@ import { SectionIcon } from '../components/icons';
 import { Briefing, BriefingLayout, LiveAmount, RewardRow } from '../components/Briefing';
 import { dateShort, money, num } from '../lib/format';
 import type { LeaderRow } from '../lib/types';
+import { t as tt, tr } from '../i18n';
 
 /** Золото / серебро / бронза подиума */
 const MEDAL = [
@@ -41,7 +42,7 @@ export function SeasonPage() {
   const board = useAsync(() => (seasonId ? api.leaderboard(seasonId, 100) : Promise.resolve([])), [seasonId]);
 
   if (seasons.loading && !seasons.data) return <Loader />;
-  if (!season) return <Empty title="Сезон ещё не начался" />;
+  if (!season) return <Empty title={tt('Сезон ещё не начался')} />;
 
   const fund = season.prize_fund_cents + season.rollover_cents;
   const rows = board.data ?? [];
@@ -51,17 +52,14 @@ export function SeasonPage() {
 
   const briefing = (
           <Briefing
-            title="Сезонная лига прогнозистов"
-            headline={<>Фонд <b className="num text-gold">{money(fund)}</b> · чемпиону {money(share(1))}</>}
+            title={tt('Сезонная лига прогнозистов')}
+            headline={<>{tr('Фонд {v} · чемпиону {money}', { v: <b className="num text-gold">{money(fund)}</b>, money: money(share(1)) })}</>}
             points={[
-              <>Очки за все Pick'Em-сетки турниров и бонусные вопросы складываются в одну таблицу сезона.</>,
-              <>
-                Непрерывная VIP-подписка повышает множитель очков: <b className="text-sky">+10%</b> · <b className="text-purple-300">+20%</b> ·{' '}
-                <b className="text-gold">+30%</b>.
-              </>,
-              <>В конце сезона топ-{season.payout_table.length} делит сезонный призовой фонд.</>,
+              <>{tt('Очки за все Pick\'Em-сетки турниров и бонусные вопросы складываются в одну таблицу сезона.')}</>,
+              <>{tr('Непрерывная VIP-подписка повышает множитель очков: <0>+10%</0> · <1>+20%</1> · <2>+30%</2>.', {}, [<b className="text-sky" />, <b className="text-purple-300" />, <b className="text-gold" />])}</>,
+              <>{tr('В конце сезона топ-{length} делит сезонный призовой фонд.', { length: season.payout_table.length })}</>,
             ]}
-            rewardLabel="Сезонный призовой фонд"
+            rewardLabel={tt('Сезонный призовой фонд')}
             reward={
               <>
                 <div className="flex items-center gap-2">
@@ -71,24 +69,24 @@ export function SeasonPage() {
                   </span>
                 </div>
                 <div className="mt-2 rounded-sm border border-gold/40 bg-gold/10 px-2.5 py-2">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">1-е место · Чемпион сезона</div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold">{tt('1-е место · Чемпион сезона')}</div>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="num text-xl font-bold leading-tight text-gold">{money(share(1))}</span>
-                    <span className="text-[11px] text-mute">{season.payout_table[0] ?? 0}% фонда</span>
+                    <span className="text-[11px] text-mute">{tr('{v}% фонда', { v: season.payout_table[0] ?? 0 })}</span>
                   </div>
                 </div>
                 <div className="mt-1.5">
-                  <RewardRow label="2-е место" value={money(share(2))} />
-                  <RewardRow label="3-е место" value={money(share(3))} />
-                  <RewardRow label="Топ-3 вместе" value={money(share(1) + share(2) + share(3))} accent />
+                  <RewardRow label={tt('2-е место')} value={money(share(2))} />
+                  <RewardRow label={tt('3-е место')} value={money(share(3))} />
+                  <RewardRow label={tt('Топ-3 вместе')} value={money(share(1) + share(2) + share(3))} accent />
                   {season.payout_table.length > 3 && (
                     <RewardRow
-                      label={`4–${season.payout_table.length} места`}
+                      label={tt('4–{length} места', { length: season.payout_table.length })}
                       value={`${money(share(season.payout_table.length))} – ${money(share(4))}`}
                     />
                   )}
                   <RewardRow
-                    label={`Топ-${season.payout_table.length} всего`}
+                    label={tt('Топ-{length} всего', { length: season.payout_table.length })}
                     value={money(season.payout_table.reduce((n, _, i) => n + share(i + 1), 0))}
                     accent
                   />
@@ -104,9 +102,9 @@ export function SeasonPage() {
       <div className="phone-fit gap-1.5">
         <div className="flex shrink-0 items-center gap-2">
           <SectionIcon name="season" className="h-4 w-4 text-gold" />
-          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white">Сезонный рейтинг</h1>
+          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white">{tt('Сезонный рейтинг')}</h1>
           {(seasons.data?.length ?? 0) > 1 ? (
-            <select className="field ml-auto h-8 w-auto max-w-[45%] py-0" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
+            <select className="field ml-auto h-8 w-auto max-w-[45%] py-0" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label={tt('Сезон')}>
               {seasons.data!.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name}
@@ -141,17 +139,17 @@ export function SeasonPage() {
         </div>
         {/* моя позиция */}
         <div className="flex shrink-0 items-center gap-2 rounded border border-gold/30 bg-gold/[0.06] px-2.5 py-1.5 text-[12px]">
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">Вы</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{tt('Вы')}</span>
           {me ? (
             <>
               <span className="num font-bold text-white">#{me.rank}</span>
-              <span className="num text-gold">{num(me.points, 1)} очк.</span>
+              <span className="num text-gold">{tr('{points} очк.', { points: num(me.points, 1) })}</span>
               <span className="ml-auto truncate text-[11px] text-mute">
-                {me.rank <= season.payout_table.length ? `приз ${money(share(me.rank))}` : `зона призов — топ-${season.payout_table.length}`}
+                {me.rank <= season.payout_table.length ? tt('приз {money}', { money: money(share(me.rank)) }) : tt('зона призов — топ-{length}', { length: season.payout_table.length })}
               </span>
             </>
           ) : (
-            <span className="truncate text-[11px] text-mute">{session ? 'очки появятся после расчёта турнира' : 'войдите, чтобы видеть позицию'}</span>
+            <span className="truncate text-[11px] text-mute">{session ? tt('очки появятся после расчёта турнира') : tt('войдите, чтобы видеть позицию')}</span>
           )}
           {club?.tier && (
             <span className="flex shrink-0 items-center gap-1">
@@ -164,15 +162,15 @@ export function SeasonPage() {
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded border border-line bg-carbon">
           <div className="grid shrink-0 grid-cols-[24px_minmax(0,1fr)_50px_84px] gap-1.5 border-b border-line bg-[#0b0f17] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-mute">
             <span>#</span>
-            <span>Игрок</span>
-            <span className="text-right">Очки</span>
-            <span className="text-right">Приз</span>
+            <span>{tt('Игрок')}</span>
+            <span className="text-right">{tt('Очки')}</span>
+            <span className="text-right">{tt('Приз')}</span>
           </div>
           <div className="phone-scroll">
             {board.loading && !rows.length ? (
               <Loader />
             ) : !rows.length ? (
-              <div className="p-3 text-center text-[12px] text-mute">Очки появятся после расчёта первого турнира сезона.</div>
+              <div className="p-3 text-center text-[12px] text-mute">{tt('Очки появятся после расчёта первого турнира сезона.')}</div>
             ) : (
               rows.map((r) => {
                 const mine = session?.userId === r.user_id;
@@ -186,7 +184,7 @@ export function SeasonPage() {
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate font-semibold text-white">{r.username}</span>
                       {r.tier && <TierIcon tier={r.tier} className="h-3.5 w-3.5 shrink-0" />}
-                      {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">вы</span>}
+                      {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">{tt('вы')}</span>}
                     </span>
                     <span className="num text-right font-bold text-white">{num(r.points, 1)}</span>
                     <span className={clsx('num truncate text-right', paid ? 'text-emerald' : 'text-mute')}>{paid ? money(share(r.rank)) : '—'}</span>
@@ -205,13 +203,13 @@ export function SeasonPage() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
           <SectionIcon name="season" className="h-5 w-5 text-gold" />
-          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">Сезонный рейтинг</h1>
+          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">{tt('Сезонный рейтинг')}</h1>
         </div>
         <span className="text-xs text-mute">
           {season.name} · {dateShort(season.starts_at)} — {dateShort(season.ends_at)}
         </span>
         {(seasons.data?.length ?? 0) > 1 && (
-          <select className="field ml-auto h-10 w-auto py-1" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label="Сезон">
+          <select className="field ml-auto h-10 w-auto py-1" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label={tt('Сезон')}>
             {seasons.data!.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -235,38 +233,36 @@ export function SeasonPage() {
         {/* ---- моя позиция ---- */}
         <Panel corners className="flex flex-col justify-between gap-3 p-4">
           <div>
-            <div className="label text-gold">Ваша позиция</div>
+            <div className="label text-gold">{tt('Ваша позиция')}</div>
             {me ? (
               <div className="mt-1 flex items-end gap-3">
                 <span className="num text-5xl font-bold leading-none text-white">#{me.rank}</span>
                 <span className="pb-1">
-                  <span className="num block text-lg font-bold leading-none text-gold">{num(me.points, 1)} очк.</span>
+                  <span className="num block text-lg font-bold leading-none text-gold">{tr('{points} очк.', { points: num(me.points, 1) })}</span>
                   <span className="text-[11px] text-mute">
-                    {me.rank <= season.payout_table.length ? `в призах · ${money(share(me.rank))}` : `призовая зона — топ-${season.payout_table.length}`}
+                    {me.rank <= season.payout_table.length ? tt('в призах · {money}', { money: money(share(me.rank)) }) : tt('призовая зона — топ-{length}', { length: season.payout_table.length })}
                   </span>
                 </span>
               </div>
             ) : (
-              <p className="mt-1 text-sm text-mute">{session ? 'Очки появятся после расчёта турнира с активной подпиской.' : 'Войдите, чтобы видеть свою позицию.'}</p>
+              <p className="mt-1 text-sm text-mute">{session ? tt('Очки появятся после расчёта турнира с активной подпиской.') : tt('Войдите, чтобы видеть свою позицию.')}</p>
             )}
           </div>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs">
             <div className="bg-[#0b0f17] px-3 py-2">
-              <dt className="text-mute">Бонус стажа</dt>
+              <dt className="text-mute">{tt('Бонус стажа')}</dt>
               <dd className="mt-0.5 flex items-center gap-1.5">
                 {club?.tier && <TierIcon tier={club.tier} className="h-4 w-4" />}
                 <span className="num text-base font-bold text-emerald">+{num(club?.season_bonus_pct ?? 0)}%</span>
               </dd>
             </div>
             <div className="bg-[#0b0f17] px-3 py-2">
-              <dt className="text-mute">Фонд сезона</dt>
+              <dt className="text-mute">{tt('Фонд сезона')}</dt>
               <dd className="num mt-0.5 text-base font-bold text-white">{money(Math.floor(fund / 100) * 100)}</dd>
             </div>
           </dl>
           {!club?.club_active && (
-            <Link to="/club" className="text-xs text-gold underline-offset-2 hover:underline">
-              Подключите Major Club Pass, чтобы очки шли в зачёт →
-            </Link>
+            <Link to="/club" className="text-xs text-gold underline-offset-2 hover:underline">{tt('Подключите Major Club Pass, чтобы очки шли в зачёт →')}</Link>
           )}
         </Panel>
       </div>
@@ -277,7 +273,7 @@ export function SeasonPage() {
           <Loader />
         ) : !rows.length ? (
           <div className="p-6">
-            <Empty title="Таблица пуста">Очки появятся после расчёта первого турнира сезона.</Empty>
+            <Empty title={tt('Таблица пуста')}>{tt('Очки появятся после расчёта первого турнира сезона.')}</Empty>
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
@@ -285,12 +281,12 @@ export function SeasonPage() {
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-line bg-[#0b0f17] text-left">
                   <th className="label px-3 py-2.5 font-normal">#</th>
-                  <th className="label px-2 py-2.5 font-normal">Прогнозист</th>
-                  <th className="label px-2 py-2.5 text-right font-normal">Турниров</th>
-                  <th className="label px-2 py-2.5 text-right font-normal">Точность</th>
-                  <th className="label px-2 py-2.5 text-right font-normal">Идеальных</th>
-                  <th className="label px-2 py-2.5 text-right font-normal">Призовые</th>
-                  <th className="label px-3 py-2.5 text-right font-normal">Очки</th>
+                  <th className="label px-2 py-2.5 font-normal">{tt('Прогнозист')}</th>
+                  <th className="label px-2 py-2.5 text-right font-normal">{tt('Турниров')}</th>
+                  <th className="label px-2 py-2.5 text-right font-normal">{tt('Точность')}</th>
+                  <th className="label px-2 py-2.5 text-right font-normal">{tt('Идеальных')}</th>
+                  <th className="label px-2 py-2.5 text-right font-normal">{tt('Призовые')}</th>
+                  <th className="label px-3 py-2.5 text-right font-normal">{tt('Очки')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -310,7 +306,7 @@ export function SeasonPage() {
                           <Avatar name={r.username} gold={r.gold_frame} size={28} />
                           <span className="truncate font-semibold text-white">{r.username}</span>
                           {r.tier && <TierIcon tier={r.tier} className="h-4 w-4 shrink-0" />}
-                          {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">вы</span>}
+                          {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">{tt('вы')}</span>}
                         </div>
                       </td>
                       <td className="num px-2 py-2 text-right text-fog">{r.tournaments}</td>
@@ -328,10 +324,7 @@ export function SeasonPage() {
           </div>
         )}
       </Panel>
-      <p className="shrink-0 truncate text-[11px] text-mute">
-        Очки: 3:0 / 0:3 — {season.pts_swiss_30}, 3:1·3:2 — {season.pts_swiss_advance}, плей-офф {season.pts_playoff_qf}·{season.pts_playoff_sf}·{season.pts_playoff_final}; множители
-        этапов ×{season.stage_multipliers.join(' / ×')}. Топ-{season.payout_table.length} делит фонд: {season.payout_table.map((p) => `${p}%`).join(' · ')}.
-      </p>
+      <p className="shrink-0 truncate text-[11px] text-mute">{tr('Очки: 3:0 / 0:3 — {pts_swiss_30}, 3:1·3:2 — {pts_swiss_advance}, плей-офф {pts_playoff_qf}·{pts_playoff_sf}·{pts_playoff_final}; множители этапов ×{join}. Топ-{length} делит фонд: {join2}.', { pts_swiss_30: season.pts_swiss_30, pts_swiss_advance: season.pts_swiss_advance, pts_playoff_qf: season.pts_playoff_qf, pts_playoff_sf: season.pts_playoff_sf, pts_playoff_final: season.pts_playoff_final, join: season.stage_multipliers.join(' / ×'), length: season.payout_table.length, join2: season.payout_table.map((p) => `${p}%`).join(' · ') })}</p>
       </div>
       </BriefingLayout>
     </div>
@@ -365,9 +358,7 @@ function PodiumCard({ r, place, prize }: { r: LeaderRow; place: number; prize: n
       <div className="num mt-2 text-xl font-bold leading-none sm:text-2xl" style={{ color: place === 0 ? m.c : '#fff' }}>
         {num(r.points, 1)}
       </div>
-      <div className="mt-1 text-[10px] text-mute sm:text-[11px]">
-        точность <b className="num text-fog">{r.accuracy_pct != null ? `${num(r.accuracy_pct, 1)}%` : '—'}</b>
-      </div>
+      <div className="mt-1 text-[10px] text-mute sm:text-[11px]">{tr('точность {v}', { v: <b className="num text-fog">{r.accuracy_pct != null ? `${num(r.accuracy_pct, 1)}%` : '—'}</b> })}</div>
       <div className="num mt-1 text-xs font-bold text-emerald">{money(prize)}</div>
     </motion.div>
   );

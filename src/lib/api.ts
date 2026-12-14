@@ -129,8 +129,10 @@ export interface Api {
 
 import { createSupabaseApi } from './api.supabase';
 import { createDemoApi } from './api.demo';
+import { localizeApi } from '../i18n';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const api: Api = url && key ? createSupabaseApi(url, key) : createDemoApi();
+// localizeApi: известные строки контента (демо-сид, тексты ошибок) переводятся на текущий язык при чтении
+export const api: Api = localizeApi(url && key ? createSupabaseApi(url, key) : createDemoApi());

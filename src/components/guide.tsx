@@ -7,6 +7,8 @@ import { useAsync } from '../hooks/useAsync';
 import { money, num } from '../lib/format';
 import { DEFAULT_TIER_PCTS } from '../lib/tiers';
 import { SectionIcon } from './icons';
+import { t as tt, tr } from '../i18n';
+import { LangSwitcher } from './LangSwitcher';
 
 /*
  * Приветствие при входе и общие данные гида «Как играть».
@@ -65,10 +67,17 @@ export function useGuideFacts() {
  * Автооткрывается при входе на сайт (раз за визит), если не отмечено «Больше не показывать».
  * Снова открыть: кнопка «?» в шапке или «Показать приветствие» во вкладке гида.
  */
+// окно переживает перемонтирование при смене языка (переключатель есть внутри окна)
+let welcomeOpenNow = false;
+
 export function WelcomeHost({ auto = true }: { auto?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(() => welcomeOpenNow);
+  const setOpen = (v: boolean) => {
+    welcomeOpenNow = v;
+    setOpenState(v);
+  };
   useEffect(() => {
-    if (!auto || store.get(HIDE_KEY) === '1' || store.get(SEEN_KEY, true) === '1') return;
+    if (welcomeOpenNow || !auto || store.get(HIDE_KEY) === '1' || store.get(SEEN_KEY, true) === '1') return;
     const id = setTimeout(() => setOpen(true), 400);
     return () => clearTimeout(id);
   }, [auto]);
@@ -107,38 +116,28 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
   const blocks: { icon: 'tournaments' | 'season' | 'club' | 'payouts' | 'guide'; title: string; body: ReactNode }[] = [
     {
       icon: 'guide',
-      title: 'Что это',
-      body: <>Pick'Em-хаб турниров CS2: прогнозы по этапам и сезонная гонка за призами.</>,
+      title: tt('Что это'),
+      body: <>{tt('Pick\'Em-хаб турниров CS2: прогнозы по этапам и сезонная гонка за призами.')}</>,
     },
     {
       icon: 'tournaments',
-      title: 'Что делать',
+      title: tt('Что делать'),
       body: (
-        <>
-          Открой этап и разложи команды по слотам <b className="text-white">3-0</b>, <b className="text-white">3-1/3-2</b>, <b className="text-white">0-3</b> (в плей-офф — победителей)
-          до заморозки. Дальше следи за итогами.
-        </>
+        <>{tr('Открой этап и разложи команды по слотам <0>3-0</0>, <1>3-1/3-2</1>, <2>0-3</2> (в плей-офф — победителей) до заморозки. Дальше следи за итогами.', {}, [<b className="text-white" />, <b className="text-white" />, <b className="text-white" />])}</>
       ),
     },
     {
       icon: 'club',
-      title: `Подписка · ${f.price}/мес`,
+      title: tt('Подписка · {price}/мес', { price: f.price }),
       body: (
-        <>
-          Игра за деньги во всех турнирах — <b className="text-white">90% банка</b> идёт игрокам. Каждый месяц подряд растит стаж:{' '}
-          <span className="whitespace-nowrap text-fog">Contender → Veteran → Elite → Legend</span> — до <b className="text-emerald">+{num(f.maxBonus)}%</b> к очкам, с {f.shieldFrom} мес.{' '}
-          <b className="text-sky">защита от 1 ошибки</b>. Отмена <b className="text-red-300">сбрасывает</b> стаж.
-        </>
+        <>{tr('Игра за деньги во всех турнирах — <0>90% банка</0> идёт игрокам. Каждый месяц подряд растит стаж: <1>Contender → Veteran → Elite → Legend</1> — до <2>+{maxBonus}%</2> к очкам, с {shieldFrom} мес. <3>защита от 1 ошибки</3>. Отмена <4>сбрасывает</4> стаж.', { maxBonus: num(f.maxBonus), shieldFrom: f.shieldFrom }, [<b className="text-white" />, <span className="whitespace-nowrap text-fog" />, <b className="text-emerald" />, <b className="text-sky" />, <b className="text-red-300" />])}</>
       ),
     },
     {
       icon: 'season',
-      title: 'Призы',
+      title: tt('Призы'),
       body: (
-        <>
-          <b className="text-gold">Куш за 0 ошибок</b> — {f.pcts[0]}% банка; если никто не угадал, он копится в следующий турнир. За 1–4 ошибки — {f.pcts.slice(1).join(' / ')}%. Очки идут в сезон:
-          топ-{f.paidPlaces} делит фонд{f.firstPrize > 0 && <>, чемпиону — <b className="text-gold">{money(f.firstPrize)}</b></>}.
-        </>
+        <>{tr('<0>Куш за 0 ошибок</0> — {v}% банка; если никто не угадал, он копится в следующий турнир. За 1–4 ошибки — {join}%. Очки идут в сезон: топ-{paidPlaces} делит фонд{v2}.', { v: f.pcts[0], join: f.pcts.slice(1).join(' / '), paidPlaces: f.paidPlaces, v2: f.firstPrize > 0 && <>{tr(', чемпиону — {v}', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</> }, [<b className="text-gold" />])}</>
       ),
     },
   ];
@@ -164,17 +163,15 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
             transition={{ duration: 0.22 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative shrink-0 border-b border-line px-4 pb-3 pt-4 sm:px-5" style={{ background: 'radial-gradient(90% 140% at 100% 0%, rgb(245 158 11 / 0.14), transparent 60%)' }}>
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
-                <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-                Добро пожаловать в Pick'Em Club
+            <div className="relative shrink-0 border-b border-line px-4 pb-3 pr-28 pt-4 sm:px-5 sm:pr-28" style={{ background: 'radial-gradient(90% 140% at 100% 0%, rgb(245 158 11 / 0.14), transparent 60%)' }}>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">{tr('{v}Добро пожаловать в Pick\'Em Club', { v: <span className="h-1.5 w-1.5 rounded-full bg-gold" /> })}</div>
+              <h2 id="welcome-title" className="mt-1 font-display text-[22px] font-semibold uppercase leading-tight tracking-[0.03em] text-white sm:text-[26px]">{tt('Угадывай этапы CS2 — забирай призы')}</h2>
+              <div className="absolute right-3 top-3 flex items-center gap-1">
+                <LangSwitcher />
+                <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-sm text-mute hover:text-white" aria-label={tt('Закрыть')}>
+                  ✕
+                </button>
               </div>
-              <h2 id="welcome-title" className="mt-1 font-display text-[22px] font-semibold uppercase leading-tight tracking-[0.03em] text-white sm:text-[26px]">
-                Угадывай этапы CS2 — забирай призы
-              </h2>
-              <button onClick={onClose} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-sm text-mute hover:text-white" aria-label="Закрыть">
-                ✕
-              </button>
             </div>
 
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
@@ -195,22 +192,14 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   onClick={() => go('/tournaments')}
-                  className="flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded bg-gold font-display text-[15px] font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400"
-                >
-                  Перейти к прогнозам
-                </button>
+                  className="flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded bg-gold sm:flex-1 font-display text-[15px] font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400"
+                >{tt('Перейти к прогнозам')}</button>
                 <button
                   onClick={() => go('/guide')}
                   className="flex h-11 items-center justify-center whitespace-nowrap rounded border border-line-2 px-4 font-display text-[14px] font-semibold uppercase tracking-[0.06em] text-fog hover:border-gold/60 hover:text-white"
-                >
-                  Открыть «Как играть»
-                </button>
+                >{tt('Открыть «Как играть»')}</button>
               </div>
-              <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[12px] text-mute">
-                <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={hide} onChange={(e) => toggleHide(e.target.checked)} />
-                Больше не показывать при входе
-                <span className="ml-auto hidden text-[11px] sm:inline">правила всегда во вкладке «Как играть»</span>
-              </label>
+              <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[12px] text-mute">{tr('{v}Больше не показывать при входе<0>правила всегда во вкладке «Как играть»</0>', { v: <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={hide} onChange={(e) => toggleHide(e.target.checked)} /> }, [<span className="ml-auto hidden text-[11px] sm:inline" />])}</label>
             </div>
           </motion.div>
         </motion.div>
@@ -236,64 +225,59 @@ export function useGuideChapters(): GuideChapter[] {
   return [
     {
       id: 'about',
-      title: 'Что это за сайт',
+      title: tt('Что это за сайт'),
       body: list([
-        <>Pick'Em-хаб турниров CS2 в духе Major: прогнозы по этапам, призы за точность и сезонная гонка.</>,
-        <>Ставок на коэффициенты нет — побеждает тот, кто ошибся меньше всех.</>,
+        <>{tt('Pick\'Em-хаб турниров CS2 в духе Major: прогнозы по этапам, призы за точность и сезонная гонка.')}</>,
+        <>{tt('Ставок на коэффициенты нет — побеждает тот, кто ошибся меньше всех.')}</>,
       ]),
     },
     {
       id: 'play',
-      title: 'Как собрать прогноз',
-      nav: 'Прогноз',
+      title: tt('Как собрать прогноз'),
+      nav: tt('Прогноз'),
       body: list([
-        <>Турнир идёт по этапам: Этап I → II → III → Плей-офф. У каждого свой таймер заморозки.</>,
-        <>
-          В открытом этапе разложи команды: <b className="text-white">3-0</b> (без поражений), <b className="text-white">3-1 / 3-2</b> (прошли),{' '}
-          <b className="text-white">0-3</b> (без побед). В плей-офф — победителей каждой пары до чемпиона.
-        </>,
-        <>Нажми «Зафиксировать». Менять сетку можно до заморозки этапа.</>,
-        <>Следующий этап открывается, когда известны его участники — после итогов предыдущего.</>,
-        <>Пропустил этап — его слоты засчитаются ошибками, но в турнире ты остаёшься.</>,
+        <>{tt('Турнир идёт по этапам: Этап I → II → III → Плей-офф. У каждого свой таймер заморозки.')}</>,
+        <>{tr('В открытом этапе разложи команды: <0>3-0</0> (без поражений), <1>3-1 / 3-2</1> (прошли), <2>0-3</2> (без побед). В плей-офф — победителей каждой пары до чемпиона.', {}, [<b className="text-white" />, <b className="text-white" />, <b className="text-white" />])}</>,
+        <>{tt('Нажми «Зафиксировать». Менять сетку можно до заморозки этапа.')}</>,
+        <>{tt('Следующий этап открывается, когда известны его участники — после итогов предыдущего.')}</>,
+        <>{tt('Пропустил этап — его слоты засчитаются ошибками, но в турнире ты остаёшься.')}</>,
       ]),
     },
     {
       id: 'prizes',
-      title: 'Ошибки и призы',
+      title: tt('Ошибки и призы'),
       body: (
         <div className="space-y-2">
           {list([
-            <>Ошибка — неверная или пустая команда в слоте. Ошибки всех этапов турнира складываются.</>,
-            <>Банк турнира = взнос каждого игрока с подпиской, 90% идёт в призы.</>,
+            <>{tt('Ошибка — неверная или пустая команда в слоте. Ошибки всех этапов турнира складываются.')}</>,
+            <>{tt('Банк турнира = взнос каждого игрока с подпиской, 90% идёт в призы.')}</>,
           ])}
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-center text-[12px] sm:grid-cols-6">
-            {['0 ошибок', '1 ошибка', '2 ошибки', '3 ошибки', '4 ошибки', '5 ошибок'].map((l, i) => (
+            {[tt('0 ошибок'), tt('1 ошибка'), tt('2 ошибки'), tt('3 ошибки'), tt('4 ошибки'), tt('5 ошибок')].map((l, i) => (
               <div key={l} className="bg-[#0b0f17] px-1 py-1.5">
                 <div className="text-mute">{l}</div>
-                <div className={clsx('num font-bold', i === 0 ? 'text-gold' : i === 5 ? 'text-sky' : 'text-emerald')}>{i < 5 ? `${f.pcts[i]}%` : 'очки'}</div>
+                <div className={clsx('num font-bold', i === 0 ? 'text-gold' : i === 5 ? 'text-sky' : 'text-emerald')}>{i < 5 ? `${f.pcts[i]}%` : tt('очки')}</div>
               </div>
             ))}
           </div>
           {list([
-            <>Приз тира делится поровну между всеми, кто в нём оказался.</>,
-            <>
-              <b className="text-gold">Куш за 0 ошибок</b>: если никто не угадал всё, сумма копится и добавляется к кушу следующего турнира.
-            </>,
-            <>Пустой тир 1–3 ошибок передаёт деньги следующему тиру, пустой тир 4 ошибок — в куш следующего турнира.</>,
-            <>За ровно 5 ошибок — бонус сезонных очков вместо денег.</>,
+            <>{tt('Приз тира делится поровну между всеми, кто в нём оказался.')}</>,
+            <>{tr('<0>Куш за 0 ошибок</0>: если никто не угадал всё, сумма копится и добавляется к кушу следующего турнира.', {}, [<b className="text-gold" />])}</>,
+            <>{tt('Пустой тир 1–3 ошибок передаёт деньги следующему тиру, пустой тир 4 ошибок — в куш следующего турнира.')}</>,
+            <>{tt('За ровно 5 ошибок — бонус сезонных очков вместо денег.')}</>,
           ])}
         </div>
       ),
     },
     {
       id: 'club',
-      title: `Подписка и стаж · ${f.price}/мес`,
-      nav: 'Подписка и стаж',
+      title: tt('Подписка и стаж · {price}/мес', { price: f.price }),
+      nav: tt('Подписка и стаж'),
       body: (
         <div className="space-y-2">
           {list([
-            <>Подписка открывает игру за деньги во всех турнирах месяца, сезонный рейтинг и вывод призов.</>,
-            <>Каждый оплаченный месяц подряд увеличивает стаж и ранг.</>,
+            <>{tt('Подписка открывает игру за деньги во всех турнирах месяца, сезонный рейтинг и вывод призов.')}</>,
+            <>{tt('Каждый оплаченный месяц подряд увеличивает стаж и ранг.')}</>,
           ])}
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-[12px] sm:grid-cols-4">
             {(f.tiers.length
@@ -307,47 +291,37 @@ export function useGuideChapters(): GuideChapter[] {
             ).map((t) => (
               <div key={t.tier} className="bg-[#0b0f17] px-2 py-1.5">
                 <div className="font-bold text-white">{t.title}</div>
-                <div className="text-mute">с {t.min_months} мес.</div>
-                <div className="num text-emerald">{t.season_bonus_pct ? `+${num(t.season_bonus_pct)}% к очкам` : 'базовые очки'}</div>
-                {t.shields_per_season > 0 && <div className="text-sky">защита от 1 ошибки</div>}
-                {t.vip_access && <div className="text-gold">VIP-турниры</div>}
+                <div className="text-mute">{tr('с {min_months} мес.', { min_months: t.min_months })}</div>
+                <div className="num text-emerald">{t.season_bonus_pct ? tt('+{season_bonus_pct}% к очкам', { season_bonus_pct: num(t.season_bonus_pct) }) : tt('базовые очки')}</div>
+                {t.shields_per_season > 0 && <div className="text-sky">{tt('защита от 1 ошибки')}</div>}
+                {t.vip_access && <div className="text-gold">{tt('VIP-турниры')}</div>}
               </div>
             ))}
           </div>
           {list([
-            <>
-              <b className="text-sky">Защита от 1 ошибки</b> (стаж {f.shieldFrom}+ мес.) в каждом турнире снимает одну ошибку — ты поднимаешься на тир выше.
-            </>,
-            <>
-              Отмена или пропуск продления <b className="text-red-300">сбрасывает стаж</b> до Contender. Продление без перерыва его сохраняет.
-            </>,
+            <>{tr('<0>Защита от 1 ошибки</0> (стаж {shieldFrom}+ мес.) в каждом турнире снимает одну ошибку — ты поднимаешься на тир выше.', { shieldFrom: f.shieldFrom }, [<b className="text-sky" />])}</>,
+            <>{tr('Отмена или пропуск продления <0>сбрасывает стаж</0> до Contender. Продление без перерыва его сохраняет.', {}, [<b className="text-red-300" />])}</>,
           ])}
         </div>
       ),
     },
     {
       id: 'season',
-      title: 'Сезонный рейтинг',
+      title: tt('Сезонный рейтинг'),
       body: list([
-        <>Очки всех турниров сезона складываются в одну таблицу; бонус стажа увеличивает очки.</>,
-        <>
-          В конце сезона топ-{f.paidPlaces} делит сезонный фонд{f.fund > 0 && <> (сейчас <b className="text-white">{money(f.fund)}</b>)</>}.
-          {f.firstPrize > 0 && (
-            <>
-              {' '}
-              Чемпиону сезона — <b className="text-gold">{money(f.firstPrize)}</b>.
-            </>
-          )}
-        </>,
+        <>{tt('Очки всех турниров сезона складываются в одну таблицу; бонус стажа увеличивает очки.')}</>,
+        <>{tr('В конце сезона топ-{paidPlaces} делит сезонный фонд{v}.{v2}', { paidPlaces: f.paidPlaces, v: f.fund > 0 && <>{tr(' (сейчас {v})', { v: <b className="text-white">{money(f.fund)}</b> })}</>, v2: f.firstPrize > 0 && (
+            <>{tr(' Чемпиону сезона — {v}.', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</>
+          ) })}</>,
       ]),
     },
     {
       id: 'payouts',
-      title: 'Выплаты',
+      title: tt('Выплаты'),
       body: list([
-        <>Призы начисляются на баланс автоматически после расчёта турнира или сезона.</>,
-        <>Для вывода привяжи Steam ID и кошелёк в профиле — это защита от мультиаккаунтов.</>,
-        <>Создай заявку во «Выплатах»; её статус (Новая → В работе → Завершена) виден в истории.</>,
+        <>{tt('Призы начисляются на баланс автоматически после расчёта турнира или сезона.')}</>,
+        <>{tt('Для вывода привяжи Steam ID и кошелёк в профиле — это защита от мультиаккаунтов.')}</>,
+        <>{tt('Создай заявку во «Выплатах»; её статус (Новая → В работе → Завершена) виден в истории.')}</>,
       ]),
     },
   ];

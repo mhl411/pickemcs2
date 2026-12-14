@@ -1,3 +1,4 @@
+import { LangSwitcher } from '../components/LangSwitcher';
 import { WelcomeHost } from '../components/guide';
 import { AdminGuide } from './AdminGuide';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
@@ -10,6 +11,7 @@ import { AdminSeason } from './AdminSeason';
 import { AdminClub } from './AdminClub';
 import { AdminPayouts } from './AdminPayouts';
 import { AdminTeams } from './AdminTeams';
+import { t as tt, tr } from '../i18n';
 
 /**
  * Зеркальная админ-панель: вкладки строятся из того же массива SECTIONS,
@@ -26,12 +28,14 @@ export default function AdminApp() {
         <ScrollReset />
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-3">
           <Logo />
-          <span className="rounded-sm border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Admin</span>
+          <span className="hidden rounded-sm border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] min-[400px]:inline font-bold uppercase tracking-[0.2em] text-gold">Admin</span>
           <div className="hidden min-w-0 flex-1 min-[1560px]:block">
             <SectionNav base="/admin" layoutKey="admin" />
           </div>
-          <Link to="/tournaments" className="ml-auto whitespace-nowrap text-xs font-bold uppercase tracking-wider text-mute hover:text-white">
-            ← На сайт
+          <LangSwitcher className="ml-auto" />
+          <Link to="/tournaments" className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-mute hover:text-white" title={tt('← На сайт')} aria-label={tt('← На сайт')}>
+            <span className="sm:hidden">←</span>
+            <span className="hidden sm:inline">{tt('← На сайт')}</span>
           </Link>
         </div>
         <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:max-[1559px]:block">
@@ -42,12 +46,7 @@ export default function AdminApp() {
         {!ready ? (
           <Loader />
         ) : !session || !club?.is_admin ? (
-          <Empty title="Доступ только для администраторов">
-            Войдите под учётной записью из таблицы <code className="font-mono">admins</code>.{' '}
-            <Link to="/login" className="text-gold">
-              Войти
-            </Link>
-          </Empty>
+          <Empty title={tt('Доступ только для администраторов')}>{tr('Войдите под учётной записью из таблицы <0>admins</0>. <1>Войти</1>', {}, [<code className="font-mono" />, <Link to="/login" className="text-gold" />])}</Empty>
         ) : (
           <Routes>
             <Route index element={<Navigate to="tournaments" replace />} />

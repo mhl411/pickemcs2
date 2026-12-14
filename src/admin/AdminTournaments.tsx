@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
-import { DEFAULT_TIER_PCTS, TIER_LABEL, TIER_TONE } from '../lib/tiers';
+import { DEFAULT_TIER_PCTS, tierLabel, TIER_TONE } from '../lib/tiers';
 import { PHASE_META, stagePhase } from '../lib/stage-phase';
 import { Badge, Button, Empty, Field, Loader, Modal, Panel, SectionTitle, Tabs, Toggle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { FORMAT_LABEL, RESULT_LABEL, roundLabel, stageTabLabel } from '../lib/constants';
 import { ask, dateTime, fromLocalInput, money, num, toLocalInput } from '../lib/format';
 import type { ResultBucket, Season, SettleSummary, Stage, StageStatus, SwissMatch, Team, Tournament, TournamentBundle, TournamentFormat, TournamentStatus } from '../lib/types';
+import { t as tt, tr } from '../i18n';
 
 type Sub = 'main' | 'stages' | 'bonus' | 'results';
 
@@ -34,22 +35,18 @@ export function AdminTournaments() {
   return (
     <div className="space-y-3">
       <SectionTitle
-        kicker="Конструктор"
-        title="Турниры / Pick'Em"
+        kicker={tt('Конструктор')}
+        title={tt('Турниры / Pick\'Em')}
         right={
           <div className="flex items-center gap-2">
-          <Link to="/admin/tournaments/teams" className="inline-flex h-10 items-center rounded-sm border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">
-            База команд
-          </Link>
+          <Link to="/admin/tournaments/teams" className="inline-flex h-10 items-center rounded-sm border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">{tt('База команд')}</Link>
           <Button
             onClick={() => {
               setCreating(true);
               setSlug(null);
               setSub('main');
             }}
-          >
-            + Новый турнир
-          </Button>
+          >{tt('+ Новый турнир')}</Button>
           </div>
         }
       />
@@ -72,7 +69,7 @@ export function AdminTournaments() {
               </span>
             </button>
           ))}
-          {!list.data?.length && <div className="p-3 text-sm text-mute">Турниров пока нет</div>}
+          {!list.data?.length && <div className="p-3 text-sm text-mute">{tt('Турниров пока нет')}</div>}
         </Panel>
 
         <div className="min-w-0">
@@ -89,21 +86,21 @@ export function AdminTournaments() {
               />
             </Panel>
           ) : !bundle.data ? (
-            bundle.loading ? <Loader /> : <Empty title="Выберите турнир" />
+            bundle.loading ? <Loader /> : <Empty title={tt('Выберите турнир')} />
           ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="font-display text-lg leading-none text-white">{bundle.data.tournament.name}</h3>
-                {bundle.data.tournament.settled_at && <Badge className="border-emerald/40 bg-emerald/10 text-emerald">Рассчитан {dateTime(bundle.data.tournament.settled_at)}</Badge>}
+                {bundle.data.tournament.settled_at && <Badge className="border-emerald/40 bg-emerald/10 text-emerald">{tr('Рассчитан {settled_at}', { settled_at: dateTime(bundle.data.tournament.settled_at) })}</Badge>}
               </div>
               <Tabs<Sub>
                 value={sub}
                 onChange={setSub}
                 items={[
-                  { key: 'main', label: 'Основное' },
-                  { key: 'stages', label: 'Этапы и команды' },
-                  { key: 'bonus', label: 'Бонусные вопросы', badge: <span className="font-mono text-[10px] text-mute">{bundle.data.questions.length}</span> },
-                  { key: 'results', label: 'Результаты и расчёт' },
+                  { key: 'main', label: tt('Основное') },
+                  { key: 'stages', label: tt('Этапы и команды') },
+                  { key: 'bonus', label: tt('Бонусные вопросы'), badge: <span className="font-mono text-[10px] text-mute">{bundle.data.questions.length}</span> },
+                  { key: 'results', label: tt('Результаты и расчёт') },
                 ]}
               />
               {sub === 'main' && (
@@ -191,7 +188,7 @@ function TournamentForm({
         logo_url: f.logo_url || null,
         location: f.location || null,
       });
-      toast(t ? 'Турнир сохранён' : 'Турнир создан: этапы и сетка плей-офф добавлены автоматически', 'success');
+      toast(t ? tt('Турнир сохранён') : tt('Турнир создан: этапы и сетка плей-офф добавлены автоматически'), 'success');
       await onSaved(saved);
     } catch (e) {
       fail(e);
@@ -202,23 +199,23 @@ function TournamentForm({
 
   return (
     <div className="space-y-3">
-      {!t && <div className="label text-gold">Новый турнир</div>}
+      {!t && <div className="label text-gold">{tt('Новый турнир')}</div>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Field label="Название">
+        <Field label={tt('Название')}>
           <input className="field" value={f.name ?? ''} onChange={(e) => set({ name: e.target.value })} />
         </Field>
-        <Field label="Slug (URL)" hint="латиница, цифры, дефис">
+        <Field label="Slug (URL)" hint={tt('латиница, цифры, дефис')}>
           <input className="field font-mono" value={f.slug ?? ''} onChange={(e) => set({ slug: e.target.value })} placeholder="winter-clash-2027" />
         </Field>
-        <Field label="Логотип (URL)">
+        <Field label={tt('Логотип (URL)')}>
           <input className="field" value={f.logo_url ?? ''} onChange={(e) => set({ logo_url: e.target.value })} />
         </Field>
-        <Field label="Локация / формат">
+        <Field label={tt('Локация / формат')}>
           <input className="field" value={f.location ?? ''} onChange={(e) => set({ location: e.target.value })} />
         </Field>
-        <Field label="Сезон">
+        <Field label={tt('Сезон')}>
           <select className="field" value={f.season_id ?? ''} onChange={(e) => set({ season_id: e.target.value || null })}>
-            <option value="">— без сезона —</option>
+            <option value="">{tt('— без сезона —')}</option>
             {seasons.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -226,7 +223,7 @@ function TournamentForm({
             ))}
           </select>
         </Field>
-        <Field label="Формат сетки" hint={t ? 'Задаётся при создании' : 'Этапы и сетка создадутся автоматически'}>
+        <Field label={tt('Формат сетки')} hint={t ? tt('Задаётся при создании') : tt('Этапы и сетка создадутся автоматически')}>
           <select className="field" value={f.format} disabled={!!t} onChange={(e) => set({ format: e.target.value as TournamentFormat })}>
             {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((k) => (
               <option key={k} value={k}>
@@ -235,33 +232,33 @@ function TournamentForm({
             ))}
           </select>
         </Field>
-        <Field label="Плей-офф, команд">
+        <Field label={tt('Плей-офф, команд')}>
           <select className="field" value={f.playoff_size} disabled={!!t} onChange={(e) => set({ playoff_size: Number(e.target.value) as 4 | 8 | 16 })}>
-            <option value={4}>4 (полуфиналы)</option>
-            <option value={8}>8 (с четвертьфиналов)</option>
-            <option value={16}>16 (с 1/8 финала)</option>
+            <option value={4}>{tt('4 (полуфиналы)')}</option>
+            <option value={8}>{tt('8 (с четвертьфиналов)')}</option>
+            <option value={16}>{tt('16 (с 1/8 финала)')}</option>
           </select>
         </Field>
-        <Field label="Статус">
+        <Field label={tt('Статус')}>
           <select className="field" value={f.status} onChange={(e) => set({ status: e.target.value as TournamentStatus })}>
-            <option value="draft">Черновик (скрыт)</option>
-            <option value="upcoming">Скоро старт</option>
-            <option value="live">Идёт</option>
-            <option value="finished">Завершён</option>
+            <option value="draft">{tt('Черновик (скрыт)')}</option>
+            <option value="upcoming">{tt('Скоро старт')}</option>
+            <option value="live">{tt('Идёт')}</option>
+            <option value="finished">{tt('Завершён')}</option>
           </select>
         </Field>
-        <Field label="Старт" hint={t ? 'Дедлайны этапов меняются во вкладке «Этапы»' : 'Дедлайны этапов: старт, +4 и +8 дней'}>
+        <Field label={tt('Старт')} hint={t ? tt('Дедлайны этапов меняются во вкладке «Этапы»') : tt('Дедлайны этапов: старт, +4 и +8 дней')}>
           <input type="datetime-local" className="field" value={toLocalInput(f.starts_at)} onChange={(e) => set({ starts_at: fromLocalInput(e.target.value) })} />
         </Field>
-        <Field label="Окончание">
+        <Field label={tt('Окончание')}>
           <input type="datetime-local" className="field" value={toLocalInput(f.ends_at)} onChange={(e) => set({ ends_at: fromLocalInput(e.target.value) })} />
         </Field>
       </div>
 
       <div className="rounded-md border border-line bg-ink/60 p-4">
-        <div className="label mb-3 text-gold">Призовой пул турнира</div>
+        <div className="label mb-3 text-gold">{tt('Призовой пул турнира')}</div>
         <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          <Field label="Вклад VIP-участника, USD" hint="vip_entry_contribution">
+          <Field label={tt('Вклад VIP-участника, USD')} hint="vip_entry_contribution">
             <input
               className="field"
               inputMode="decimal"
@@ -269,7 +266,7 @@ function TournamentForm({
               onChange={(e) => set({ vip_entry_contribution_cents: Math.round(Number(e.target.value) * 100) || 0 })}
             />
           </Field>
-          <Field label="RTP, %" hint="возврат игрокам">
+          <Field label="RTP, %" hint={tt('возврат игрокам')}>
             <input
               className="field"
               inputMode="decimal"
@@ -277,7 +274,7 @@ function TournamentForm({
               onChange={(e) => set({ rtp_bps: Math.min(10000, Math.max(0, Math.round(Number(e.target.value) * 100) || 0)) })}
             />
           </Field>
-          <Field label="Перенос (carryover), USD" hint="меняется расчётом прошлых турниров">
+          <Field label={tt('Перенос (carryover), USD')} hint={tt('меняется расчётом прошлых турниров')}>
             <input
               className="field"
               inputMode="decimal"
@@ -285,7 +282,7 @@ function TournamentForm({
               onChange={(e) => set({ carryover_in_cents: Math.max(0, Math.round(Number(e.target.value) * 100) || 0) })}
             />
           </Field>
-          <Field label="Бонус за 5 ошибок, очков" hint="× множитель выслуги, без денег">
+          <Field label={tt('Бонус за 5 ошибок, очков')} hint={tt('× множитель выслуги, без денег')}>
             <input
               className="field"
               inputMode="numeric"
@@ -293,15 +290,15 @@ function TournamentForm({
               onChange={(e) => set({ five_error_bonus_points: Math.min(10000, Math.max(0, Math.round(Number(e.target.value)) || 0)) })}
             />
           </Field>
-          <Field label="Исходящий перенос, USD" hint="записывается расчётом">
+          <Field label={tt('Исходящий перенос, USD')} hint={tt('записывается расчётом')}>
             <input className="field" disabled value={money(f.carryover_out_cents ?? 0)} />
           </Field>
         </div>
         <div className="mt-3">
-          <div className="label mb-1.5">Доли тиров ошибок, % от пула (RTP)</div>
+          <div className="label mb-1.5">{tt('Доли тиров ошибок, % от пула (RTP)')}</div>
           <div className="grid grid-cols-5 gap-2">
-            {TIER_LABEL.slice(0, 5).map((l, i) => (
-              <Field key={l} label={l} hint={i === 0 ? '+ весь перенос' : i === 4 ? 'пусто → перенос' : 'пусто → каскад ниже'}>
+            {[0, 1, 2, 3, 4].map(tierLabel).map((l, i) => (
+              <Field key={l} label={l} hint={i === 0 ? tt('+ весь перенос') : i === 4 ? tt('пусто → перенос') : tt('пусто → каскад ниже')}>
                 <input className="field" inputMode="decimal" value={pcts[i] ?? 0} onChange={(e) => setPct(i, Math.max(0, Number(e.target.value.replace(',', '.')) || 0))} />
               </Field>
             ))}
@@ -311,10 +308,10 @@ function TournamentForm({
           <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-xs sm:grid-cols-4">
             {(
               [
-                ['VIP-участников', num(pool.data.vip_entrants), 'text-fog'],
-                ['Контур (N × вклад)', money(pool.data.gross_cents), 'text-fog'],
+                [tt('VIP-участников'), num(pool.data.vip_entrants), 'text-fog'],
+                [tt('Контур (N × вклад)'), money(pool.data.gross_cents), 'text-fog'],
                 [`distributable_pool · RTP ${num(pool.data.rtp_bps / 100)}%`, money(pool.data.total_cents), 'text-white'],
-                ['Джекпот 0 ошибок', money(pool.data.jackpot_cents), 'text-gold'],
+                [tt('Джекпот 0 ошибок'), money(pool.data.jackpot_cents), 'text-gold'],
               ] as const
             ).map(([k, v, c]) => (
               <div key={k} className="bg-carbon px-3 py-2">
@@ -324,14 +321,12 @@ function TournamentForm({
             ))}
           </div>
         )}
-        <div className={clsx('mt-2 text-xs', seasonPct < 0 ? 'text-ruby' : 'text-mute')}>
-          Σ долей {num(100 - seasonPct)}% · остаток в сезонный фонд: <b>{num(seasonPct)}%</b>. Пул = floor(VIP × вклад × RTP); перенос целиком идёт в тир 0 ошибок. Расчёт и начисление — во вкладке «Результаты и расчёт».
-        </div>
+        <div className={clsx('mt-2 text-xs', seasonPct < 0 ? 'text-ruby' : 'text-mute')}>{tr('Σ долей {num}% · остаток в сезонный фонд: <0>{seasonPct}%</0>. Пул = floor(VIP × вклад × RTP); перенос целиком идёт в тир 0 ошибок. Расчёт и начисление — во вкладке «Результаты и расчёт».', { num: num(100 - seasonPct), seasonPct: num(seasonPct) }, [<b />])}</div>
         <div className="mt-3">
-          <Toggle checked={f.carryover_enabled ?? true} onChange={(v) => set({ carryover_enabled: v })} label="Невыигранные доли переносить в следующий турнир (иначе — в сезонный фонд)" />
+          <Toggle checked={f.carryover_enabled ?? true} onChange={(v) => set({ carryover_enabled: v })} label={tt('Невыигранные доли переносить в следующий турнир (иначе — в сезонный фонд)')} />
         </div>
         <div className="mt-2">
-          <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label="Закрытый VIP-турнир (только Major Legend, повышенный множитель очков)" />
+          <Toggle checked={!!f.is_vip} onChange={(v) => set({ is_vip: v })} label={tt('Закрытый VIP-турнир (только Major Legend, повышенный множитель очков)')} />
         </div>
       </div>
 
@@ -342,23 +337,21 @@ function TournamentForm({
             size="sm"
             disabled={!!t.settled_at}
             onClick={async () => {
-              if (!ask(`Удалить турнир «${t.name}» со всеми этапами и прогнозами?`)) return;
+              if (!ask(tt('Удалить турнир «{name}» со всеми этапами и прогнозами?', { name: t.name }))) return;
               try {
                 await api.admin.deleteTournament(t.id);
-                toast('Турнир удалён', 'success');
+                toast(tt('Турнир удалён'), 'success');
                 await onDeleted();
               } catch (e) {
                 fail(e);
               }
             }}
-          >
-            Удалить турнир
-          </Button>
+          >{tt('Удалить турнир')}</Button>
         ) : (
           <span />
         )}
         <Button loading={busy} disabled={!f.name || seasonPct < 0} onClick={save}>
-          {t ? 'Сохранить' : 'Создать турнир'}
+          {t ? tt('Сохранить') : tt('Создать турнир')}
         </Button>
       </div>
     </div>
@@ -426,18 +419,18 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
       <div className="flex flex-wrap items-end gap-3">
         <Badge className="border-gold/40 bg-gold/10 text-gold">{stageTabLabel(stage, bucketIndex)}</Badge>
         <Badge className={PHASE_META[stagePhase(stage)].tone}>{PHASE_META[stagePhase(stage)].short}</Badge>
-        <Field label="Название" className="min-w-[220px] flex-1">
+        <Field label={tt('Название')} className="min-w-[220px] flex-1">
           <input className="field" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
         </Field>
-        <Field label="Lock (дедлайн)">
+        <Field label={tt('Lock (дедлайн)')}>
           <input type="datetime-local" className="field" value={toLocalInput(meta.lock_at)} onChange={(e) => setMeta({ ...meta, lock_at: fromLocalInput(e.target.value) })} />
         </Field>
-        <Field label="Статус стейджа">
+        <Field label={tt('Статус стейджа')}>
           <select className="field" value={meta.status} onChange={(e) => setMeta({ ...meta, status: e.target.value as StageStatus })}>
-            <option value="draft">UPCOMING — ждёт состав</option>
-            <option value="open">OPEN — приём до lock</option>
-            <option value="locked">LOCKED — заморожен</option>
-            <option value="settled">FINISHED — итоги зафиксированы</option>
+            <option value="draft">{tt('UPCOMING — ждёт состав')}</option>
+            <option value="open">{tt('OPEN — приём до lock')}</option>
+            <option value="locked">{tt('LOCKED — заморожен')}</option>
+            <option value="settled">{tt('FINISHED — итоги зафиксированы')}</option>
           </select>
         </Field>
         <Button
@@ -452,32 +445,25 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
                 // статус и дедлайн — через серверную проверку (состав, lock в будущем, полнота итогов)
                 if (status !== stage.status || lock_at !== stage.lock_at) await api.admin.setStage(stage.id, status, lock_at);
               },
-              'Этап сохранён',
+              tt('Этап сохранён'),
             )
           }
-        >
-          Сохранить
-        </Button>
+        >{tt('Сохранить')}</Button>
       </div>
       {stage.kind === 'swiss' && (
         <div className="mt-3 flex flex-wrap items-end gap-3 rounded border border-line bg-ink/50 p-3">
-          <span className="label w-full">
-            Корзины прогноза · {stage.variant === 'groups' ? 'групповой этап: «кто пройдёт»' : 'швейцарка до 3 побед / 3 поражений'}
-          </span>
+          <span className="label w-full">{tr('Корзины прогноза · {v}', { v: stage.variant === 'groups' ? tt('групповой этап: «кто пройдёт»') : tt('швейцарка до 3 побед / 3 поражений') })}</span>
           {(
             [
-              ['team_count', 'Команд'],
-              ...(stage.variant === 'groups' ? [['slots_adv', 'Проходят']] : [['slots_30', 'Слотов 3:0'], ['slots_adv', 'Слотов 3:1 / 3:2'], ['slots_03', 'Слотов 0:3']]),
+              ['team_count', tt('Команд')],
+              ...(stage.variant === 'groups' ? [['slots_adv', tt('Проходят')]] : [['slots_30', tt('Слотов 3:0')], ['slots_adv', tt('Слотов 3:1 / 3:2')], ['slots_03', tt('Слотов 0:3')]]),
             ] as [keyof typeof meta, string][]
           ).map(([k, label]) => (
             <Field key={k} label={label}>
               <input className="field h-10 w-24 py-1" inputMode="numeric" value={meta[k] as number} onChange={(e) => setMeta({ ...meta, [k]: Number(e.target.value) || 0 })} />
             </Field>
           ))}
-          <span className="pb-2 text-xs text-mute">
-            Слотов в прогнозе: <b className="num text-fog">{meta.slots_30 + meta.slots_adv + meta.slots_03}</b> · вылет без прогноза:{' '}
-            <b className="num text-fog">{meta.team_count - meta.slots_30 - meta.slots_adv - meta.slots_03}</b>
-          </span>
+          <span className="pb-2 text-xs text-mute">{tr('Слотов в прогнозе: {v} · вылет без прогноза: {v2}', { v: <b className="num text-fog">{meta.slots_30 + meta.slots_adv + meta.slots_03}</b>, v2: <b className="num text-fog">{meta.team_count - meta.slots_30 - meta.slots_adv - meta.slots_03}</b> })}</span>
         </div>
       )}
 
@@ -485,7 +471,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
         <div className="mt-5 grid gap-4 xl:grid-cols-2">
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="label">Состав этапа (порядок = посев)</span>
+              <span className="label">{tt('Состав этапа (порядок = посев)')}</span>
               <span className={clsx('font-mono text-sm font-bold', roster.length === cap ? 'text-emerald' : 'text-gold')}>{roster.length}/{cap}</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
@@ -494,7 +480,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
                   key={id}
                   onClick={() => setRoster(roster.filter((x) => x !== id))}
                   className="group flex items-center gap-2 rounded-lg border border-line bg-ink px-2 py-1.5 text-left text-xs hover:border-ruby/60"
-                  title="Убрать из этапа"
+                  title={tt('Убрать из этапа')}
                 >
                   <span className="w-4 font-mono text-mute">{i + 1}</span>
                   <TeamLogo team={teamMap.get(id)} size={22} />
@@ -504,25 +490,19 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" loading={busy === 'roster'} disabled={roster.length > cap} onClick={() => run('roster', () => api.admin.setStageTeams(stage.id, roster), 'Состав сохранён')}>
-                Сохранить состав
-              </Button>
+              <Button size="sm" loading={busy === 'roster'} disabled={roster.length > cap} onClick={() => run('roster', () => api.admin.setStageTeams(stage.id, roster), tt('Состав сохранён'))}>{tt('Сохранить состав')}</Button>
               {advancedFromPrev.length > 0 && (
-                <Button size="sm" variant="outline" onClick={() => setRoster([...new Set([...roster, ...advancedFromPrev])].slice(0, cap))}>
-                  + Прошедшие из Stage {stage.ord - 1} ({advancedFromPrev.length})
-                </Button>
+                <Button size="sm" variant="outline" onClick={() => setRoster([...new Set([...roster, ...advancedFromPrev])].slice(0, cap))}>{tr('+ Прошедшие из Stage {v} ({length})', { v: stage.ord - 1, length: advancedFromPrev.length })}</Button>
               )}
               {roster.length > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => setRoster([])}>
-                  Очистить
-                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setRoster([])}>{tt('Очистить')}</Button>
               )}
             </div>
           </div>
           <div>
             <div className="mb-2 flex items-center gap-2">
-              <span className="label">Справочник — клик добавляет</span>
-              <input className="field ml-auto h-9 w-44 py-1 text-sm" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} />
+              <span className="label">{tt('Справочник — клик добавляет')}</span>
+              <input className="field ml-auto h-9 w-44 py-1 text-sm" placeholder={tt('Поиск')} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <div className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-3">
               {pool.map((t) => (
@@ -543,7 +523,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
       {stage.kind === 'swiss' && <SwissMatchesEditor stage={stage} b={b} teamMap={teamMap} roster={current} reload={reload} />}
       {stage.kind === 'playoffs' && (
         <div className="mt-5">
-          <div className="label mb-2">Пары первого раунда · {roundLabel(1, Math.max(...b.matches.filter((m) => m.stage_id === stage.id).map((m) => m.round)))}</div>
+          <div className="label mb-2">{tr('Пары первого раунда · {roundLabel}', { roundLabel: roundLabel(1, Math.max(...b.matches.filter((m) => m.stage_id === stage.id).map((m) => m.round))) })}</div>
           <div className="grid gap-3 md:grid-cols-2">
             {matches.map((m, i) => (
               <div key={m.id} className="flex items-center gap-2 rounded-md border border-line bg-ink p-2">
@@ -554,7 +534,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
                     className="field h-10 py-1 text-sm"
                     value={pairs[i]?.[side] ?? ''}
                     onChange={(e) => setPairs(pairs.map((p, j) => (j === i ? (side === 0 ? [e.target.value, p[1]] : [p[0], e.target.value]) : p)))}
-                    aria-label={`Пара ${m.slot}, команда ${side + 1}`}
+                    aria-label={tt('Пара {slot}, команда {v}', { slot: m.slot, v: side + 1 })}
                   >
                     <option value="">— TBD —</option>
                     {teams.map((t) => (
@@ -577,12 +557,10 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
                 async () => {
                   for (let i = 0; i < matches.length; i++) await api.admin.setMatchTeams(matches[i].id, pairs[i][0] || null, pairs[i][1] || null);
                 },
-                'Пары плей-офф сохранены',
+                tt('Пары плей-офф сохранены'),
               )
             }
-          >
-            Сохранить пары
-          </Button>
+          >{tt('Сохранить пары')}</Button>
         </div>
       )}
       <AdvancePanel stage={stage} b={b} teams={teams} teamMap={teamMap} reload={reload} />
@@ -610,7 +588,7 @@ function BonusEditor({ b, reload }: { b: TournamentBundle; reload: () => Promise
       {b.questions.map((q, i) => (
         <QuestionEditor key={q.id} q={q} index={i} disabled={settled} act={act} />
       ))}
-      {!b.questions.length && <Empty title="Вопросов нет">Добавьте 3–5 вопросов: MVP, карта с наибольшим числом раундов, овертаймы в финале…</Empty>}
+      {!b.questions.length && <Empty title={tt('Вопросов нет')}>{tt('Добавьте 3–5 вопросов: MVP, карта с наибольшим числом раундов, овертаймы в финале…')}</Empty>}
       <Button
         variant="outline"
         disabled={settled}
@@ -619,17 +597,15 @@ function BonusEditor({ b, reload }: { b: TournamentBundle; reload: () => Promise
             () =>
               api.admin.saveQuestion({
                 tournament_id: b.tournament.id,
-                prompt: 'Новый вопрос',
+                prompt: tt('Новый вопрос'),
                 points: 3,
                 ord: b.questions.length + 1,
                 lock_at: firstLock,
               }),
-            'Вопрос добавлен',
+            tt('Вопрос добавлен'),
           )
         }
-      >
-        + Вопрос
-      </Button>
+      >{tt('+ Вопрос')}</Button>
     </div>
   );
 }
@@ -652,27 +628,23 @@ function QuestionEditor({
     <Panel className="p-4">
       <div className="flex flex-wrap items-end gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-lg border border-gold/40 bg-gold/10 font-display text-gold">{index + 1}</span>
-        <Field label="Вопрос" className="min-w-[240px] flex-1">
+        <Field label={tt('Вопрос')} className="min-w-[240px] flex-1">
           <input className="field" value={f.prompt} disabled={disabled} onChange={(e) => setF({ ...f, prompt: e.target.value })} />
         </Field>
-        <Field label="Очки">
+        <Field label={tt('Очки')}>
           <input className="field w-20" inputMode="numeric" disabled={disabled} value={f.points} onChange={(e) => setF({ ...f, points: Number(e.target.value) || 0 })} />
         </Field>
         <Field label="Lock">
           <input type="datetime-local" className="field" disabled={disabled} value={toLocalInput(f.lock_at)} onChange={(e) => setF({ ...f, lock_at: fromLocalInput(e.target.value) })} />
         </Field>
-        <Button size="sm" variant="outline" disabled={!dirty || disabled} onClick={() => act(() => api.admin.saveQuestion({ id: q.id, ...f }), 'Вопрос сохранён')}>
-          Сохранить
-        </Button>
-        <Button size="sm" variant="ghost" className="text-ruby" disabled={disabled} onClick={() => ask("Удалить вопрос?") && act(() => api.admin.deleteQuestion(q.id), 'Вопрос удалён')}>
-          Удалить
-        </Button>
+        <Button size="sm" variant="outline" disabled={!dirty || disabled} onClick={() => act(() => api.admin.saveQuestion({ id: q.id, ...f }), tt('Вопрос сохранён'))}>{tt('Сохранить')}</Button>
+        <Button size="sm" variant="ghost" className="text-ruby" disabled={disabled} onClick={() => ask(tt('Удалить вопрос?')) && act(() => api.admin.deleteQuestion(q.id), tt('Вопрос удалён'))}>{tt('Удалить')}</Button>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {q.options.map((o) => (
           <span key={o.id} className="inline-flex items-center gap-1 rounded-lg border border-line bg-ink py-1 pl-3 pr-1 text-sm text-fog">
             {o.label}
-            <button disabled={disabled} className="grid h-6 w-6 place-items-center rounded text-mute hover:bg-white/10 hover:text-ruby" onClick={() => act(() => api.admin.deleteOption(o.id))} aria-label={`Удалить вариант ${o.label}`}>
+            <button disabled={disabled} className="grid h-6 w-6 place-items-center rounded text-mute hover:bg-white/10 hover:text-ruby" onClick={() => act(() => api.admin.deleteOption(o.id))} aria-label={tt('Удалить вариант {label}', { label: o.label })}>
               ×
             </button>
           </span>
@@ -685,7 +657,7 @@ function QuestionEditor({
             void act(() => api.admin.saveOption({ question_id: q.id, label: opt.trim(), ord: q.options.length + 1 })).then(() => setOpt(''));
           }}
         >
-          <input className="field h-9 w-44 py-1 text-sm" placeholder="Новый вариант" value={opt} disabled={disabled} onChange={(e) => setOpt(e.target.value)} />
+          <input className="field h-9 w-44 py-1 text-sm" placeholder={tt('Новый вариант')} value={opt} disabled={disabled} onChange={(e) => setOpt(e.target.value)} />
           <Button size="sm" variant="outline" type="submit" disabled={disabled || !opt.trim()}>
             +
           </Button>
@@ -718,14 +690,14 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
   const totalRounds = Math.max(0, ...matches.map((m) => m.round));
 
   const checks = [
-    { ok: b.stages.every((s) => Date.now() >= Date.parse(s.lock_at)), label: 'Все этапы прошли дедлайн (lock)' },
+    { ok: b.stages.every((s) => Date.now() >= Date.parse(s.lock_at)), label: tt('Все этапы прошли дедлайн (lock)') },
     ...swissStages.map((s) => ({
       ok: b.swissResults.filter((r) => r.stage_id === s.id).length === s.team_count,
-      label: `${s.name}: итоги всех ${s.team_count} команд`,
+      label: tt('{name}: итоги всех {team_count} команд', { name: s.name, team_count: s.team_count }),
     })),
-    { ok: matches.length > 0 && matches.every((m) => m.winner), label: `Плей-офф: победители всех ${matches.length} матчей` },
-    { ok: b.questions.every((q) => q.is_void || q.correct_option_id), label: 'Бонусы: ответы отмечены' },
-    { ok: !!b.tournament.season_id, label: 'Турнир привязан к сезону' },
+    { ok: matches.length > 0 && matches.every((m) => m.winner), label: tt('Плей-офф: победители всех {length} матчей', { length: matches.length }) },
+    { ok: b.questions.every((q) => q.is_void || q.correct_option_id), label: tt('Бонусы: ответы отмечены') },
+    { ok: !!b.tournament.season_id, label: tt('Турнир привязан к сезону') },
   ];
   const ready = checks.every((c) => c.ok);
 
@@ -734,7 +706,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
     try {
       const s = await api.admin.settleTournament(b.tournament.id);
       setSummary(s);
-      toast(s.already_settled ? 'Турнир уже был рассчитан' : 'Расчёт выполнен, призы начислены', 'success');
+      toast(s.already_settled ? tt('Турнир уже был рассчитан') : tt('Расчёт выполнен, призы начислены'), 'success');
       setSettleOpen(false);
       await reload();
     } catch (e) {
@@ -752,7 +724,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
 
       {playoffStage && (
         <Panel className="p-4">
-          <div className="label mb-3 text-gold">{playoffStage.name}: победители матчей</div>
+          <div className="label mb-3 text-gold">{tr('{name}: победители матчей', { name: playoffStage.name })}</div>
           <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${totalRounds}, minmax(0, 1fr))` }}>
             {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => (
               <div key={round} className="min-w-0 space-y-2">
@@ -766,13 +738,13 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-mute">Победитель автоматически переходит в следующий раунд (серверный триггер); смена исхода сбрасывает зависимые матчи.</p>
+          <p className="mt-2 text-xs text-mute">{tt('Победитель автоматически переходит в следующий раунд (серверный триггер); смена исхода сбрасывает зависимые матчи.')}</p>
         </Panel>
       )}
 
       {b.questions.length > 0 && (
         <Panel className="p-4">
-          <div className="label mb-3 text-gold">Ответы на бонусные вопросы</div>
+          <div className="label mb-3 text-gold">{tt('Ответы на бонусные вопросы')}</div>
           <div className="space-y-3">
             {b.questions.map((q) => (
               <div key={q.id} className="flex flex-wrap items-center gap-2">
@@ -806,7 +778,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
                   }}
                   className={clsx('rounded-lg border px-2.5 py-1 text-xs', q.is_void ? 'border-ruby bg-ruby/10 text-red-300' : 'border-line text-mute')}
                 >
-                  {q.is_void ? 'Аннулирован' : 'Аннулировать'}
+                  {q.is_void ? tt('Аннулирован') : tt('Аннулировать')}
                 </button>
               </div>
             ))}
@@ -820,7 +792,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
       <Panel corners className="p-4">
         <div className="flex flex-wrap items-start gap-5">
           <div className="min-w-0 flex-1">
-            <div className="label mb-2 text-gold">Расчёт результатов и начисление призов</div>
+            <div className="label mb-2 text-gold">{tt('Расчёт результатов и начисление призов')}</div>
             <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
               {checks.map((c) => (
                 <li key={c.label} className={c.ok ? 'text-emerald' : 'text-mute'}>
@@ -828,31 +800,21 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs leading-relaxed text-mute">
-              Выполняется одной транзакцией в Postgres (<code className="font-mono">settle_tournament</code>, FOR UPDATE): ошибки по сетке, «Щит от 1 ошибки»,
-              лестница тиров 0–4 ошибок с каскадом, бонус очков за 5 ошибок, перенос джекпота. Повторный запуск идемпотентен — призы не начисляются дважды.
-            </p>
+            <p className="mt-3 text-xs leading-relaxed text-mute">{tr('Выполняется одной транзакцией в Postgres (<0>settle_tournament</0>, FOR UPDATE): ошибки по сетке, «Щит от 1 ошибки», лестница тиров 0–4 ошибок с каскадом, бонус очков за 5 ошибок, перенос джекпота. Повторный запуск идемпотентен — призы не начисляются дважды.', {}, [<code className="font-mono" />])}</p>
           </div>
           <Button size="lg" disabled={!ready || settled} onClick={() => setSettleOpen(true)}>
-            {settled ? 'Рассчитан' : 'Запустить расчёт'}
+            {settled ? tt('Рассчитан') : tt('Запустить расчёт')}
           </Button>
         </div>
         {summary && <SummaryView s={summary} />}
       </Panel>
 
-      <Modal open={settleOpen} onClose={() => setSettleOpen(false)} title="Подтвердите расчёт турнира">
-        <p className="text-sm leading-relaxed text-fog">
-          После расчёта результаты турнира блокируются, а призы зачисляются на балансы участников. Введите slug турнира{' '}
-          <code className="rounded bg-ink px-1.5 py-0.5 font-mono text-gold">{b.tournament.slug}</code> для подтверждения.
-        </p>
+      <Modal open={settleOpen} onClose={() => setSettleOpen(false)} title={tt('Подтвердите расчёт турнира')}>
+        <p className="text-sm leading-relaxed text-fog">{tr('После расчёта результаты турнира блокируются, а призы зачисляются на балансы участников. Введите slug турнира {v} для подтверждения.', { v: <code className="rounded bg-ink px-1.5 py-0.5 font-mono text-gold">{b.tournament.slug}</code> })}</p>
         <input className="field mt-4 font-mono" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoFocus />
         <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setSettleOpen(false)}>
-            Отмена
-          </Button>
-          <Button loading={busy} disabled={confirmText !== b.tournament.slug} onClick={settle}>
-            Рассчитать и начислить
-          </Button>
+          <Button variant="ghost" onClick={() => setSettleOpen(false)}>{tt('Отмена')}</Button>
+          <Button loading={busy} disabled={confirmText !== b.tournament.slug} onClick={settle}>{tt('Рассчитать и начислить')}</Button>
         </div>
       </Modal>
     </div>
@@ -861,15 +823,15 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
 
 function SummaryView({ s }: { s: SettleSummary }) {
   const rows: [string, string][] = [
-    ['VIP-участников', num(Number(s.vip_entrants ?? s.club_entries ?? 0))],
+    [tt('VIP-участников'), num(Number(s.vip_entrants ?? s.club_entries ?? 0))],
     ['distributable_pool', money(s.pool_cents ?? 0)],
-    ['Выплачено', money(Number(s.paid_cents ?? 0))],
-    ['Перенос дальше', money(Number(s.carryover_out_cents ?? 0))],
+    [tt('Выплачено'), money(Number(s.paid_cents ?? 0))],
+    [tt('Перенос дальше'), money(Number(s.carryover_out_cents ?? 0))],
     ...((s.distribution?.tiers ?? []) as { errors: number; winners: number; share_cents: number }[]).map(
-      (t) => [`${TIER_LABEL[t.errors]}: победителей`, `${t.winners} · по ${money(t.share_cents)}`] as [string, string],
+      (t) => [tt('{v}: победителей', { v: tierLabel(t.errors) }), tt('{winners} · по {share_cents}', { winners: t.winners, share_cents: money(t.share_cents) })] as [string, string],
     ),
-    ['В сезонный фонд', money(s.rollover_cents ?? 0)],
-    ['Щитов применено', num(s.shields_used ?? 0)],
+    [tt('В сезонный фонд'), money(s.rollover_cents ?? 0)],
+    [tt('Щитов применено'), num(s.shields_used ?? 0)],
   ];
   return (
     <div className="mt-4 grid gap-2 rounded-md border border-emerald/30 bg-emerald/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -899,7 +861,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
   return (
     <Panel className="p-4">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="label text-gold">{stage.name}: фактические итоги</div>
+        <div className="label text-gold">{tr('{name}: фактические итоги', { name: stage.name })}</div>
         <div className="ml-auto flex flex-wrap gap-2 font-mono text-xs">
           {RESULT_KEYS.map((k, i) => (
             <span key={k} className={clsx('rounded border px-1.5 py-0.5', counts[i] === RESULT_LIMIT[k] ? 'border-emerald/40 text-emerald' : counts[i] > RESULT_LIMIT[k] ? 'border-ruby/50 text-ruby' : 'border-line text-mute')}>
@@ -909,7 +871,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
         </div>
       </div>
       {!roster.length ? (
-        <div className="text-sm text-mute">Сначала задайте состав этапа.</div>
+        <div className="text-sm text-mute">{tt('Сначала задайте состав этапа.')}</div>
       ) : (
         <div className="grid gap-1.5 md:grid-cols-2">
           {roster.map((id) => (
@@ -935,7 +897,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
                         : 'border-line text-mute hover:text-fog',
                     )}
                   >
-                    {k === 'advance' ? (stage.variant === 'groups' ? 'ПРОШЁЛ' : '3-1/3-2') : k === 'eliminated' ? 'OUT' : k}
+                    {k === 'advance' ? (stage.variant === 'groups' ? tt('ПРОШЁЛ') : '3-1/3-2') : k === 'eliminated' ? 'OUT' : k}
                   </button>
                 ))}
               </div>
@@ -952,7 +914,7 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
             setBusy(true);
             try {
               await api.admin.setSwissResults(stage.id, Object.entries(res).map(([team_id, bucket]) => ({ team_id, bucket })));
-              toast(complete ? 'Итоги этапа зафиксированы' : 'Итоги сохранены (неполные)', 'success');
+              toast(complete ? tt('Итоги этапа зафиксированы') : tt('Итоги сохранены (неполные)'), 'success');
               await reload();
             } catch (e) {
               fail(e);
@@ -960,10 +922,8 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
               setBusy(false);
             }
           }}
-        >
-          Зафиксировать итоги
-        </Button>
-        {!complete && <span className="text-xs text-mute">Для расчёта нужно ровно 2 / 7 / 2 / 5.</span>}
+        >{tt('Зафиксировать итоги')}</Button>
+        {!complete && <span className="text-xs text-mute">{tt('Для расчёта нужно ровно 2 / 7 / 2 / 5.')}</span>}
       </div>
     </Panel>
   );
@@ -1013,7 +973,7 @@ function PlayoffResultRow({ m, teamMap, disabled, reload }: { m: TournamentBundl
             className={clsx('flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-left text-sm transition', m.winner && m.winner === tid ? 'bg-emerald/15 text-emerald' : 'text-fog hover:bg-white/5')}
           >
             <TeamLogo team={tid ? teamMap.get(tid) : null} size={20} />
-            <span className="truncate">{tid ? teamMap.get(tid)?.name : '? Неизвестно'}</span>
+            <span className="truncate">{tid ? teamMap.get(tid)?.name : tt('? Неизвестно')}</span>
           </button>
           <input
             className="field num h-8 w-11 px-1 py-0 text-center"
@@ -1022,7 +982,7 @@ function PlayoffResultRow({ m, teamMap, disabled, reload }: { m: TournamentBundl
             disabled={!tid || disabled}
             onChange={(e) => setVal(e.target.value.replace(/\D/g, '').slice(0, 2))}
             onBlur={commitScore}
-            aria-label="Счёт серии"
+            aria-label={tt('Счёт серии')}
           />
         </div>
       ))}
@@ -1044,7 +1004,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
   const roundOf = (pool: string) => (groups ? 1 : pool.split(':').reduce((n, x) => n + Number(x), 0) + 1);
 
   const add = async () => {
-    if (!form.team_a || !form.team_b || form.team_a === form.team_b) return toast('Выберите две разные команды', 'error');
+    if (!form.team_a || !form.team_b || form.team_a === form.team_b) return toast(tt('Выберите две разные команды'), 'error');
     const sa = form.score_a === '' ? null : Number(form.score_a);
     const sb = form.score_b === '' ? null : Number(form.score_b);
     setBusy(true);
@@ -1073,7 +1033,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
   return (
     <div className="mt-4 rounded border border-line bg-ink/40 p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="label">{groups ? 'Матчи групп' : 'Матчи швейцарки · пулы 0:0 → 2:2'} · {list.length}</span>
+        <span className="label">{groups ? tt('Матчи групп') : tt('Матчи швейцарки · пулы 0:0 → 2:2')} · {list.length}</span>
         {!groups && (
           <Button
             size="sm"
@@ -1083,15 +1043,13 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
             onClick={async () => {
               try {
                 const r = await api.admin.deriveSwissResults(stage.id);
-                toast(`Корзины пересчитаны: ${r.count} команд${r.complete ? ' — все определены' : ''}`, 'success');
+                toast(tt('Корзины пересчитаны: {count} команд{v}', { count: r.count, v: r.complete ? tt(' — все определены') : '' }), 'success');
                 await reload();
               } catch (e) {
                 fail(e);
               }
             }}
-          >
-            Корзины по матчам
-          </Button>
+          >{tt('Корзины по матчам')}</Button>
         )}
       </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -1099,7 +1057,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
           .filter((p) => list.some((m) => m.pool === p))
           .map((p) => (
             <div key={p} className="rounded border border-line bg-carbon p-2">
-              <div className="mb-1 font-mono text-[11px] font-bold text-gold">{groups ? `Группа ${p}` : p}</div>
+              <div className="mb-1 font-mono text-[11px] font-bold text-gold">{groups ? tt('Группа {p}', { p }) : p}</div>
               {list
                 .filter((m) => m.pool === p)
                 .sort((x, y) => x.ord - y.ord)
@@ -1115,7 +1073,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
                     <button
                       disabled={settled}
                       className="ml-auto text-mute hover:text-ruby"
-                      aria-label="Удалить матч"
+                      aria-label={tt('Удалить матч')}
                       onClick={async () => {
                         try {
                           await api.admin.deleteSwissMatch(m.id);
@@ -1134,7 +1092,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
       </div>
       {!settled && (
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <Field label={groups ? 'Группа' : 'Пул'}>
+          <Field label={groups ? tt('Группа') : tt('Пул')}>
             {groups ? (
               <input className="field h-10 w-20 py-1" value={form.pool} maxLength={8} onChange={(e) => setForm({ ...form, pool: e.target.value.toUpperCase() })} />
             ) : (
@@ -1146,7 +1104,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
             )}
           </Field>
           {(['team_a', 'team_b'] as const).map((k, i) => (
-            <Field key={k} label={i ? 'Команда B' : 'Команда A'}>
+            <Field key={k} label={i ? tt('Команда B') : tt('Команда A')}>
               <select className="field h-10 w-40 py-1" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })}>
                 <option value="">—</option>
                 {roster.map((id) => (
@@ -1157,7 +1115,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
               </select>
             </Field>
           ))}
-          <Field label="Счёт">
+          <Field label={tt('Счёт')}>
             <div className="flex items-center gap-1">
               <input className="field num h-10 w-14 py-1 text-center" inputMode="numeric" value={form.score_a} onChange={(e) => setForm({ ...form, score_a: e.target.value.replace(/\D/g, '') })} />
               <span className="text-mute">:</span>
@@ -1171,9 +1129,7 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
               <option>5</option>
             </select>
           </Field>
-          <Button size="sm" loading={busy} onClick={add}>
-            + Матч
-          </Button>
+          <Button size="sm" loading={busy} onClick={add}>{tt('+ Матч')}</Button>
         </div>
       )}
     </div>
@@ -1190,37 +1146,37 @@ function SettlementPreviewPanel({ tournamentId, settled }: { tournamentId: strin
   return (
     <Panel className="p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="label text-gold">Предпросмотр по тирам ошибок</div>
+        <div className="label text-gold">{tt('Предпросмотр по тирам ошибок')}</div>
         <Button size="sm" variant="outline" className="ml-auto" loading={p.loading && !!n} onClick={() => setN((x) => x + 1)}>
-          {d ? 'Пересчитать предпросмотр' : 'Показать предпросмотр'}
+          {d ? tt('Пересчитать предпросмотр') : tt('Показать предпросмотр')}
         </Button>
       </div>
-      {!!p.error && <div className="mt-2 text-sm text-amber-100">Предпросмотр считает сервер (admin_preview_settlement) — доступен при подключённом Supabase.</div>}
+      {!!p.error && <div className="mt-2 text-sm text-amber-100">{tt('Предпросмотр считает сервер (admin_preview_settlement) — доступен при подключённом Supabase.')}</div>}
       {d && (
         <div className="mt-3 space-y-2">
-          {!d.results_complete && !settled && <div className="rounded border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs text-amber-100">Итоги внесены не полностью — цифры предварительные.</div>}
+          {!d.results_complete && !settled && <div className="rounded border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs text-amber-100">{tt('Итоги внесены не полностью — цифры предварительные.')}</div>}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
-            <span>VIP-участников: <b className="num text-fog">{num(d.vip_entrants)}</b></span>
-            <span>Пул (RTP): <b className="num text-fog">{money(d.tier_pool_cents)}</b></span>
-            <span>Перенос в тир 0: <b className="num text-gold">{money(d.carryover_in_cents)}</b></span>
-            <span>Щитов сработает: <b className="num text-sky">{d.shields}</b></span>
+            <span>{tr('VIP-участников: {v}', { v: <b className="num text-fog">{num(d.vip_entrants)}</b> })}</span>
+            <span>{tr('Пул (RTP): {v}', { v: <b className="num text-fog">{money(d.tier_pool_cents)}</b> })}</span>
+            <span>{tr('Перенос в тир 0: {v}', { v: <b className="num text-gold">{money(d.carryover_in_cents)}</b> })}</span>
+            <span>{tr('Щитов сработает: {v}', { v: <b className="num text-sky">{d.shields}</b> })}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
-                  <th className="label py-2 font-normal">Тир</th>
-                  <th className="label py-2 text-right font-normal">Доля</th>
-                  <th className="label py-2 text-right font-normal">Сумма тира</th>
-                  <th className="label py-2 text-right font-normal">Человек</th>
-                  <th className="label py-2 text-right font-normal">Каждому</th>
-                  <th className="label py-2 pl-3 font-normal">Если пусто</th>
+                  <th className="label py-2 font-normal">{tt('Тир')}</th>
+                  <th className="label py-2 text-right font-normal">{tt('Доля')}</th>
+                  <th className="label py-2 text-right font-normal">{tt('Сумма тира')}</th>
+                  <th className="label py-2 text-right font-normal">{tt('Человек')}</th>
+                  <th className="label py-2 text-right font-normal">{tt('Каждому')}</th>
+                  <th className="label py-2 pl-3 font-normal">{tt('Если пусто')}</th>
                 </tr>
               </thead>
               <tbody>
                 {d.distribution.tiers.map((t) => (
                   <tr key={t.errors} className="border-b border-line/50">
-                    <td className="py-1.5 font-semibold" style={{ color: TIER_TONE[t.errors] }}>{TIER_LABEL[t.errors]}</td>
+                    <td className="py-1.5 font-semibold" style={{ color: TIER_TONE[t.errors] }}>{tierLabel(t.errors)}</td>
                     <td className="num py-1.5 text-right text-fog">{num(t.pct)}%</td>
                     <td className="num py-1.5 text-right text-white">
                       {money(t.total_cents)}
@@ -1229,15 +1185,15 @@ function SettlementPreviewPanel({ tournamentId, settled }: { tournamentId: strin
                     <td className="num py-1.5 text-right text-fog">{t.winners}</td>
                     <td className="num py-1.5 text-right font-bold text-emerald">{t.winners ? money(t.share_cents) : '—'}</td>
                     <td className="py-1.5 pl-3 text-xs text-mute">
-                      {t.winners ? '' : t.moved_to === 'carryover' ? `→ перенос ${money(t.moved_cents)}` : `→ каскад в ${TIER_LABEL[t.errors + 1]}`}
+                      {t.winners ? '' : t.moved_to === 'carryover' ? tt('→ перенос {moved_cents}', { moved_cents: money(t.moved_cents) }) : tt('→ каскад в {v}', { v: tierLabel(t.errors + 1) })}
                     </td>
                   </tr>
                 ))}
                 <tr>
-                  <td className="py-1.5 font-semibold text-mute">{TIER_LABEL[5]}</td>
+                  <td className="py-1.5 font-semibold text-mute">{tierLabel(5)}</td>
                   <td className="num py-1.5 text-right text-mute">0%</td>
-                  <td className="py-1.5 text-right text-sky" colSpan={2}>+{num(d.five_error_bonus_points)} очк. × выслуга</td>
-                  <td className="num py-1.5 text-right text-fog">{d.five_error_count} чел.</td>
+                  <td className="py-1.5 text-right text-sky" colSpan={2}>{tr('+{five_error_bonus_points} очк. × выслуга', { five_error_bonus_points: num(d.five_error_bonus_points) })}</td>
+                  <td className="num py-1.5 text-right text-fog">{tr('{five_error_count} чел.', { five_error_count: d.five_error_count })}</td>
                   <td />
                 </tr>
               </tbody>
@@ -1246,9 +1202,9 @@ function SettlementPreviewPanel({ tournamentId, settled }: { tournamentId: strin
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-xs">
             {(
               [
-                ['Выплатится', money(d.distribution.paid_cents), 'text-emerald'],
-                ['Перенос в следующий турнир', money(d.distribution.carryover_out_cents), 'text-gold'],
-                ['В сезонный фонд (остаток)', money(d.distribution.remainder_cents), 'text-sky'],
+                [tt('Выплатится'), money(d.distribution.paid_cents), 'text-emerald'],
+                [tt('Перенос в следующий турнир'), money(d.distribution.carryover_out_cents), 'text-gold'],
+                [tt('В сезонный фонд (остаток)'), money(d.distribution.remainder_cents), 'text-sky'],
               ] as const
             ).map(([k, v, c]) => (
               <div key={k} className="bg-carbon px-3 py-2">
@@ -1257,9 +1213,7 @@ function SettlementPreviewPanel({ tournamentId, settled }: { tournamentId: strin
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-mute">
-            Сумма выплат + перенос ≤ пул + входящий перенос — проверяется в базе при расчёте. Вне пула: {d.non_club} (без подписки), более 5 ошибок: {d.beyond_five}.
-          </p>
+          <p className="text-[11px] text-mute">{tr('Сумма выплат + перенос ≤ пул + входящий перенос — проверяется в базе при расчёте. Вне пула: {non_club} (без подписки), более 5 ошибок: {beyond_five}.', { non_club: d.non_club, beyond_five: d.beyond_five })}</p>
         </div>
       )}
     </Panel>
@@ -1295,9 +1249,7 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
 
   if (phase === 'finished' || settledT) {
     return (
-      <div className="mt-4 rounded border border-line bg-ink/50 px-3 py-2 text-xs text-mute">
-        Этап завершён (FINISHED){next ? ` · следующий: ${stageTabLabel(next, bucketIndex(next))} — ${PHASE_META[stagePhase(next)].short}` : ''}.
-      </div>
+      <div className="mt-4 rounded border border-line bg-ink/50 px-3 py-2 text-xs text-mute">{tr('Этап завершён (FINISHED){v}.', { v: next ? tt(' · следующий: {next} — {short}', { next: stageTabLabel(next, bucketIndex(next)), short: PHASE_META[stagePhase(next)].short }) : '' })}</div>
     );
   }
 
@@ -1306,10 +1258,10 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
     try {
       if (next) {
         const r = await api.admin.advanceStage(stage.id, invited, lockAt || null, openNext);
-        toast(`Проталкивание: ${r.advanced} прошли + ${r.invited} приглашены → ${stageTabLabel(next, bucketIndex(next))}`, 'success');
+        toast(tt('Проталкивание: {advanced} прошли + {invited} приглашены → {next}', { advanced: r.advanced, invited: r.invited, next: stageTabLabel(next, bucketIndex(next)) }), 'success');
       } else {
         await api.admin.setStage(stage.id, 'settled');
-        toast('Этап завершён — можно запускать расчёт турнира', 'success');
+        toast(tt('Этап завершён — можно запускать расчёт турнира'), 'success');
       }
       setInvited([]);
       await reload();
@@ -1323,20 +1275,15 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
   return (
     <div className="mt-4 rounded border border-gold/30 bg-gold/[0.04] p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="label text-gold">{next ? `Завершить и протолкнуть в «${stageTabLabel(next, bucketIndex(next))}»` : 'Завершить последний этап'}</span>
+        <span className="label text-gold">{next ? tt('Завершить и протолкнуть в «{next}»', { next: stageTabLabel(next, bucketIndex(next)) }) : tt('Завершить последний этап')}</span>
         <span className="ml-auto text-xs text-mute">
-          {phase === 'open' ? 'Сначала дождитесь lock этапа' : complete ? 'Итоги внесены ✓' : 'Внесите итоги этапа (вкладка «Результаты и расчёт»)'}
+          {phase === 'open' ? tt('Сначала дождитесь lock этапа') : complete ? tt('Итоги внесены ✓') : tt('Внесите итоги этапа (вкладка «Результаты и расчёт»)')}
         </span>
       </div>
       {next && stage.kind === 'swiss' && (
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <div>
-            <div className="mb-1 text-xs text-mute">
-              Прошли (3-0 и 3-1/3-2): <b className="num text-fog">{advanced.length}</b> · приглашены: <b className="num text-fog">{invited.length}</b> · нужно:{' '}
-              <b className={clsx('num', have === need ? 'text-emerald' : 'text-gold')}>
-                {have}/{need}
-              </b>
-            </div>
+            <div className="mb-1 text-xs text-mute">{tr('Прошли (3-0 и 3-1/3-2): {v} · приглашены: {v2} · нужно: <0>{have}/{need}</0>', { v: <b className="num text-fog">{advanced.length}</b>, v2: <b className="num text-fog">{invited.length}</b>, have, need }, [<b className={clsx('num', have === need ? 'text-emerald' : 'text-gold')} />])}</div>
             <div className="flex flex-wrap gap-1">
               {advanced.map((id) => (
                 <span key={id} className="inline-flex items-center gap-1 rounded-sm border border-emerald/30 bg-emerald/10 px-1.5 py-0.5 text-xs text-emerald">
@@ -1348,7 +1295,7 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
                   key={id}
                   onClick={() => setInvited((x) => x.filter((y) => y !== id))}
                   className="inline-flex items-center gap-1 rounded-sm border border-sky/40 bg-sky/10 px-1.5 py-0.5 text-xs text-sky hover:border-ruby/60"
-                  title="Убрать приглашение"
+                  title={tt('Убрать приглашение')}
                 >
                   <TeamLogo team={teamMap.get(id)} size={16} plate={false} /> {teamMap.get(id)?.tag} ✕
                 </button>
@@ -1356,7 +1303,7 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
             </div>
           </div>
           <div>
-            <input className="field h-10 py-1" placeholder="Пригласить команду: поиск…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="field h-10 py-1" placeholder={tt('Пригласить команду: поиск…')} value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="mt-1 flex max-h-28 flex-wrap gap-1 overflow-y-auto">
               {pool.slice(0, 40).map((t) => (
                 <button
@@ -1378,14 +1325,11 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
             <Field label={`Lock «${stageTabLabel(next, bucketIndex(next))}»`}>
               <input type="datetime-local" className="field" value={toLocalInput(lockAt)} onChange={(e) => setLockAt(fromLocalInput(e.target.value))} />
             </Field>
-            <label className="flex items-center gap-2 pb-3 text-sm text-fog">
-              <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={openNext} onChange={(e) => setOpenNext(e.target.checked)} />
-              Сразу открыть приём (OPEN)
-            </label>
+            <label className="flex items-center gap-2 pb-3 text-sm text-fog">{tr('{v}Сразу открыть приём (OPEN)', { v: <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={openNext} onChange={(e) => setOpenNext(e.target.checked)} /> })}</label>
           </>
         )}
         <Button className="ml-auto" loading={busy} disabled={phase === 'open' || !complete || (!!next && stage.kind === 'swiss' && have !== need)} onClick={go}>
-          {next ? 'Зафиксировать итоги и протолкнуть' : 'Зафиксировать итоги (FINISHED)'}
+          {next ? tt('Зафиксировать итоги и протолкнуть') : tt('Зафиксировать итоги (FINISHED)')}
         </Button>
       </div>
     </div>

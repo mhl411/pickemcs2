@@ -10,19 +10,20 @@ import { DossierFinder, PlayerDossier } from './PlayerDossier';
 import { WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateTime, money } from '../lib/format';
 import type { Withdrawal, WithdrawalStatus } from '../lib/types';
+import { t as tt, tr } from '../i18n';
 
 const NEXT: Record<WithdrawalStatus, { to: WithdrawalStatus; label: string; variant: 'gold' | 'emerald' | 'danger' | 'outline' }[]> = {
   new: [
-    { to: 'processing', label: 'Взять в обработку', variant: 'gold' },
-    { to: 'rejected', label: 'Отклонить (вернуть на баланс)', variant: 'danger' },
+    { to: 'processing', get label() { return tt('Взять в обработку'); }, variant: 'gold' },
+    { to: 'rejected', get label() { return tt('Отклонить (вернуть на баланс)'); }, variant: 'danger' },
   ],
   processing: [
-    { to: 'completed', label: 'Выплачено', variant: 'emerald' },
-    { to: 'failed', label: 'Ошибка выплаты', variant: 'outline' },
+    { to: 'completed', get label() { return tt('Выплачено'); }, variant: 'emerald' },
+    { to: 'failed', get label() { return tt('Ошибка выплаты'); }, variant: 'outline' },
   ],
   failed: [
-    { to: 'processing', label: 'Повторить', variant: 'gold' },
-    { to: 'rejected', label: 'Отклонить (вернуть на баланс)', variant: 'danger' },
+    { to: 'processing', get label() { return tt('Повторить'); }, variant: 'gold' },
+    { to: 'rejected', get label() { return tt('Отклонить (вернуть на баланс)'); }, variant: 'danger' },
   ],
   completed: [],
   rejected: [],
@@ -40,10 +41,10 @@ export function AdminPayouts() {
 
   return (
     <div className="space-y-3">
-      <SectionTitle kicker="Очередь" title="Выплаты и заявки" right={
+      <SectionTitle kicker={tt('Очередь')} title={tt('Выплаты и заявки')} right={
           <div className="flex flex-wrap items-center gap-2">
             <DossierFinder />
-            <Badge className="border-gold/40 bg-gold/10 text-gold">В очереди: {money(queueSum)}</Badge>
+            <Badge className="border-gold/40 bg-gold/10 text-gold">{tr('В очереди: {queueSum}', { queueSum: money(queueSum) })}</Badge>
           </div>
         } />
       <Tabs<WithdrawalStatus>
@@ -56,17 +57,17 @@ export function AdminPayouts() {
         }))}
       />
       {!rows.length ? (
-        <Empty title="Заявок нет" />
+        <Empty title={tt('Заявок нет')} />
       ) : (
         <Panel className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-sm">
             <thead>
               <tr className="border-b border-line text-left">
-                <th className="label px-4 py-3 font-normal">Игрок</th>
-                <th className="label px-2 py-3 font-normal">Ранг</th>
-                <th className="label px-2 py-3 text-right font-normal">Сумма</th>
-                <th className="label px-2 py-3 font-normal">Создана</th>
-                <th className="label px-2 py-3 font-normal">Статус</th>
+                <th className="label px-4 py-3 font-normal">{tt('Игрок')}</th>
+                <th className="label px-2 py-3 font-normal">{tt('Ранг')}</th>
+                <th className="label px-2 py-3 text-right font-normal">{tt('Сумма')}</th>
+                <th className="label px-2 py-3 font-normal">{tt('Создана')}</th>
+                <th className="label px-2 py-3 font-normal">{tt('Статус')}</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -86,9 +87,7 @@ export function AdminPayouts() {
                     <StatusPill status={w.status} />
                   </td>
                   <td className="px-4 py-2.5 text-right">
-                    <Button size="sm" variant="outline" onClick={() => setOpen(w)}>
-                      Проверить
-                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setOpen(w)}>{tt('Проверить')}</Button>
                   </td>
                 </tr>
               ))}
@@ -134,7 +133,7 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
     setBusy(to);
     try {
       await api.admin.setWithdrawalStatus(w.id, to, note || undefined);
-      toast(`Статус: ${WITHDRAWAL_STATUS.find((s) => s.key === to)?.label}`, 'success');
+      toast(tt('Статус: {label}', { label: WITHDRAWAL_STATUS.find((s) => s.key === to)?.label }), 'success');
       await onDone();
     } catch (e) {
       fail(e);
@@ -145,30 +144,28 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
 
   const flags = d
     ? [
-        { ok: !!d.club_active, label: 'Активная подписка' },
-        { ok: !!d.links?.steam_id, label: 'Steam привязан' },
-        { ok: !!d.links?.steam_verified_at, label: 'Steam подтверждён' },
-        { ok: !d.profile?.is_banned, label: 'Не заблокирован' },
-        { ok: (d.abuse_signals?.length ?? 0) === 0, label: 'Нет сигналов мультиаккаунта' },
-        { ok: (d.account_age_days ?? 0) >= 7, label: `Возраст аккаунта ${d.account_age_days ?? 0} дн.` },
+        { ok: !!d.club_active, label: tt('Активная подписка') },
+        { ok: !!d.links?.steam_id, label: tt('Steam привязан') },
+        { ok: !!d.links?.steam_verified_at, label: tt('Steam подтверждён') },
+        { ok: !d.profile?.is_banned, label: tt('Не заблокирован') },
+        { ok: (d.abuse_signals?.length ?? 0) === 0, label: tt('Нет сигналов мультиаккаунта') },
+        { ok: (d.account_age_days ?? 0) >= 7, label: tt('Возраст аккаунта {v} дн.', { v: d.account_age_days ?? 0 }) },
       ]
     : [];
 
   return (
-    <Modal open onClose={onClose} title={`Заявка · ${money(w.amount_cents)}`} wide>
+    <Modal open onClose={onClose} title={tt('Заявка · {amount_cents}', { amount_cents: money(w.amount_cents) })} wide>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="font-bold text-white">{w.username}</span>
         <TierBadge tier={w.tier} />
         <StatusPill status={w.status} />
-        {w.priority && <Badge className="border-sky/40 bg-sky/10 text-sky">Приоритет</Badge>}
+        {w.priority && <Badge className="border-sky/40 bg-sky/10 text-sky">{tt('Приоритет')}</Badge>}
       </div>
 
       {review.loading ? (
-        <Loader label="Сбор досье…" />
+        <Loader label={tt('Сбор досье…')} />
       ) : review.error ? (
-        <div className="rounded-md border border-gold/30 bg-gold/5 p-3 text-sm text-amber-100">
-          Досье формируется RPC <code className="font-mono">admin_withdrawal_review</code> — доступно при подключённом Supabase.
-        </div>
+        <div className="rounded-md border border-gold/30 bg-gold/5 p-3 text-sm text-amber-100">{tr('Досье формируется RPC <0>admin_withdrawal_review</0> — доступно при подключённом Supabase.', {}, [<code className="font-mono" />])}</div>
       ) : (
         d && (
           <div className="space-y-3">
@@ -181,7 +178,7 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-md border border-line bg-ink p-3 text-sm">
-                <div className="label mb-1">Реквизиты</div>
+                <div className="label mb-1">{tt('Реквизиты')}</div>
                 <div className="font-bold text-white">{d.payout_account?.method}</div>
                 <div className="break-all font-mono text-xs text-fog">{d.payout_account?.details}</div>
               </div>
@@ -196,34 +193,30 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
                     onClick={async () => {
                       try {
                         await api.admin.verifySteam(w.user_id);
-                        toast('Steam подтверждён', 'success');
+                        toast(tt('Steam подтверждён'), 'success');
                         await review.reload();
                       } catch (e) {
                         fail(e);
                       }
                     }}
-                  >
-                    Подтвердить Steam
-                  </Button>
+                  >{tt('Подтвердить Steam')}</Button>
                 )}
               </div>
             </div>
             {!!d.abuse_signals?.length && (
-              <div className="rounded-md border border-ruby/40 bg-ruby/10 p-3 text-sm text-red-200">
-                Попытки привязать чужие реквизиты/Steam: {d.abuse_signals.map((s) => `${s.action} (${dateTime(s.at)})`).join(', ')}
-              </div>
+              <div className="rounded-md border border-ruby/40 bg-ruby/10 p-3 text-sm text-red-200">{tr('Попытки привязать чужие реквизиты/Steam: {join}', { join: d.abuse_signals.map((s) => `${s.action} (${dateTime(s.at)})`).join(', ') })}</div>
             )}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-line bg-ink p-3 text-sm">
-                <div className="label">Доступно</div>
+                <div className="label">{tt('Доступно')}</div>
                 <div className="num font-bold text-emerald">{money(d.wallet?.available_cents ?? 0)}</div>
               </div>
               <div className="rounded-md border border-line bg-ink p-3 text-sm">
-                <div className="label">Заморожено</div>
+                <div className="label">{tt('Заморожено')}</div>
                 <div className="num font-bold text-gold">{money(d.wallet?.held_cents ?? 0)}</div>
               </div>
               <div className="rounded-md border border-line bg-ink p-3 text-sm">
-                <div className="label">Выиграно всего</div>
+                <div className="label">{tt('Выиграно всего')}</div>
                 <div className="num font-bold text-white">{money(d.wallet?.lifetime_won_cents ?? 0)}</div>
               </div>
             </div>
@@ -232,13 +225,13 @@ function ReviewModal({ w, onClose, onDone }: { w: Withdrawal; onClose: () => voi
       )}
 
       <div className="mt-4 border-t border-line pt-3">
-        <div className="label mb-2 text-gold">Досье игрока: история прогнозов, финансы, привязки</div>
+        <div className="label mb-2 text-gold">{tt('Досье игрока: история прогнозов, финансы, привязки')}</div>
         <PlayerDossier userId={w.user_id} />
       </div>
 
-      <textarea className="field mt-4 min-h-20" placeholder="Комментарий (tx hash, причина отказа…)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="field mt-4 min-h-20" placeholder={tt('Комментарий (tx hash, причина отказа…)')} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        {NEXT[w.status].length === 0 && <span className="text-sm text-mute">Заявка закрыта.</span>}
+        {NEXT[w.status].length === 0 && <span className="text-sm text-mute">{tt('Заявка закрыта.')}</span>}
         {NEXT[w.status].map((n) => (
           <Button key={n.to} variant={n.variant} loading={busy === n.to} onClick={() => change(n.to)}>
             {n.label}

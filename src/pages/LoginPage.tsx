@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { Button, Field, Panel } from '../components/ui';
 import { Logo } from '../components/Layout';
+import { t as tt, tr } from '../i18n';
 
 export function LoginPage() {
   const { session, toast, fail } = useApp();
@@ -18,7 +19,7 @@ export function LoginPage() {
     try {
       await api.signIn(email.trim());
       if (api.mode === 'demo') {
-        toast('Демо-вход выполнен', 'success');
+        toast(tt('Демо-вход выполнен'), 'success');
         nav('/tournaments');
       } else setSent(true);
     } catch (err) {
@@ -36,26 +37,20 @@ export function LoginPage() {
         </div>
         {session ? (
           <div className="space-y-4">
-            <div className="text-sm text-fog">
-              Вы вошли как <b className="text-white">{session.email}</b>
-            </div>
-            <Button variant="outline" onClick={() => api.signOut().then(() => nav('/tournaments'))}>
-              Выйти
-            </Button>
+            <div className="text-sm text-fog">{tr('Вы вошли как {v}', { v: <b className="text-white">{session.email}</b> })}</div>
+            <Button variant="outline" onClick={() => api.signOut().then(() => nav('/tournaments'))}>{tt('Выйти')}</Button>
           </div>
         ) : sent ? (
-          <div className="text-sm leading-relaxed text-fog">
-            Ссылка для входа отправлена на <b className="text-white">{email}</b>. Откройте письмо на этом устройстве.
-          </div>
+          <div className="text-sm leading-relaxed text-fog">{tr('Ссылка для входа отправлена на {v}. Откройте письмо на этом устройстве.', { v: <b className="text-white">{email}</b> })}</div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            <h1 className="font-display text-2xl text-white">Вход в клуб</h1>
-            <p className="text-sm text-mute">Без пароля: отправим одноразовую ссылку на e-mail. Steam и реквизиты привязываются в профиле игрока.</p>
+            <h1 className="font-display text-2xl text-white">{tt('Вход в клуб')}</h1>
+            <p className="text-sm text-mute">{tt('Без пароля: отправим одноразовую ссылку на e-mail. Steam и реквизиты привязываются в профиле игрока.')}</p>
             <Field label="E-mail">
               <input className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             </Field>
             <Button type="submit" className="w-full" loading={busy}>
-              {api.mode === 'demo' ? 'Войти (демо)' : 'Получить ссылку'}
+              {api.mode === 'demo' ? tt('Войти (демо)') : tt('Получить ссылку')}
             </Button>
           </form>
         )}

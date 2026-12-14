@@ -1,20 +1,22 @@
+import { getLocale, pluralIndex } from '../i18n';
+
 export function money(cents: number | null | undefined, currency = 'USD'): string {
   const v = (cents ?? 0) / 100;
-  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency, maximumFractionDigits: v % 1 === 0 ? 0 : 2 }).format(v);
+  return new Intl.NumberFormat(getLocale(), { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: v % 1 === 0 ? 0 : 2 }).format(v);
 }
 
 export function num(v: number | null | undefined, digits = 0): string {
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v ?? 0);
+  return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v ?? 0);
 }
 
 export function dateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(getLocale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
 
 export function dateShort(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(getLocale(), { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
 /** ISO → значение для <input type="datetime-local"> в локальной зоне */
@@ -37,13 +39,9 @@ export function uuid(): string {
   });
 }
 
+/** forms — уже переведённые [одна, несколько, много]; правило выбора формы — по текущему языку */
 export function plural(n: number, forms: [string, string, string]): string {
-  const a = Math.abs(n) % 100;
-  const b = a % 10;
-  if (a > 10 && a < 20) return forms[2];
-  if (b > 1 && b < 5) return forms[1];
-  if (b === 1) return forms[0];
-  return forms[2];
+  return forms[pluralIndex(n)];
 }
 
 /** Подтверждение действия. В песочницах, где window.confirm заблокирован, считаем ответ положительным. */

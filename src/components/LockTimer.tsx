@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useCountdown } from '../hooks/useCountdown';
+import { t as tt } from '../i18n';
 
 /** Живой обратный отсчёт до блокировки этапа. Сервер всё равно проверяет lock_at сам. */
 export function LockTimer({ lockAt, forcedLocked, compact }: { lockAt: string; forcedLocked?: boolean; compact?: boolean }) {
@@ -16,10 +17,10 @@ export function LockTimer({ lockAt, forcedLocked, compact }: { lockAt: string; f
   }
 
   const cells = [
-    ...(c.days > 0 ? [{ v: c.days, l: 'д' }] : []),
-    { v: c.hours, l: 'ч' },
-    { v: c.minutes, l: 'м' },
-    { v: c.seconds, l: 'с' },
+    ...(c.days > 0 ? [{ v: c.days, l: tt('д') }] : []),
+    { v: c.hours, l: tt('ч') },
+    { v: c.minutes, l: tt('м') },
+    { v: c.seconds, l: tt('с') },
   ];
 
   return (
@@ -30,7 +31,7 @@ export function LockTimer({ lockAt, forcedLocked, compact }: { lockAt: string; f
       )}
       aria-live="off"
     >
-      {!compact && <span className="font-mono text-[10px] font-bold uppercase tracking-widest opacity-75">Lock через</span>}
+      {!compact && <span className="font-mono text-[10px] font-bold uppercase tracking-widest opacity-75">{tt('Lock через')}</span>}
       <span className="flex items-baseline gap-1 font-mono text-sm font-bold tabular-nums">
         {cells.map((x, i) => (
           <span key={i}>

@@ -19,6 +19,7 @@ import type { PlayoffMatch, Team } from '../../lib/types';
 import { roundLabel } from '../../lib/constants';
 import { TeamLogo } from '../../components/TeamLogo';
 import { matchTeams, setWinner, type PlayoffPicks } from './model';
+import { t as tt } from '../../i18n';
 
 /*
  * Олимпийская сетка любой глубины (4 / 8 / 16 команд): пары слева, победители переносятся вправо до чемпиона.
@@ -44,7 +45,7 @@ const useM = () => useContext(MCtx);
 
 /** Короткие подписи раундов для узкой сетки */
 function shortRound(round: number, total: number): string {
-  return ['Финал', 'SF', 'QF', '1/8'][total - round] ?? `R${round}`;
+  return [tt('Финал'), 'SF', 'QF', '1/8'][total - round] ?? `R${round}`;
 }
 
 function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
@@ -140,16 +141,14 @@ export function PlayoffBracket({
         if (!d || !e.over) return;
         const [kind, target] = String(e.over.id).split('|');
         if (kind !== 'win') return;
-        if (target !== d.matchId) return onReject('Победитель переносится только в слот своей пары');
+        if (target !== d.matchId) return onReject(tt('Победитель переносится только в слот своей пары'));
         onChange(setWinner(matches, picks, d.matchId, d.teamId));
       }}
     >
       <MCtx.Provider value={M}>
       <div className={clsx(compact && 'flex h-full min-h-0 flex-col')}>
       {!firstReady && (
-        <div className={clsx('rounded border border-[#6b5236] bg-[#2a1e16] text-[#e8d5b5]', compact ? 'mb-1.5 shrink-0 px-2 py-1 text-[11px]' : 'mb-3 px-3 py-2 text-xs')}>
-          Пары первого раунда определятся после предыдущего этапа — пока участники отмечены как «? Неизвестно».
-        </div>
+        <div className={clsx('rounded border border-[#6b5236] bg-[#2a1e16] text-[#e8d5b5]', compact ? 'mb-1.5 shrink-0 px-2 py-1 text-[11px]' : 'mb-3 px-3 py-2 text-xs')}>{tt('Пары первого раунда определятся после предыдущего этапа — пока участники отмечены как «? Неизвестно».')}</div>
       )}
       <div ref={boxRef} className={clsx(compact ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'no-scrollbar -mx-3 overflow-x-auto px-3 pb-1')}>
         <div className="relative mx-auto flex w-fit" style={{ minWidth: COL_W * (total + 1) + LINK_W * total }}>
@@ -170,7 +169,7 @@ export function PlayoffBracket({
               <Links n={list.length} next={ri === total - 1 ? 1 : list.length / 2} height={height} centerOf={centerOf} active={list.map((m) => !!picks[m.id])} toChampion={ri === total - 1} />
             </div>
           ))}
-          <Column title="Чемпион" height={height}>
+          <Column title={tt('Чемпион')} height={height}>
             <Champion
               top={centerOf(1, 1)}
               team={picks[final.id] ? teams.get(picks[final.id]) ?? null : null}
@@ -183,7 +182,7 @@ export function PlayoffBracket({
         </div>
       </div>
       <p className={clsx('truncate text-[11px] text-mute', compact ? 'mt-1 shrink-0' : 'mt-2')}>
-        {compact ? (locked ? 'Этап закрыт · рамка: зелёная — угадано, красная — мимо' : 'Тап по команде — она проходит дальше') : 'Перетащите команду в слот справа от пары или нажмите на неё · смена раннего раунда сбрасывает зависимые выборы'}
+        {compact ? (locked ? tt('Этап закрыт · рамка: зелёная — угадано, красная — мимо') : tt('Тап по команде — она проходит дальше')) : tt('Перетащите команду в слот справа от пары или нажмите на неё · смена раннего раунда сбрасывает зависимые выборы')}
       </p>
       </div>
       </MCtx.Provider>
@@ -307,7 +306,7 @@ function TeamRow({
             actual === 'loss' && 'border-solid border-ruby bg-ruby/10',
           )}
           aria-pressed={picked}
-          aria-label={`${team.name}${picked ? ' — ваш выбор' : ''}`}
+          aria-label={`${team.name}${picked ? tt(' — ваш выбор') : ''}`}
         >
           {logo && <TeamLogo team={team} size={compact ? 18 : 24} />}
           {compact ? (
@@ -329,7 +328,7 @@ function TeamRow({
           )}
         >
           <span className={clsx('grid place-items-center font-display', compact ? 'h-4 w-3 text-[12px]' : 'h-6 w-6 text-base')}>?</span>
-          <span className="truncate">{compact ? 'неизв.' : 'Неизвестно'}</span>
+          <span className="truncate">{compact ? tt('неизв.') : tt('Неизвестно')}</span>
         </div>
       )}
     </div>
@@ -371,15 +370,13 @@ function Champion({
             <TeamLogo team={team} size={compact ? 28 : 46} className="mx-auto" />
             <div className={clsx('mt-1 font-display text-white', compact ? 'truncate px-1 text-[12px]' : 'text-base')}>{compact ? team.tag : team.name}</div>
             {!locked && (
-              <button onClick={onClear} className="text-[11px] text-mute underline-offset-2 hover:underline">
-                сбросить
-              </button>
+              <button onClick={onClear} className="text-[11px] text-mute underline-offset-2 hover:underline">{tt('сбросить')}</button>
             )}
           </motion.div>
         ) : (
           <>
             <span className={clsx('font-display text-[#c9a36b]', compact ? 'text-lg' : 'text-2xl')}>?</span>
-            <span className={clsx('text-[#b89a7a]', compact ? 'px-1 text-[10px]' : 'px-3 text-[11px]')}>{compact ? 'Неизвестно' : 'Неизвестно — перетащите победителя финала'}</span>
+            <span className={clsx('text-[#b89a7a]', compact ? 'px-1 text-[10px]' : 'px-3 text-[11px]')}>{compact ? tt('Неизвестно') : tt('Неизвестно — перетащите победителя финала')}</span>
           </>
         )}
       </div>

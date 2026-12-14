@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
+import { t as tt } from '../i18n';
 
 /** true, когда экран достаточно широкий для двухколоночной раскладки с брифингом справа */
 function useWide(query = '(min-width: 1280px)') {
@@ -31,7 +32,7 @@ export function BriefingLayout({ briefing, children, fit }: { briefing: ReactNod
       )}
     >
       <div className={clsx('order-2 min-w-0 xl:order-1', fit && 'flex min-h-0 flex-1 flex-col')}>{children}</div>
-      <aside className={clsx('order-1 min-w-0 xl:order-2', fit ? 'shrink-0 xl:min-h-0 xl:overflow-y-auto' : 'xl:sticky xl:top-[84px] xl:self-start')}>{briefing}</aside>
+      <aside className={clsx('order-1 min-w-0 xl:order-2', fit ? 'shrink-0 xl:min-h-0 xl:overflow-y-auto' : 'xl:sticky xl:top-0 xl:self-start')}>{briefing}</aside>
     </div>
   );
 }
@@ -43,7 +44,7 @@ export function BriefingLayout({ briefing, children, fit }: { briefing: ReactNod
 export function Briefing({
   title,
   points,
-  rewardLabel = 'Что можно забрать',
+  rewardLabel = tt('Что можно забрать'),
   reward,
   headline,
 }: {
@@ -75,7 +76,7 @@ export function Briefing({
           </svg>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-gold">Брифинг раздела</span>
+          <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-gold">{tt('Брифинг раздела')}</span>
           <span className="block font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{title}</span>
           {!expanded && headline && <span className="mt-0.5 block truncate text-xs text-fog">{headline}</span>}
         </span>
@@ -88,7 +89,7 @@ export function Briefing({
 
       {expanded && (
         <div className="px-3.5 pb-3.5">
-          <div className="label mb-1.5 text-[10px]">Для чего это</div>
+          <div className="label mb-1.5 text-[10px]">{tt('Для чего это')}</div>
           <ul className="space-y-1.5 text-[13px] leading-snug text-fog">
             {points.map((p, i) => (
               <li key={i} className="flex gap-2">

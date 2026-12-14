@@ -3,26 +3,30 @@
  * здесь — только подписи и копия формулы для демо-витрины без сервера.
  */
 import type { PoolTier } from './types';
+import { t as tt } from '../i18n';
 
 export const DEFAULT_TIER_PCTS = [40, 25, 17, 13, 5];
 
-export const TIER_LABEL = ['0 ошибок', '1 ошибка', '2 ошибки', '3 ошибки', '4 ошибки', '5 ошибок'] as const;
+/** Подпись тира 0–5 ошибок (переводится при каждом вызове — язык можно сменить на лету) */
+export function tierLabel(i: number): string {
+  return [tt('0 ошибок'), tt('1 ошибка'), tt('2 ошибки'), tt('3 ошибки'), tt('4 ошибки'), tt('5 ошибок')][i] ?? tt('{errors} ошибок', { errors: i });
+}
 
 export const TIER_TONE = ['#F59E0B', '#10B981', '#34D399', '#60A5FA', '#A78BFA', '#7d8899'] as const;
 
 /** Подпись тира по числу ошибок после щита */
 export function errorTierLabel(errors: number | null | undefined): string {
   if (errors == null) return '—';
-  return errors <= 5 ? TIER_LABEL[errors] : `${errors} ошибок`;
+  return errors <= 5 ? tierLabel(errors) : tt('{errors} ошибок', { errors });
 }
 
 /** pool из entry_scores → подпись (tier0…tier4, старые grand/master) */
 export function poolLabel(pool: string | null | undefined): string | null {
   if (!pool) return null;
-  if (pool === 'grand') return 'Тир 0 ошибок';
-  if (pool === 'master') return 'Тир 1 ошибка';
+  if (pool === 'grand') return tt('Тир 0 ошибок');
+  if (pool === 'master') return tt('Тир 1 ошибка');
   const k = Number(pool.replace('tier', ''));
-  return Number.isFinite(k) ? `Тир ${TIER_LABEL[k]}` : pool;
+  return Number.isFinite(k) ? tt('Тир {v}', { v: tierLabel(k) }) : pool;
 }
 
 /** Демо-копия серверного _tier_distribution (до расчёта: по одному «победителю» в тире, без каскада) */
