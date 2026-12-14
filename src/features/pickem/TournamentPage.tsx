@@ -11,6 +11,7 @@ import { PrizePool } from '../../components/PrizePool';
 import { LockTimer } from '../../components/LockTimer';
 import { useCountdown } from '../../hooks/useCountdown';
 import { poolLabel } from '../../lib/tiers';
+import { PHASE_META, shortCountdown, stageClosed, stagePhase } from '../../lib/stage-phase';
 import { TierBadge } from '../../components/club';
 import { dateShort, money, num } from '../../lib/format';
 import { FORMAT_LABEL, stageTabLabel } from '../../lib/constants';
@@ -36,7 +37,8 @@ type TabKey = string; // `stage-<ord>` | 'bonus'
 /** Крупные цифры верхней панели — без центов, чтобы читались на телефоне */
 const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
 
-const isLocked = (s: Stage) => s.status === 'locked' || s.status === 'settled' || Date.now() >= Date.parse(s.lock_at);
+// закрыт для правки всё, что не OPEN (UPCOMING / LOCKED / FINISHED) — сервер проверяет то же самое
+const isLocked = stageClosed;
 
 export function TournamentPage() {
   const { slug = '' } = useParams();
@@ -83,7 +85,11 @@ export function TournamentPage() {
   // по умолчанию — первый открытый этап (или последний, если всё закрыто)
   useEffect(() => {
     if (!b || (tab && (tab === 'bonus' || b.stages.some((s) => `stage-${s.ord}` === tab)))) return;
-    const open = b.stages.find((s) => !isLocked(s)) ?? b.stages[b.stages.length - 1];
+    // текущий этап: открытый → последний с составом → первый
+    const open =
+      b.stages.find((s) => stagePhase(s) === 'open') ??
+      [...b.stages].reverse().find((s) => stagePhase(s) !== 'upcoming') ??
+      b.stages[0];
     if (open) setTab(`stage-${open.ord}`);
   }, [b, tab]);
 
@@ -167,6 +173,7 @@ export function TournamentPage() {
           lockAt={lockAt}
           forcedLocked={!!stage && (stage.status === 'locked' || stage.status === 'settled')}
           stageLocked={stage ? isLocked(stage) : false}
+          phase={stage ? stagePhase(stage) : undefined}
           vipBlocked={vipBlocked}
           onInfo={() => setInfoOpen(true)}
         />
@@ -199,7 +206,7 @@ export function TournamentPage() {
             ) : null
           }
         />
-        {stage?.kind === 'swiss' && (stage.variant !== 'groups' || hasResults) && (
+        {stage?.kind === 'swiss' && stagePhase(stage) !== 'upcoming' && (stage.variant !== 'groups' || hasResults) && (
           <div className="flex shrink-0 items-center gap-1 text-[11px]">
             {stage.variant !== 'groups' &&
               (['picks', 'tree'] as const).map((v) => (
@@ -266,6 +273,7 @@ export function TournamentPage() {
         forcedLocked={!!stage && (stage.status === 'locked' || stage.status === 'settled')}
         vipBlocked={vipBlocked}
         stageLocked={stage ? isLocked(stage) : false}
+        phase={stage ? stagePhase(stage) : undefined}
         onReload={reload}
         resultsToggle={hasResults ? { value: showResults, set: setShowResults } : null}
         actions={
@@ -333,6 +341,7 @@ function StageView({
   showResults: boolean;
 }) {
   const { toast } = useApp();
+  const phase = stagePhase(stage);
   const stageTeams = useMemo(
     () =>
       bundle.stageTeams
@@ -359,6 +368,9 @@ function StageView({
     const hit = ms.filter((m) => playoff[m.id] === m.winner).length;
     return { hit, miss: ms.filter((m) => playoff[m.id] && playoff[m.id] !== m.winner).length, total: bundle.matches.filter((m) => m.stage_id === stage.id).length };
   }, [stage, results, swiss, bundle.matches, playoff]);
+
+  // UPCOMING: состав ещё не сформирован — слоты ожидания (плей-офф показывает «? Неизвестно» в самой сетке)
+  if (phase === 'upcoming' && stage.kind === 'swiss') return <UpcomingStage bundle={bundle} stage={stage} compact={!!phoneView} />;
 
   return (
     <div className={clsx('warm-board rounded border border-[#3d2c1f] p-2 sm:p-3', phoneView && 'flex h-full min-h-0 flex-col p-1.5')}>
@@ -446,6 +458,7 @@ function TopBar({
   forcedLocked,
   vipBlocked,
   stageLocked,
+  phase,
   onReload,
   resultsToggle,
   actions,
@@ -461,6 +474,7 @@ function TopBar({
   forcedLocked: boolean;
   vipBlocked: boolean;
   stageLocked: boolean;
+  phase?: import('../../lib/stage-phase').StagePhase;
   onReload: () => void;
   resultsToggle: { value: boolean; set: (v: boolean) => void } | null;
   actions: ReactNode;
@@ -552,8 +566,10 @@ function TopBar({
                 <span className={clsx('font-display text-sm', on ? 'text-white' : 'text-mute')} title={st?.name}>
                   {st ? stageTabLabel(st, bucketIndex) : 'Бонусы'}
                 </span>
-                <span className={clsx('num text-[11px] font-bold', locked ? 'text-mute' : on ? 'text-gold' : 'text-fog')}>{progress(st)}</span>
-                {locked && <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-red-300">locked</span>}
+                {st && stagePhase(st) !== 'upcoming' && (
+                  <span className={clsx('num text-[11px] font-bold', locked ? 'text-mute' : on ? 'text-gold' : 'text-fog')}>{progress(st)}</span>
+                )}
+                {st && <PhaseChip stage={st} />}
                 {dirty(st) && <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-label="не сохранено" />}
               </button>
             );
@@ -567,12 +583,12 @@ function TopBar({
 
       {/* строка 3: статус приёма прогнозов и режим отображения */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-3 py-1.5 text-xs sm:px-4">
-        <span className={clsx('flex items-center gap-1.5 font-semibold', stageLocked ? 'text-red-300' : 'text-emerald')}>
+        <span className={clsx('flex items-center gap-1.5 font-semibold', phase === 'upcoming' ? 'text-sky' : stageLocked ? 'text-red-300' : 'text-emerald')}>
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
             <rect x="4" y="11" width="16" height="10" rx="2" />
             <path d={stageLocked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
           </svg>
-          {stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
+          {phase ? PHASE_META[phase].label : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
         </span>
         <span className="text-mute">{FORMAT_LABEL[bundle.tournament.format]}</span>
         {resultsToggle && (
@@ -706,7 +722,9 @@ function PhoneHead({
   stageLocked,
   vipBlocked,
   onInfo,
+  phase,
 }: {
+  phase?: import('../../lib/stage-phase').StagePhase;
   bundle: TournamentBundle;
   pool: import('../../lib/types').PoolInfo | null;
   lockAt: string;
@@ -727,12 +745,12 @@ function PhoneHead({
       <div className="flex items-center gap-2 px-2.5 pt-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em]">
-            <span className={clsx('flex items-center gap-1 whitespace-nowrap', stageLocked ? 'text-red-300' : 'text-emerald')}>
+            <span className={clsx('flex items-center gap-1 whitespace-nowrap', phase === 'upcoming' ? 'text-sky' : stageLocked ? 'text-red-300' : 'text-emerald')}>
               <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
                 <rect x="4" y="11" width="16" height="10" rx="2" />
                 <path d={stageLocked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'} />
               </svg>
-              {stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
+              {phase === 'upcoming' ? 'Ждёт итогов этапа' : phase === 'finished' ? 'Этап завершён' : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
             </span>
             {t.is_vip && <span className="rounded-sm bg-gold px-1 text-ink">VIP</span>}
             {session && !vipBlocked && (
@@ -745,7 +763,7 @@ function PhoneHead({
           </div>
           <h1 className="truncate font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{t.name}</h1>
         </div>
-        <PhoneTimer lockAt={lockAt} forcedLocked={forcedLocked} />
+        <PhoneTimer lockAt={lockAt} forcedLocked={forcedLocked} planned={phase === 'upcoming'} />
         <button onClick={onInfo} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-line text-[13px] font-bold text-fog" aria-label="Призовой фонд и правила">
           i
         </button>
@@ -762,14 +780,14 @@ function PhoneHead({
   );
 }
 
-function PhoneTimer({ lockAt, forcedLocked }: { lockAt: string; forcedLocked: boolean }) {
+function PhoneTimer({ lockAt, forcedLocked, planned }: { lockAt: string; forcedLocked: boolean; planned?: boolean }) {
   const c = useCountdown(lockAt);
   const locked = forcedLocked || c.done;
   const urgent = !locked && c.total < 3_600_000;
   const pad = (n: number) => String(n).padStart(2, '0');
   return (
     <div className={clsx('shrink-0 rounded-sm border px-1.5 py-0.5 text-right', locked ? 'border-ruby/40 bg-ruby/10 text-red-300' : urgent ? 'border-ruby/50 bg-ruby/10 text-red-200' : 'border-gold/40 bg-gold/10 text-amber-100')}>
-      <div className="text-[9px] font-bold uppercase tracking-[0.1em] opacity-70">{locked ? 'этап' : 'lock через'}</div>
+      <div className="text-[9px] font-bold uppercase tracking-[0.1em] opacity-70">{locked ? 'этап' : planned ? 'lock (план)' : 'lock через'}</div>
       <div className="num text-[12px] font-bold leading-tight">
         {locked ? 'LOCKED' : `${c.days > 0 ? `${c.days}д ` : ''}${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`}
       </div>
@@ -813,13 +831,10 @@ function PhoneTabs({
             >
               {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-gold" />}
               <span className={clsx('font-display text-[12px] uppercase', on ? 'text-white' : 'text-mute')}>{st ? stageTabLabel(st, bucketIndex) : 'Бонусы'}</span>
-              <span className={clsx('num text-[10px] font-bold', locked ? 'text-mute' : on ? 'text-gold' : 'text-fog')}>{progress(st)}</span>
-              {locked && (
-                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-red-300" fill="none" stroke="currentColor" strokeWidth="3" aria-label="закрыт">
-                  <rect x="4" y="11" width="16" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                </svg>
+              {st && stagePhase(st) === 'open' && (
+                <span className={clsx('num text-[10px] font-bold', locked ? 'text-mute' : on ? 'text-gold' : 'text-fog')}>{progress(st)}</span>
               )}
+              {st && <PhaseChip stage={st} compact />}
               {dirty(st) && <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-label="не сохранено" />}
             </button>
           );
@@ -829,6 +844,61 @@ function PhoneTabs({
         ↻
       </button>
       {action}
+    </div>
+  );
+}
+
+// =============================================================================== статус стейджа
+
+/** Индикатор стейджа на табе: OPEN с живым таймером до lock_at, LOCKED, FINISHED, SOON */
+function PhaseChip({ stage, compact }: { stage: Stage; compact?: boolean }) {
+  const phase = stagePhase(stage);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (phase !== 'open') return;
+    const id = setInterval(() => tick((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+  const m = PHASE_META[phase];
+  return (
+    <span
+      className={clsx('num inline-flex items-center gap-1 whitespace-nowrap rounded-sm border font-bold uppercase', compact ? 'px-1 text-[9px] leading-[14px]' : 'px-1.5 py-px text-[10px] tracking-[0.06em]', m.tone)}
+      title={m.label}
+    >
+      {phase === 'open' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald" aria-hidden />}
+      {phase === 'open' ? shortCountdown(stage.lock_at) : m.short}
+    </span>
+  );
+}
+
+/** Стейдж ещё не сформирован: слоты ожидания вместо сетки */
+function UpcomingStage({ bundle, stage, compact }: { bundle: TournamentBundle; stage: Stage; compact?: boolean }) {
+  const prev = [...bundle.stages].filter((s) => s.ord < stage.ord).sort((a, b) => b.ord - a.ord)[0];
+  const bucketIndex = (st: Stage) => bundle.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length;
+  const slots = stage.kind === 'swiss' ? stage.team_count : bundle.matches.filter((m) => m.stage_id === stage.id && m.round === 1).length * 2;
+  return (
+    <div className={clsx('warm-board flex flex-col items-center justify-center rounded border border-[#3d2c1f] text-center', compact ? 'h-full gap-3 p-3' : 'gap-4 p-6 sm:p-10')}>
+      <span className="rounded-sm border border-sky/40 bg-sky/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-sky">SOON</span>
+      <div>
+        <div className={clsx('font-display uppercase tracking-[0.04em] text-[#f3e6d2]', compact ? 'text-[15px]' : 'text-xl')}>Ожидает итогов предыдущего этапа</div>
+        <p className={clsx('mx-auto mt-1 max-w-md text-[#b89a7a]', compact ? 'text-[12px]' : 'text-sm')}>
+          {prev ? (
+            <>
+              Состав сформируется после завершения «{stageTabLabel(prev, bucketIndex(prev))}»: прошедшие команды + приглашённые на этап. Тогда приём откроется до своего дедлайна.
+            </>
+          ) : (
+            'Администратор ещё не опубликовал состав этапа.'
+          )}
+        </p>
+      </div>
+      <div className={clsx('grid gap-1.5', slots > 8 ? 'grid-cols-8' : 'grid-cols-4')} aria-hidden>
+        {Array.from({ length: Math.min(slots || 8, 16) }).map((_, i) => (
+          <span key={i} className={clsx('grid place-items-center rounded border border-dashed border-[#6b5236] font-display text-[#c9a36b]', compact ? 'h-8 w-8 text-sm' : 'h-10 w-10 text-base')}>
+            ?
+          </span>
+        ))}
+      </div>
+      <div className="num text-[11px] text-[#9c8064]">Дедлайн этапа (план): {new Date(stage.lock_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
     </div>
   );
 }

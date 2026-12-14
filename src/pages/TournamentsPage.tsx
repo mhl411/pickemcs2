@@ -8,6 +8,7 @@ import { useAsync } from '../hooks/useAsync';
 import { useCountdown } from '../hooks/useCountdown';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { TIER_LABEL } from '../lib/tiers';
+import { stageClosed } from '../lib/stage-phase';
 import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { TierBadge } from '../components/club';
@@ -20,7 +21,7 @@ import type { PoolInfo, Stage, Team, Tournament, TournamentBundle } from '../lib
  * формат и статус, одна строка «что ждёт внутри», полоса участников и крупный призовой фонд.
  */
 
-const isLocked = (s: Stage) => s.status === 'locked' || s.status === 'settled' || Date.now() >= Date.parse(s.lock_at);
+const isLocked = stageClosed;
 const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
 
 export function TournamentsPage() {

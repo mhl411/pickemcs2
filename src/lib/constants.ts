@@ -76,6 +76,14 @@ export const REGIONS = ['EU', 'CIS', 'NA', 'SA', 'ASIA', 'OCE', 'MENA'] as const
 
 /** Коды ошибок сервера → человеческие сообщения */
 export const ERROR_TEXT: Record<string, string> = {
+  STAGE_NOT_READY: 'Этап ожидает итогов предыдущего — состав ещё не сформирован',
+  STAGE_NOT_LOCKED: 'Этап ещё принимает прогнозы — дождитесь дедлайна',
+  STAGE_RESULTS_INCOMPLETE: 'Итоги этапа внесены не полностью',
+  NEXT_STAGE_SIZE: 'Число прошедших и приглашённых команд не совпадает с размером следующего этапа',
+  NEXT_STAGE_HAS_PICKS: 'В следующем этапе уже есть прогнозы — состав менять нельзя',
+  INVITED_ALREADY_ADVANCED: 'Приглашённая команда уже прошла из этого этапа',
+  LOCK_IN_PAST: 'Дедлайн этапа должен быть в будущем, чтобы открыть приём',
+  ADVANCE_FROM_PLAYOFFS: 'Плей-офф — последний этап, проталкивать некуда',
   LOGO_TOO_LARGE: 'Файл эмблемы больше 150 КБ — сожмите или используйте SVG',
   LOGO_BAD_TYPE: 'Поддерживаются SVG, PNG, WebP, AVIF и JPEG',
   LOGO_READ_FAILED: 'Не удалось прочитать файл эмблемы',

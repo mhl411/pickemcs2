@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { DEFAULT_TIER_PCTS, TIER_LABEL, TIER_TONE } from '../lib/tiers';
+import { PHASE_META, stagePhase } from '../lib/stage-phase';
 import { Badge, Button, Empty, Field, Loader, Modal, Panel, SectionTitle, Tabs, Toggle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { FORMAT_LABEL, RESULT_LABEL, roundLabel, stageTabLabel } from '../lib/constants';
@@ -424,23 +425,37 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
     <Panel className="p-4">
       <div className="flex flex-wrap items-end gap-3">
         <Badge className="border-gold/40 bg-gold/10 text-gold">{stageTabLabel(stage, bucketIndex)}</Badge>
+        <Badge className={PHASE_META[stagePhase(stage)].tone}>{PHASE_META[stagePhase(stage)].short}</Badge>
         <Field label="Название" className="min-w-[220px] flex-1">
           <input className="field" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
         </Field>
         <Field label="Lock (дедлайн)">
           <input type="datetime-local" className="field" value={toLocalInput(meta.lock_at)} onChange={(e) => setMeta({ ...meta, lock_at: fromLocalInput(e.target.value) })} />
         </Field>
-        <Field label="Приём прогнозов">
+        <Field label="Статус стейджа">
           <select className="field" value={meta.status} onChange={(e) => setMeta({ ...meta, status: e.target.value as StageStatus })}>
-            <option value="draft">Черновик — скрыт</option>
-            <option value="open">Прогнозы открыты</option>
-            <option value="locked">Прогнозы закрыты</option>
-            <option value="settled" disabled>
-              settled — рассчитан
-            </option>
+            <option value="draft">UPCOMING — ждёт состав</option>
+            <option value="open">OPEN — приём до lock</option>
+            <option value="locked">LOCKED — заморожен</option>
+            <option value="settled">FINISHED — итоги зафиксированы</option>
           </select>
         </Field>
-        <Button variant="outline" loading={busy === 'meta'} onClick={() => run('meta', () => api.admin.saveStage(stage.id, meta), 'Этап сохранён')}>
+        <Button
+          variant="outline"
+          loading={busy === 'meta'}
+          onClick={() =>
+            run(
+              'meta',
+              async () => {
+                const { status, lock_at, ...rest } = meta;
+                await api.admin.saveStage(stage.id, rest);
+                // статус и дедлайн — через серверную проверку (состав, lock в будущем, полнота итогов)
+                if (status !== stage.status || lock_at !== stage.lock_at) await api.admin.setStage(stage.id, status, lock_at);
+              },
+              'Этап сохранён',
+            )
+          }
+        >
           Сохранить
         </Button>
       </div>
@@ -570,6 +585,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
           </Button>
         </div>
       )}
+      <AdvancePanel stage={stage} b={b} teams={teams} teamMap={teamMap} reload={reload} />
     </Panel>
   );
 }
@@ -1247,5 +1263,131 @@ function SettlementPreviewPanel({ tournamentId, settled }: { tournamentId: strin
         </div>
       )}
     </Panel>
+  );
+}
+
+// =========================================================================== проталкивание стейджа
+
+/**
+ * Завершить стейдж и протолкнуть прошедшие команды в следующий (RPC advance_tournament_stage):
+ * 3-0 и 3-1/3-2 этого этапа + приглашённые команды → состав следующего; следующий открывается до своего lock_at.
+ */
+function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: TournamentBundle; teams: Team[]; teamMap: Map<string, Team>; reload: () => Promise<void> }) {
+  const { toast, fail } = useApp();
+  const next = [...b.stages].filter((s) => s.ord > stage.ord).sort((a, c) => a.ord - c.ord)[0];
+  const [invited, setInvited] = useState<string[]>([]);
+  const [lockAt, setLockAt] = useState(next?.lock_at ?? '');
+  const [openNext, setOpenNext] = useState(true);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const phase = stagePhase(stage);
+  const settledT = !!b.tournament.settled_at;
+
+  const results = b.swissResults.filter((r) => r.stage_id === stage.id);
+  const advanced = results.filter((r) => r.bucket === '3-0' || r.bucket === 'advance').map((r) => r.team_id);
+  const complete = stage.kind === 'swiss' ? results.length === stage.team_count : b.matches.filter((m) => m.stage_id === stage.id).every((m) => m.winner);
+  const need = !next ? 0 : next.kind === 'swiss' ? next.team_count : b.matches.filter((m) => m.stage_id === next.id && m.round === 1).length * 2;
+  const have = advanced.length + invited.length;
+  const bucketIndex = (st: Stage) => b.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length;
+  // приглашаются команды, не игравшие этот этап
+  const played = new Set(b.stageTeams.filter((x) => x.stage_id === stage.id).map((x) => x.team_id));
+  const pool = teams.filter((t) => !played.has(t.id) && !invited.includes(t.id) && (!q || `${t.name} ${t.tag}`.toLowerCase().includes(q.toLowerCase())));
+
+  if (phase === 'finished' || settledT) {
+    return (
+      <div className="mt-4 rounded border border-line bg-ink/50 px-3 py-2 text-xs text-mute">
+        Этап завершён (FINISHED){next ? ` · следующий: ${stageTabLabel(next, bucketIndex(next))} — ${PHASE_META[stagePhase(next)].short}` : ''}.
+      </div>
+    );
+  }
+
+  const go = async () => {
+    setBusy(true);
+    try {
+      if (next) {
+        const r = await api.admin.advanceStage(stage.id, invited, lockAt || null, openNext);
+        toast(`Проталкивание: ${r.advanced} прошли + ${r.invited} приглашены → ${stageTabLabel(next, bucketIndex(next))}`, 'success');
+      } else {
+        await api.admin.setStage(stage.id, 'settled');
+        toast('Этап завершён — можно запускать расчёт турнира', 'success');
+      }
+      setInvited([]);
+      await reload();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 rounded border border-gold/30 bg-gold/[0.04] p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="label text-gold">{next ? `Завершить и протолкнуть в «${stageTabLabel(next, bucketIndex(next))}»` : 'Завершить последний этап'}</span>
+        <span className="ml-auto text-xs text-mute">
+          {phase === 'open' ? 'Сначала дождитесь lock этапа' : complete ? 'Итоги внесены ✓' : 'Внесите итоги этапа (вкладка «Результаты и расчёт»)'}
+        </span>
+      </div>
+      {next && stage.kind === 'swiss' && (
+        <div className="mt-2 grid gap-3 lg:grid-cols-2">
+          <div>
+            <div className="mb-1 text-xs text-mute">
+              Прошли (3-0 и 3-1/3-2): <b className="num text-fog">{advanced.length}</b> · приглашены: <b className="num text-fog">{invited.length}</b> · нужно:{' '}
+              <b className={clsx('num', have === need ? 'text-emerald' : 'text-gold')}>
+                {have}/{need}
+              </b>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {advanced.map((id) => (
+                <span key={id} className="inline-flex items-center gap-1 rounded-sm border border-emerald/30 bg-emerald/10 px-1.5 py-0.5 text-xs text-emerald">
+                  <TeamLogo team={teamMap.get(id)} size={16} plate={false} /> {teamMap.get(id)?.tag}
+                </span>
+              ))}
+              {invited.map((id) => (
+                <button
+                  key={id}
+                  onClick={() => setInvited((x) => x.filter((y) => y !== id))}
+                  className="inline-flex items-center gap-1 rounded-sm border border-sky/40 bg-sky/10 px-1.5 py-0.5 text-xs text-sky hover:border-ruby/60"
+                  title="Убрать приглашение"
+                >
+                  <TeamLogo team={teamMap.get(id)} size={16} plate={false} /> {teamMap.get(id)?.tag} ✕
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <input className="field h-10 py-1" placeholder="Пригласить команду: поиск…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="mt-1 flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+              {pool.slice(0, 40).map((t) => (
+                <button
+                  key={t.id}
+                  disabled={have >= need}
+                  onClick={() => setInvited((x) => [...x, t.id])}
+                  className="rounded-sm border border-line px-1.5 py-0.5 text-xs text-fog hover:border-sky/60 disabled:opacity-40"
+                >
+                  + {t.tag}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        {next && (
+          <>
+            <Field label={`Lock «${stageTabLabel(next, bucketIndex(next))}»`}>
+              <input type="datetime-local" className="field" value={toLocalInput(lockAt)} onChange={(e) => setLockAt(fromLocalInput(e.target.value))} />
+            </Field>
+            <label className="flex items-center gap-2 pb-3 text-sm text-fog">
+              <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={openNext} onChange={(e) => setOpenNext(e.target.checked)} />
+              Сразу открыть приём (OPEN)
+            </label>
+          </>
+        )}
+        <Button className="ml-auto" loading={busy} disabled={phase === 'open' || !complete || (!!next && stage.kind === 'swiss' && have !== need)} onClick={go}>
+          {next ? 'Зафиксировать итоги и протолкнуть' : 'Зафиксировать итоги (FINISHED)'}
+        </Button>
+      </div>
+    </div>
   );
 }

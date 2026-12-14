@@ -161,7 +161,8 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       return e ?? { entry_id: null, swiss: [], playoffs: [], bonus: [], score: null };
     },
     async submitStage(stageId, picks) {
-      await rpc('submit_pickem', { p_stage_id: stageId, p_picks: picks });
+      // save_stage_picks: сервер проверяет фазу стейджа (OPEN) и lock_at
+      await rpc('save_stage_picks', { p_stage_id: stageId, p_picks: picks });
     },
     async submitBonus(tournamentId, answers) {
       await rpc('submit_bonus_answers', { p_tournament_id: tournamentId, p_answers: answers });
@@ -247,6 +248,12 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       },
       async saveStage(id, patch) {
         must(await sb.from('stages').update(patch).eq('id', id));
+      },
+      async setStage(stageId, status, lockAt) {
+        await rpc('admin_set_stage', { p_stage_id: stageId, p_status: status, p_lock_at: lockAt ?? null });
+      },
+      async advanceStage(stageId, invited, nextLockAt, openNext) {
+        return rpc('advance_tournament_stage', { p_stage_id: stageId, p_invited: invited, p_next_lock_at: nextLockAt, p_open_next: openNext });
       },
       async setStageTeams(stageId, teamIds) {
         const current = (must(await sb.from('stage_teams').select('team_id').eq('stage_id', stageId)) as any[]).map(

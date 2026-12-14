@@ -66,9 +66,6 @@ select s.id, 'winter-clash-2026', 'Winter Clash 2026', 'LAN · Арена', 'upc
  where not exists (select 1 from public.tournaments where slug = 'winter-clash-2026')
  order by s.starts_at desc limit 1;
 
-update public.stages s set status = 'open'
-  from public.tournaments t
- where t.id = s.tournament_id and t.slug = 'winter-clash-2026';
 
 -- Формат major: Stage 1, 2, 3 (швейцарка) + Playoffs (ord 4) — создаются триггером
 -- Stage 1 — 16 команд
@@ -82,37 +79,11 @@ select s.id, tm.id, x.seed
   join public.teams tm on tm.tag = x.tag
 on conflict do nothing;
 
--- Stage 2 — 16 команд (демо-состав)
-insert into public.stage_teams (stage_id, team_id, seed)
-select s.id, tm.id, x.seed
-  from public.stages s
-  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026' and s.ord = 2
-  join (values ('FUR',1),('FLC',2),('AST',3),('TL',4),('3DM',5),('PAIN',6),('VP',7),('HER',8),
-               ('COL',9),('MIBR',10),('LGC',11),('BIG',12),('GL',13),('EF',14),('NRG',15),('B8',16)) as x(tag, seed)
-    on true
-  join public.teams tm on tm.tag = x.tag
-on conflict do nothing;
-
--- Stage 3 — 16 команд (демо-состав)
-insert into public.stage_teams (stage_id, team_id, seed)
-select s.id, tm.id, x.seed
-  from public.stages s
-  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026' and s.ord = 3
-  join (values ('VIT',1),('MOUZ',2),('TS',3),('NAVI',4),('FAZE',5),('G2',6),('MGLZ',7),('AUR',8),
-               ('FUR',9),('FLC',10),('AST',11),('TL',12),('3DM',13),('PAIN',14),('VP',15),('HER',16)) as x(tag, seed)
-    on true
-  join public.teams tm on tm.tag = x.tag
-on conflict do nothing;
-
--- Playoffs — пары четвертьфиналов (демо)
-update public.playoff_matches m
-   set team_a = ta.id, team_b = tb.id
-  from public.stages s
-  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026',
-       (values (1,'VIT','FUR'),(2,'MGLZ','G2'),(3,'TS','FAZE'),(4,'NAVI','MOUZ')) as x(slot, a, b),
-       public.teams ta, public.teams tb
- where m.stage_id = s.id and s.ord = 4 and m.round = 1 and m.slot = x.slot
-   and ta.tag = x.a and tb.tag = x.b;
+-- Stage I открыт; Stage II / III и Playoffs — UPCOMING: их состав формирует
+-- advance_tournament_stage после итогов предыдущего стейджа (+ приглашённые команды этапа)
+update public.stages s set status = 'open'
+  from public.tournaments t
+ where t.id = s.tournament_id and t.slug = 'winter-clash-2026' and s.ord = 1;
 
 -- Бонусные вопросы
 with t as (select id, starts_at from public.tournaments where slug = 'winter-clash-2026'),

@@ -23,6 +23,7 @@ import type {
   Season,
   SettleSummary,
   Stage,
+  StageStatus,
   SwissBucket,
   SwissMatch,
   Team,
@@ -48,6 +49,10 @@ export interface AdminApi {
   deleteTournament(id: string): Promise<void>;
   saveStage(id: string, patch: Partial<Pick<Stage, 'name' | 'lock_at' | 'status' | 'team_count' | 'slots_30' | 'slots_adv' | 'slots_03'>>): Promise<void>;
   setStageTeams(stageId: string, teamIds: string[]): Promise<void>;
+  /** дедлайн и статус стейджа (UPCOMING=draft / OPEN / LOCKED / FINISHED=settled), RPC admin_set_stage */
+  setStage(stageId: string, status: StageStatus, lockAt?: string | null): Promise<void>;
+  /** завершить стейдж и протолкнуть прошедшие команды (+ приглашённые) в следующий, RPC advance_tournament_stage */
+  advanceStage(stageId: string, invited: string[], nextLockAt: string | null, openNext: boolean): Promise<{ next: string | null; advanced: number; invited: number }>;
   setMatchTeams(matchId: string, teamA: string | null, teamB: string | null): Promise<void>;
   setMatchWinner(matchId: string, teamId: string | null): Promise<void>;
   setMatchScore(matchId: string, scoreA: number | null, scoreB: number | null): Promise<void>;

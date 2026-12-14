@@ -33,12 +33,13 @@ import type {
 import type { AccountSummary, PickemHistoryRow, PickemStageHistory, StagePickDetail, VerificationStatus } from './types';
 import { uuid } from './format';
 import { DEFAULT_TIER_PCTS, tierDistribution } from './tiers';
+import { stageClosed, stagePhase } from './stage-phase';
 import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './demo-world';
 
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 interface DemoDB {
-  v: 9;
+  v: 10;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -102,6 +103,8 @@ function addTournament(
   };
   db.tournaments.push(t);
   const { stages, matches } = createStructure(t, o.played ? 'locked' : 'open');
+  // поэтапный цикл: открыт только первый стейдж, следующие — UPCOMING до итогов предыдущего
+  if (!o.played) stages.forEach((st, i) => i > 0 && (st.status = 'draft'));
   db.stages.push(...stages);
   db.matches.push(...matches);
   const bucketStages = stages.filter((s) => s.kind === 'swiss');
@@ -150,7 +153,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 9,
+    v: 10,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -176,7 +179,6 @@ function seed(): DemoDB {
   };
 
   const S1 = ['3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'LVG', 'TYL', 'NRG', 'B8', 'WC', 'M80'];
-  const S2 = ['FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER', 'COL', 'MIBR', 'LGC', 'BIG', 'GL', 'EF', 'NRG', 'B8'];
   const S3 = ['VIT', 'MOUZ', 'TS', 'NAVI', 'FAZE', 'G2', 'MGLZ', 'AUR', 'FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER'];
 
   addTournament(db, {
@@ -185,7 +187,7 @@ function seed(): DemoDB {
   });
   addTournament(db, {
     slug: 'winter-clash-2026', name: 'Winter Clash 2026', startsIn: 3 * DAY + 5 * 3_600_000, base: 500000, location: 'LAN · Арена',
-    format: 'major', size: 8, rosters: [S1, S2, S3], firstRound: [['VIT', 'FUR'], ['MGLZ', 'G2'], ['TS', 'FAZE'], ['NAVI', 'MOUZ']], questions: true,
+    format: 'major', size: 8, rosters: [S1], questions: true,
   });
   addTournament(db, {
     slug: 'spring-league-2027', name: 'Spring League 2027', startsIn: 9 * DAY, base: 200000, location: 'Online · Лига',
@@ -198,7 +200,7 @@ function seed(): DemoDB {
   });
   addTournament(db, {
     slug: 'legends-invitational', name: 'Legends Invitational', startsIn: 21 * DAY, base: 1500000, vip: true, location: 'VIP · Закрытый',
-    format: 'major', size: 8, rosters: [S3, S3, S3], firstRound: [['VIT', 'AUR'], ['MOUZ', 'MGLZ'], ['TS', 'G2'], ['NAVI', 'FAZE']],
+    format: 'major', size: 8, rosters: [S3],
   });
 
   db.withdrawals = [
@@ -215,7 +217,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 9) return db;
+      if (db.v === 10) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
@@ -259,7 +261,16 @@ export function createDemoApi(): Api {
     if (!db.session) throw new Error('AUTH_REQUIRED');
   };
   const entryFor = (tid: string) => (db.entries[tid] ??= { swiss: [], playoffs: [], bonus: [] });
-  const stageLocked = (s: Stage) => s.status === 'locked' || s.status === 'settled' || Date.now() >= Date.parse(s.lock_at);
+  const stageLocked = stageClosed;
+
+  const demoStageReady = (s: Stage) =>
+    s.kind === 'swiss'
+      ? db.stageTeams.filter((x) => x.stage_id === s.id).length === s.team_count
+      : db.matches.filter((m) => m.stage_id === s.id && m.round === 1).every((m) => m.team_a && m.team_b);
+  const demoResultsComplete = (s: Stage) =>
+    s.kind === 'swiss'
+      ? db.swissResults.filter((r) => r.stage_id === s.id).length === s.team_count
+      : db.matches.filter((m) => m.stage_id === s.id).every((m) => m.winner);
 
   // ----------------------------------------------------------- демо-расчёты профиля
   const teamById = (id: string) => db.teams.find((t) => t.id === id);
@@ -470,6 +481,7 @@ export function createDemoApi(): Api {
       needSession();
       const stage = db.stages.find((s) => s.id === stageId);
       if (!stage) throw new Error('STAGE_NOT_FOUND');
+      if (stagePhase(stage) === 'upcoming') throw new Error('STAGE_NOT_READY');
       if (stageLocked(stage)) throw new Error('STAGE_LOCKED');
       const t = db.tournaments.find((x) => x.id === stage.tournament_id)!;
       if (t.is_vip && tierFor(db.club.streak) !== 'legend') throw new Error('VIP_ONLY');
@@ -619,6 +631,51 @@ export function createDemoApi(): Api {
         const s = db.stages.find((x) => x.id === id)!;
         Object.assign(s, patch);
         commit();
+      },
+      async setStage(stageId, status, lockAt) {
+        // зеркало admin_set_stage
+        const s = db.stages.find((x) => x.id === stageId);
+        if (!s) throw new Error('STAGE_NOT_FOUND');
+        if (lockAt) s.lock_at = lockAt;
+        if (status === 'open' && !demoStageReady(s)) throw new Error('STAGE_NOT_READY');
+        if (status === 'open' && Date.parse(s.lock_at) <= Date.now()) throw new Error('LOCK_IN_PAST');
+        if (status === 'settled' && !demoResultsComplete(s)) throw new Error('STAGE_RESULTS_INCOMPLETE');
+        s.status = status;
+        commit();
+      },
+      async advanceStage(stageId, invited, nextLockAt, openNext) {
+        // зеркало advance_tournament_stage
+        const s = db.stages.find((x) => x.id === stageId);
+        if (!s) throw new Error('STAGE_NOT_FOUND');
+        if (Date.now() < Date.parse(s.lock_at) && s.status !== 'locked') throw new Error('STAGE_NOT_LOCKED');
+        if (!demoResultsComplete(s)) throw new Error('STAGE_RESULTS_INCOMPLETE');
+        const next = db.stages.filter((x) => x.tournament_id === s.tournament_id && x.ord > s.ord).sort((a, b) => a.ord - b.ord)[0];
+        if (next && s.kind !== 'swiss') throw new Error('ADVANCE_FROM_PLAYOFFS');
+        const seedOf = (id: string) => db.stageTeams.find((x) => x.stage_id === s.id && x.team_id === id)?.seed ?? 99;
+        const adv = db.swissResults
+          .filter((r) => r.stage_id === s.id && (r.bucket === '3-0' || r.bucket === 'advance'))
+          .sort((a, b) => Number(b.bucket === '3-0') - Number(a.bucket === '3-0') || seedOf(a.team_id) - seedOf(b.team_id))
+          .map((r) => r.team_id);
+        if (invited.some((x) => adv.includes(x))) throw new Error('INVITED_ALREADY_ADVANCED');
+        const ids = [...adv, ...invited];
+        if (next) {
+          if (next.kind === 'swiss') {
+            if (ids.length !== next.team_count) throw new Error('NEXT_STAGE_SIZE');
+            db.stageTeams = [...db.stageTeams.filter((x) => x.stage_id !== next.id), ...ids.map((team_id, i) => ({ stage_id: next.id, team_id, seed: i + 1 }))];
+          } else {
+            const first = db.matches.filter((m) => m.stage_id === next.id && m.round === 1).sort((a, b) => a.slot - b.slot);
+            if (ids.length !== first.length * 2) throw new Error('NEXT_STAGE_SIZE');
+            first.forEach((m, k) => Object.assign(m, { team_a: ids[k], team_b: ids[ids.length - 1 - k], winner: null, score_a: null, score_b: null }));
+          }
+          if (nextLockAt) next.lock_at = nextLockAt;
+          if (openNext) {
+            if (Date.parse(next.lock_at) <= Date.now()) throw new Error('LOCK_IN_PAST');
+            next.status = 'open';
+          }
+        }
+        s.status = 'settled';
+        commit();
+        return { next: next?.id ?? null, advanced: adv.length, invited: invited.length };
       },
       async setStageTeams(stageId, teamIds) {
         db.stageTeams = [

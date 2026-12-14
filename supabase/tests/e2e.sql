@@ -92,6 +92,44 @@ grant select on ids to authenticated;
 select s1, s2, s3, s4, t from ids \gset
 
 -- ---------------------------------------------------------------------
+-- Сценарий «полная сетка»: составы Stage II / III и пары плей-офф заданы заранее
+-- (в сиде они UPCOMING — формируются по ходу турнира через advance_tournament_stage)
+-- ---------------------------------------------------------------------
+-- Stage 2 — 16 команд (демо-состав)
+insert into public.stage_teams (stage_id, team_id, seed)
+select s.id, tm.id, x.seed
+  from public.stages s
+  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026' and s.ord = 2
+  join (values ('FUR',1),('FLC',2),('AST',3),('TL',4),('3DM',5),('PAIN',6),('VP',7),('HER',8),
+               ('COL',9),('MIBR',10),('LGC',11),('BIG',12),('GL',13),('EF',14),('NRG',15),('B8',16)) as x(tag, seed)
+    on true
+  join public.teams tm on tm.tag = x.tag
+on conflict do nothing;
+
+-- Stage 3 — 16 команд (демо-состав)
+insert into public.stage_teams (stage_id, team_id, seed)
+select s.id, tm.id, x.seed
+  from public.stages s
+  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026' and s.ord = 3
+  join (values ('VIT',1),('MOUZ',2),('TS',3),('NAVI',4),('FAZE',5),('G2',6),('MGLZ',7),('AUR',8),
+               ('FUR',9),('FLC',10),('AST',11),('TL',12),('3DM',13),('PAIN',14),('VP',15),('HER',16)) as x(tag, seed)
+    on true
+  join public.teams tm on tm.tag = x.tag
+on conflict do nothing;
+
+-- Playoffs — пары четвертьфиналов (демо)
+update public.playoff_matches m
+   set team_a = ta.id, team_b = tb.id
+  from public.stages s
+  join public.tournaments t on t.id = s.tournament_id and t.slug = 'winter-clash-2026',
+       (values (1,'VIT','FUR'),(2,'MGLZ','G2'),(3,'TS','FAZE'),(4,'NAVI','MOUZ')) as x(slot, a, b),
+       public.teams ta, public.teams tb
+ where m.stage_id = s.id and s.ord = 4 and m.round = 1 and m.slot = x.slot
+   and ta.tag = x.a and tb.tag = x.b;
+
+update public.stages set status = 'open' where tournament_id = :'t';
+
+-- ---------------------------------------------------------------------
 -- Подписки: u2 — Veteran (2 мес.), u3 — Elite (4 мес., 1 щит), u5 — Contender, u4 — без подписки
 -- ---------------------------------------------------------------------
 set role authenticated;
@@ -360,13 +398,13 @@ begin
 end $$;
 
 -- 16-командная сетка: согласованность через 4 раунда, игрок без подписки может сохранять
-update public.stages set status = 'open' where tournament_id = (select id from public.tournaments where slug = 'cup-16');
 with m as (select pm.id, row_number() over (order by pm.slot) as k
              from public.playoff_matches pm join public.stages s on s.id = pm.stage_id
              join public.tournaments t on t.id = s.tournament_id and t.slug = 'cup-16' where pm.round = 1),
      tm as (select id, row_number() over (order by name) as k from public.teams)
 update public.playoff_matches pm set team_a = (select id from tm where tm.k = m.k * 2 - 1), team_b = (select id from tm where tm.k = m.k * 2)
   from m where m.id = pm.id;
+update public.stages set status = 'open' where tournament_id = (select id from public.tournaments where slug = 'cup-16');
 set role authenticated;
 select tests.as_user(:'u4');
 select (public.submit_pickem(s.id, (
@@ -382,12 +420,12 @@ reset role;
 -- ---------------------------------------------------------------------
 insert into public.tournaments (season_id, slug, name, status, starts_at, ends_at, format, playoff_size, vip_entry_contribution_cents)
 select id, 'carry-a', 'Carry A', 'upcoming', now() + interval '1 hour', now() + interval '2 days', 'single_elim', 4, 1000 from public.seasons limit 1;
-update public.stages set status = 'open' where tournament_id = (select id from public.tournaments where slug = 'carry-a');
 with m as (select pm.id, pm.slot from public.playoff_matches pm join public.stages s on s.id = pm.stage_id
              join public.tournaments t on t.id = s.tournament_id and t.slug = 'carry-a' where pm.round = 1),
      tm as (select id, row_number() over (order by name) as k from public.teams)
 update public.playoff_matches pm set team_a = (select id from tm where tm.k = m.slot * 2 - 1), team_b = (select id from tm where tm.k = m.slot * 2)
   from m where m.id = pm.id;
+update public.stages set status = 'open' where tournament_id = (select id from public.tournaments where slug = 'carry-a');
 set role authenticated;
 select tests.as_user(:'u5');
 select public.submit_pickem(s.id, (
@@ -423,6 +461,82 @@ begin
   assert (select error_tier from public.entry_scores where tournament_id = v_a.id) = 3, 'тир 3 ошибки';
   assert (select sum(prize_cents) from public.entry_scores where tournament_id = v_a.id) + v_a.carryover_out_cents <= 900, 'инвариант';
 end $$;
+
+-- ---------------------------------------------------------------- жизненный цикл стейджей
+-- Stage I → (lock, итоги) → advance → Stage II открыт; будущие стейджи закрыты до итогов
+insert into public.tournaments (season_id, slug, name, status, starts_at, ends_at, format, playoff_size)
+select id, 'life-major', 'Life Major', 'upcoming', now() + interval '1 hour', now() + interval '10 days', 'major', 8 from public.seasons limit 1;
+select (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 1) as l1,
+       (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 2) as l2,
+       (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 4) as l4
+\gset
+-- Stage I: 16 команд, открыть без состава нельзя
+select tests.expect_error(format($q$update public.stages set status = 'open' where id = %L$q$, :'l1'), 'STAGE_NOT_READY');
+insert into public.stage_teams (stage_id, team_id, seed)
+select :'l1', id, row_number() over (order by name) from public.teams order by name limit 16;
+update public.stages set status = 'open', lock_at = now() + interval '1 hour' where id = :'l1';
+do $$ begin
+  assert public.stage_phase((select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 1)) = 'open', 'Stage I OPEN';
+  assert public.stage_phase((select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 2)) = 'upcoming', 'Stage II UPCOMING';
+end $$;
+
+set role authenticated;
+select tests.as_user(:'u2');
+select public.save_stage_picks(:'l1', tests.swiss_payload(:'l1'));
+-- будущий стейдж заранее не заполнить
+select tests.expect_error(format($q$select public.save_stage_picks(%L, '[]')$q$, :'l2'), 'STAGE_NOT_READY');
+select tests.expect_error(format($q$select public.submit_pickem(%L, '[]')$q$, :'l2'), 'STAGE_LOCKED');
+-- админ не может протолкнуть стейдж, пока он принимает прогнозы
+select tests.as_user(:'admin');
+select tests.expect_error(format($q$select public.advance_tournament_stage(%L)$q$, :'l1'), 'STAGE_NOT_LOCKED');
+reset role;
+
+-- дедлайн Stage I: заморожен только Stage I
+update public.stages set lock_at = now() - interval '1 minute' where id = :'l1';
+set role authenticated;
+select tests.as_user(:'u2');
+select tests.expect_error(format('select public.save_stage_picks(%L, tests.swiss_payload(%L))', :'l1', :'l1'), 'STAGE_LOCKED');
+-- обход RPC тоже закрыт триггером таблицы прогнозов
+reset role;
+select tests.expect_error(format($q$insert into public.swiss_picks (entry_id, stage_id, team_id, bucket)
+  select e.id, %L, st.team_id, 'advance' from public.pickem_entries e, public.stage_teams st
+   where e.user_id = %L and st.stage_id = %L limit 1$q$, :'l1', :'u2', :'l1'), 'STAGE_LOCKED');
+
+-- итоги Stage I: сиды 1–2 → 3-0, 3–8 → 3-1/3-2, 9–10 → 0-3, 11–16 → вылет
+set role authenticated;
+select tests.as_user(:'admin');
+select tests.expect_error(format($q$select public.advance_tournament_stage(%L)$q$, :'l1'), 'STAGE_RESULTS_INCOMPLETE');
+select public.admin_set_swiss_results(:'l1', (select jsonb_agg(jsonb_build_object('team_id', team_id, 'bucket',
+  case when seed <= 2 then '3-0' when seed <= 8 then 'advance' when seed <= 10 then '0-3' else 'eliminated' end))
+  from public.stage_teams where stage_id = :'l1'));
+-- 8 прошли, а Stage II на 16 — без приглашённых нельзя
+select tests.expect_error(format($q$select public.advance_tournament_stage(%L, '{}', now() + interval '2 days')$q$, :'l1'), 'NEXT_STAGE_SIZE');
+-- + 8 приглашённых команд этапа (не из Stage I)
+select public.advance_tournament_stage(:'l1',
+  (select array_agg(id order by name) from (select id, name from public.teams
+     where id not in (select team_id from public.stage_teams where stage_id = :'l1') order by name limit 8) x),
+  now() + interval '2 days') as adv \gset
+reset role;
+\echo :adv
+do $$
+declare
+  v1 uuid := (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 1);
+  v2 uuid := (select s.id from public.stages s join public.tournaments t on t.id = s.tournament_id where t.slug = 'life-major' and s.ord = 2);
+begin
+  assert public.stage_phase(v1) = 'finished', 'Stage I FINISHED';
+  assert public.stage_phase(v2) = 'open', 'Stage II OPEN после проталкивания';
+  assert (select count(*) from public.stage_teams where stage_id = v2) = 16, 'в Stage II 16 команд';
+  assert (select seed from public.stage_teams st join public.swiss_results sr on sr.team_id = st.team_id and sr.stage_id = v1
+           where st.stage_id = v2 and sr.bucket = '3-0' order by seed limit 1) = 1, '3-0 сеются первыми';
+  assert (select count(*) from public.stage_teams st where st.stage_id = v2
+           and st.team_id in (select team_id from public.swiss_results where stage_id = v1 and bucket in ('3-0', 'advance'))) = 8, '8 прошедших';
+end $$;
+-- Stage II принимает прогнозы; пропущенный Stage I у u3 не мешает
+set role authenticated;
+select tests.as_user(:'u3');
+select (public.save_stage_picks(:'l2', tests.swiss_payload(:'l2')) ->> 'saved')::int = 10 as l2_ok \gset
+reset role;
+\if :l2_ok \else \echo 'FAIL: Stage II после проталкивания' \quit \endif
 
 -- ---------------------------------------------------------------- аккаунт / профиль
 set role authenticated;
