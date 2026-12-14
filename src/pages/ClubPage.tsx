@@ -16,7 +16,7 @@ export function ClubPage() {
   const { session, club, refreshClub, toast, fail } = useApp();
   const plans = useAsync(() => api.listPlans(), []);
   const tiers = useAsync(() => api.listTiers(), []);
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery('(max-width: 1023px)');
   const settings = useAsync(() => api.getClubSettings(), []);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);

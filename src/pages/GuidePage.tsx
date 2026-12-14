@@ -34,7 +34,7 @@ export function GuidePage() {
   );
 
   return (
-    <div className="phone-fit gap-1.5 md:space-y-3">
+    <div className="phone-fit gap-1.5 lg:gap-3">
       <div className="flex shrink-0 items-center gap-2">
         <SectionIcon name="guide" className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
         <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl">Гид от А до Я</h1>
@@ -43,7 +43,7 @@ export function GuidePage() {
         </Link>
       </div>
       <BriefingLayout fit briefing={briefing}>
-        <div className="flex min-h-0 flex-col gap-2 max-md:flex-1 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-3">
           <nav className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible" aria-label="Главы гида">
             {chapters.map((c, i) => (
               <button

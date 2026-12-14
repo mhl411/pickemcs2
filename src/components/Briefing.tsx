@@ -22,9 +22,14 @@ function useWide(query = '(min-width: 1280px)') {
 export function BriefingLayout({ briefing, children, fit }: { briefing: ReactNode; children: ReactNode; fit?: boolean }) {
   // fit: на телефоне раскладка тянется на всю высоту вкладки, рабочая зона — flex-1
   return (
-    <div className={clsx('grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]', fit && 'max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5')}>
-      <div className={clsx('order-2 min-w-0 xl:order-1', fit && 'max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col')}>{children}</div>
-      <aside className="order-1 min-w-0 xl:sticky xl:top-[84px] xl:order-2 xl:self-start">{briefing}</aside>
+    <div
+      className={clsx(
+        'grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]',
+        fit && 'flex min-h-0 flex-1 flex-col gap-1.5 xl:grid xl:grid-rows-[minmax(0,1fr)] xl:gap-3',
+      )}
+    >
+      <div className={clsx('order-2 min-w-0 xl:order-1', fit && 'flex min-h-0 flex-1 flex-col')}>{children}</div>
+      <aside className={clsx('order-1 min-w-0 xl:order-2', fit ? 'shrink-0 xl:min-h-0 xl:overflow-y-auto' : 'xl:sticky xl:top-[84px] xl:self-start')}>{briefing}</aside>
     </div>
   );
 }

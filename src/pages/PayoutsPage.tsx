@@ -26,7 +26,7 @@ export function PayoutsPage() {
   const [accountId, setAccountId] = useState('');
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery('(max-width: 1023px)');
   const [ptab, setPtab] = useState<'form' | 'history'>('form');
   // идемпотентность: один ключ на одну попытку заявки (повторный клик не создаст дубль)
   const [requestKey, setRequestKey] = useState(uuid);

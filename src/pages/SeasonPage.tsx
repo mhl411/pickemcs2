@@ -23,7 +23,7 @@ const MEDAL = [
 export function SeasonPage() {
   const { session, club } = useApp();
   const seasons = useAsync(() => api.listSeasons(), []);
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery('(max-width: 1023px)');
   const [seasonId, setSeasonId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -201,7 +201,7 @@ export function SeasonPage() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="phone-fit gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
           <SectionIcon name="season" className="h-5 w-5 text-gold" />
@@ -221,9 +221,9 @@ export function SeasonPage() {
         )}
       </div>
 
-      <BriefingLayout briefing={briefing}>
-      <div className="space-y-3">
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <BriefingLayout fit briefing={briefing}>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="grid shrink-0 gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* ---- подиум 2 · 1 · 3 ---- */}
         <div className="grid grid-cols-3 items-end gap-2 sm:gap-3">
           {podium.map((r, i) => {
@@ -272,7 +272,7 @@ export function SeasonPage() {
       </div>
 
       {/* ---- таблица ---- */}
-      <Panel className="overflow-hidden">
+      <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {board.loading && !rows.length ? (
           <Loader />
         ) : !rows.length ? (
@@ -280,9 +280,9 @@ export function SeasonPage() {
             <Empty title="Таблица пуста">Очки появятся после расчёта первого турнира сезона.</Empty>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
             <table className="w-full min-w-[640px] text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b border-line bg-[#0b0f17] text-left">
                   <th className="label px-3 py-2.5 font-normal">#</th>
                   <th className="label px-2 py-2.5 font-normal">Прогнозист</th>
@@ -328,7 +328,7 @@ export function SeasonPage() {
           </div>
         )}
       </Panel>
-      <p className="text-[11px] text-mute">
+      <p className="shrink-0 truncate text-[11px] text-mute">
         Очки: 3:0 / 0:3 — {season.pts_swiss_30}, 3:1·3:2 — {season.pts_swiss_advance}, плей-офф {season.pts_playoff_qf}·{season.pts_playoff_sf}·{season.pts_playoff_final}; множители
         этапов ×{season.stage_multipliers.join(' / ×')}. Топ-{season.payout_table.length} делит фонд: {season.payout_table.map((p) => `${p}%`).join(' · ')}.
       </p>

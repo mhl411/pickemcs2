@@ -57,7 +57,7 @@ export function TournamentPage() {
   const [saving, setSaving] = useState(false);
   const [, tick] = useState(0);
   // телефон: экран вкладки без скролла страницы — своя компоновка
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery('(max-width: 1023px)');
   const [swissView, setSwissView] = useState<'picks' | 'tree'>('picks');
   const [infoOpen, setInfoOpen] = useState(false);
 
@@ -272,8 +272,9 @@ export function TournamentPage() {
   }
 
   return (
-    <div className="space-y-3 pb-6">
+    <div className="phone-fit gap-2">
       <TopBar
+        onInfo={() => setInfoOpen(true)}
         bundle={b}
         pool={pool.data ?? null}
         tabs={tabs}
@@ -296,9 +297,16 @@ export function TournamentPage() {
         }
       />
 
-      {/* ---- Рабочая зона этапа ---- */}
+      {/* ---- Рабочая зона этапа: занимает остаток экрана, длинные сетки листаются внутри ---- */}
       <AnimatePresence mode="wait">
-        <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+        <motion.div
+          key={tab}
+          className="min-h-0 flex-1 overflow-auto overscroll-contain"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+        >
           {stage ? (
             <StageView
               bundle={b}
@@ -317,15 +325,17 @@ export function TournamentPage() {
         </motion.div>
       </AnimatePresence>
 
-      {/* ---- Детали: ниже рабочей зоны ---- */}
-      <div className="grid grid-cols-1 items-start gap-3 pt-3 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 space-y-3">
-          <ParticipationCard isVip={t.is_vip} vipBlocked={vipBlocked} />
-          {entry.data?.score && <ScoreCard score={entry.data.score} />}
-          <RulesCard season={seasons.data?.find((x) => x.id === t.season_id) ?? null} />
+      {/* ---- Детали: участие, ваш итог, банк по тирам и очки — в окне «Призы и правила» ---- */}
+      <Modal open={infoOpen} onClose={() => setInfoOpen(false)} title={`${t.name} · призы и правила`} wide>
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="min-w-0 space-y-3">
+            <ParticipationCard isVip={t.is_vip} vipBlocked={vipBlocked} />
+            {entry.data?.score && <ScoreCard score={entry.data.score} />}
+            <RulesCard season={seasons.data?.find((x) => x.id === t.season_id) ?? null} always />
+          </div>
+          <div className="min-w-0">{pool.data && <PrizePool pool={pool.data} />}</div>
         </div>
-        <div className="min-w-0">{pool.data && <PrizePool pool={pool.data} />}</div>
-      </div>
+      </Modal>
     </div>
   );
 }
@@ -427,7 +437,7 @@ function StageView({
             onChange={setPlayoff}
             locked={locked}
             onReject={(m) => toast(m)}
-            compact={!!phoneView}
+            compact={!!phoneView || bundle.matches.filter((m) => m.stage_id === stage.id && m.round === 1).length >= 8}
           />
         </div>
       )}
@@ -473,6 +483,7 @@ function TopBar({
   stageLocked,
   phase,
   step,
+  onInfo,
   onReload,
   resultsToggle,
   actions,
@@ -490,6 +501,7 @@ function TopBar({
   stageLocked: boolean;
   phase?: import('../../lib/stage-phase').StagePhase;
   step?: Step;
+  onInfo?: () => void;
   onReload: () => void;
   resultsToggle: { value: boolean; set: (v: boolean) => void } | null;
   actions: ReactNode;
@@ -606,8 +618,14 @@ function TopBar({
           {step ? step.text : phase ? PHASE_META[phase].label : stageLocked ? 'Прогнозы закрыты' : 'Прогнозы открыты'}
         </span>
         <span className="text-mute">{FORMAT_LABEL[bundle.tournament.format]}</span>
+        {onInfo && (
+          <button onClick={onInfo} className="ml-auto flex items-center gap-1.5 rounded-sm border border-line px-2 py-0.5 font-semibold text-fog hover:border-gold/60 hover:text-white">
+            <span className="grid h-4 w-4 place-items-center rounded-full border border-current text-[10px]">i</span>
+            Призы и правила
+          </button>
+        )}
         {resultsToggle && (
-          <label className="ml-auto flex cursor-pointer items-center gap-2 text-fog">
+          <label className={clsx('flex cursor-pointer items-center gap-2 text-fog', !onInfo && 'ml-auto')}>
             <input type="checkbox" className="h-4 w-4 accent-[#10B981]" checked={resultsToggle.value} onChange={(e) => resultsToggle.set(e.target.checked)} />
             Показать результаты
           </label>

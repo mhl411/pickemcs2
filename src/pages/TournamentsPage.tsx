@@ -27,7 +27,7 @@ const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
 export function TournamentsPage() {
   const list = useAsync(() => api.listTournaments(), []);
   const teams = useAsync(() => api.listTeams(), []);
-  const phone = useMediaQuery('(max-width: 767px)');
+  const phone = useMediaQuery('(max-width: 1023px)');
   if (list.loading && !list.data) return <Loader />;
 
   const items = (list.data ?? []).filter((t) => t.status !== 'draft');
@@ -59,38 +59,33 @@ export function TournamentsPage() {
     );
   }
 
+  // десктоп: один экран — главный баннер целиком, остальные турниры плотными карточками во внутренней прокрутке
   return (
-    <BriefingLayout briefing={<TournamentsBriefing t={featured ?? null} />}>
-    <div className="space-y-3">
-      {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
-
-      {featured && (
-        <div className="grid grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px]">
-          <TournamentBanner t={featured} teamMap={teamMap} index={1} featured />
-          <SectionBanners />
+    <div className="phone-fit">
+      <BriefingLayout fit briefing={<TournamentsBriefing t={featured ?? null} />}>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          {!items.length && <Empty title="Пока нет турниров">Администратор скоро опубликует ближайший турнир.</Empty>}
+          {featured && (
+            <div className="grid shrink-0 grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px]">
+              <TournamentBanner t={featured} teamMap={teamMap} index={1} featured />
+              <div className="hidden 2xl:block">
+                <SectionBanners />
+              </div>
+            </div>
+          )}
+          {(rest.length > 0 || done.length > 0) && (
+            <div className="phone-scroll -mr-1 pr-1">
+              <div className="label mb-1.5">Другие турниры</div>
+              <div className="grid grid-cols-2 gap-2 2xl:grid-cols-3">
+                {[...rest, ...done].map((t) => (
+                  <PhoneTournamentRow key={t.id} t={t} teamMap={teamMap} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
-
-      {rest.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {rest.map((t, i) => (
-            <TournamentBanner key={t.id} t={t} teamMap={teamMap} index={i + 2} />
-          ))}
-        </div>
-      )}
-
-      {done.length > 0 && (
-        <div>
-          <div className="label mb-2">Завершённые</div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            {done.map((t, i) => (
-              <TournamentBanner key={t.id} t={t} teamMap={teamMap} index={rest.length + i + 2} />
-            ))}
-          </div>
-        </div>
-      )}
+      </BriefingLayout>
     </div>
-    </BriefingLayout>
   );
 }
 

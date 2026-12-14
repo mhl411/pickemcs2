@@ -45,7 +45,7 @@ export function AccountPage() {
   };
 
   return (
-    <div className="phone-fit gap-1.5 md:space-y-3">
+    <div className="phone-fit gap-1.5 lg:gap-3">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
         <div className="flex items-center gap-2">
           <UserIcon className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
@@ -58,10 +58,10 @@ export function AccountPage() {
       </div>
 
       <BriefingLayout fit briefing={<AccountBriefing a={a} bonusPct={club?.season_bonus_pct ?? 0} />}>
-        <div className="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 md:space-y-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-1.5 lg:gap-3">
           <ProfileHeader a={a} tierColor={tier?.color} />
 
-          <section className="rounded-md border border-line bg-[#11161F] max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
+          <section className="flex min-h-0 flex-1 flex-col rounded-md border border-line bg-[#11161F]">
             <Tabs<Tab>
               className="shrink-0 px-2 max-md:[&_button]:px-2.5 max-md:[&_button]:py-2 max-md:[&_button]:text-[12px]"
               value={tab}

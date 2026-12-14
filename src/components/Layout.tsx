@@ -79,7 +79,7 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
   return (
     <nav
       className={clsx(
-        'z-40 grid shrink-0 grid-cols-5 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] md:hidden',
+        'z-40 grid shrink-0 grid-cols-5 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] lg:hidden',
         fixed && 'fixed inset-x-0 bottom-0',
       )}
       aria-label="Разделы"
@@ -183,13 +183,12 @@ function HeaderClub() {
 
 export function SiteLayout() {
   const loc = useLocation();
-  const { club } = useApp();
   return (
-    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden pt-[env(safe-area-inset-top)] md:block md:h-auto md:max-h-none md:min-h-dvh md:overflow-visible md:pt-0">
+    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
       {api.mode === 'demo' && <DemoBanner />}
-      <header className="z-40 shrink-0 border-b border-line bg-[#0b0f17] md:sticky md:top-0">
+      <header className="z-40 shrink-0 border-b border-line bg-[#0b0f17]">
         <ScrollReset />
-        <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-1.5 sm:py-3">
+        <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-1.5 sm:py-2">
           <Logo />
           <div className="hidden min-w-0 flex-1 min-[1560px]:block">
             <SectionNav base="" layoutKey="site" />
@@ -198,33 +197,23 @@ export function SiteLayout() {
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-1 md:max-[1559px]:block">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-0.5 lg:max-[1559px]:block">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
-      <div id="app-scroll" className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain md:overflow-visible">
+      <div id="app-scroll" className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
         <motion.main
           key={loc.pathname.split('/')[1]}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="safe-x mx-auto h-full max-w-[1640px] py-2 md:h-auto md:py-4"
+          className="safe-x mx-auto h-full max-w-[1640px] py-2 lg:py-3"
         >
           <Outlet />
         </motion.main>
       </div>
       <PhoneTabBar base="" />
       <WelcomeHost />
-      <footer className="safe-x mx-auto hidden max-w-[1640px] border-t border-line py-6 text-xs text-mute safe-bottom md:block">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>CS2 Pick’Em Club — конкурс прогнозистов по очкам, без букмекерских коэффициентов.</span>
-          {club?.is_admin && (
-            <Link to="/admin/tournaments" className="text-gold hover:underline md:hidden">
-              Админ-панель
-            </Link>
-          )}
-        </div>
-      </footer>
     </div>
   );
 }
