@@ -10,6 +10,7 @@ export const SECTIONS = [
   { key: 'season', label: 'Сезонный рейтинг', short: 'Рейтинг', path: 'season' },
   { key: 'club', label: 'Клубная подписка', short: 'Клуб', path: 'club' },
   { key: 'payouts', label: 'Выплаты и заявки', short: 'Выплаты', path: 'payouts' },
+  { key: 'guide', label: 'Гид от А до Я', short: 'Гид', path: 'guide' },
 ] as const;
 // short — подпись нижней панели вкладок на телефоне (одинакова на сайте и в админке)
 

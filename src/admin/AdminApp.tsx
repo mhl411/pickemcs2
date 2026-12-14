@@ -1,3 +1,5 @@
+import { WelcomeHost } from '../components/guide';
+import { AdminGuide } from './AdminGuide';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
@@ -25,14 +27,14 @@ export default function AdminApp() {
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-3">
           <Logo />
           <span className="rounded-sm border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Admin</span>
-          <div className="hidden min-w-0 flex-1 min-[1360px]:block">
+          <div className="hidden min-w-0 flex-1 min-[1560px]:block">
             <SectionNav base="/admin" layoutKey="admin" />
           </div>
           <Link to="/tournaments" className="ml-auto whitespace-nowrap text-xs font-bold uppercase tracking-wider text-mute hover:text-white">
             ← На сайт
           </Link>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:max-[1359px]:block">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 md:max-[1559px]:block">
           <SectionNav base="/admin" layoutKey="admin-m" />
         </div>
       </header>
@@ -54,11 +56,13 @@ export default function AdminApp() {
             <Route path="club" element={<AdminClub />} />
             <Route path="payouts" element={<AdminPayouts />} />
             <Route path="tournaments/teams" element={<AdminTeams />} />
+            <Route path="guide" element={<AdminGuide />} />
             <Route path="*" element={<Navigate to="tournaments" replace />} />
           </Routes>
         )}
       </main>
       <PhoneTabBar base="/admin" fixed />
+      <WelcomeHost auto={false} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { WelcomeHost, openWelcome } from './guide';
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
@@ -78,7 +79,7 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
   return (
     <nav
       className={clsx(
-        'z-40 grid shrink-0 grid-cols-4 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] md:hidden',
+        'z-40 grid shrink-0 grid-cols-5 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] md:hidden',
         fixed && 'fixed inset-x-0 bottom-0',
       )}
       aria-label="Разделы"
@@ -150,6 +151,14 @@ function HeaderClub() {
           <span className="num text-sm font-bold text-emerald">{money(club?.wallet.available_cents ?? 0)}</span>
         </span>
       </Link>
+      <button
+        onClick={openWelcome}
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-line bg-[#121824] font-display text-[15px] text-mute transition-colors hover:border-gold/60 hover:text-white"
+        title="Справка / Гид"
+        aria-label="Справка / Гид"
+      >
+        ?
+      </button>
       <NavLink
         to="/account"
         className={({ isActive }) =>
@@ -182,14 +191,14 @@ export function SiteLayout() {
         <ScrollReset />
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-1.5 sm:py-3">
           <Logo />
-          <div className="hidden min-w-0 flex-1 min-[1360px]:block">
+          <div className="hidden min-w-0 flex-1 min-[1560px]:block">
             <SectionNav base="" layoutKey="site" />
           </div>
           <div className="ml-auto">
             <HeaderClub />
           </div>
         </div>
-        <div className="safe-x mx-auto hidden max-w-[1640px] pb-1 md:max-[1359px]:block">
+        <div className="safe-x mx-auto hidden max-w-[1640px] pb-1 md:max-[1559px]:block">
           <SectionNav base="" layoutKey="site-m" />
         </div>
       </header>
@@ -205,6 +214,7 @@ export function SiteLayout() {
         </motion.main>
       </div>
       <PhoneTabBar base="" />
+      <WelcomeHost />
       <footer className="safe-x mx-auto hidden max-w-[1640px] border-t border-line py-6 text-xs text-mute safe-bottom md:block">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>CS2 Pick’Em Club — конкурс прогнозистов по очкам, без букмекерских коэффициентов.</span>
