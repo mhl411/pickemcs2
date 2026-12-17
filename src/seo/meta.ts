@@ -19,9 +19,19 @@ export interface TournamentSeo {
   teams?: string[];
 }
 
+export interface PostSeo {
+  slug: string;
+  title: string;
+  description: string;
+  published: string;
+  modified: string;
+  tag: string;
+}
+
 export type SeoRoute =
-  | { kind: 'home' | 'tournaments' | 'season' | 'cup' | 'club' | 'payouts' | 'guide' | 'account' | 'login' | 'notfound' | 'admin' }
-  | { kind: 'tournament'; t: TournamentSeo };
+  | { kind: 'home' | 'tournaments' | 'season' | 'cup' | 'club' | 'payouts' | 'guide' | 'account' | 'login' | 'notfound' | 'admin' | 'blog' | 'privacy' | 'terms' }
+  | { kind: 'tournament'; t: TournamentSeo }
+  | { kind: 'post'; post: PostSeo };
 
 export interface PageMeta {
   title: string;
@@ -85,7 +95,7 @@ function statusLabel(t: TournamentSeo): string {
   return tt('Скоро старт');
 }
 
-function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament'>): Omit<PageMeta, 'jsonLd'> & { crumb: string | null } {
+function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament' | 'post'>): Omit<PageMeta, 'jsonLd'> & { crumb: string | null } {
   switch (kind) {
     case 'home':
     case 'tournaments':
@@ -126,6 +136,24 @@ function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament'>): Omit<PageMe
         title: tt("Как играть в CS2 Pick'Em — правила и очки"),
         description: tt("Правила Pick'Em по Counter-Strike 2: слоты 3-0, 3-1/3-2 и 0-3, дедлайны этапов, ошибки и призы, подписка, Кубок $10 000 и выплаты."),
         path: 'guide/', canonicalPath: 'guide/', noindex: false, crumb: tt('Как играть'),
+      };
+    case 'blog':
+      return {
+        title: tt("Блог CS2 Pick'Em — гайды и разборы турниров"),
+        description: tt("Гайды и разборы по Pick'Em Counter-Strike 2: стратегия швейцарской системы, слоты 3-0 и 0-3, Кубок $10 000 и советы для сезонного рейтинга."),
+        path: 'blog/', canonicalPath: 'blog/', noindex: false, crumb: tt('Блог'),
+      };
+    case 'privacy':
+      return {
+        title: tt("Политика конфиденциальности — CS2 Pick'Em Club"),
+        description: tt("Какие данные обрабатывает CS2 Pick'Em Club, cookie и Google Consent Mode v2, аналитика только с согласия и ваши права по GDPR."),
+        path: 'privacy/', canonicalPath: 'privacy/', noindex: false, crumb: tt('Политика конфиденциальности'),
+      };
+    case 'terms':
+      return {
+        title: tt("Условия использования — CS2 Pick'Em Club"),
+        description: tt("Правила участия в CS2 Pick'Em: дедлайны, подсчёт очков, подписка, призы и выплаты. Независимый проект, не связан с Valve."),
+        path: 'terms/', canonicalPath: 'terms/', noindex: false, crumb: tt('Условия использования'),
       };
     case 'account':
       return { title: tt("Аккаунт игрока — CS2 Pick'Em Club"), description: tt("История прогнозов, выплат и подписки игрока CS2 Pick'Em Club."), path: 'account/', canonicalPath: 'account/', noindex: true, crumb: null };
@@ -188,6 +216,32 @@ export function buildMeta(route: SeoRoute, lang: Lang, site: string): PageMeta {
           ...(t.teams?.length ? { competitor: t.teams.map((name) => ({ '@type': 'SportsTeam', name, sport: 'Counter-Strike 2' })) } : {}),
         },
         crumbs([[BRAND, abs(site, lang, '')], [t.name, abs(site, lang, path)]]),
+      );
+      return { title, description, path, canonicalPath: path, noindex: false, jsonLd: { '@context': 'https://schema.org', '@graph': graph } };
+    }
+
+    if (route.kind === 'post') {
+      const p = route.post;
+      const path = `blog/${p.slug}/`;
+      const title = clip(p.title, 60);
+      const description = clip(p.description, 160);
+      graph.push(
+        {
+          '@type': 'Article',
+          '@id': `${abs(site, lang, path)}#article`,
+          headline: p.title,
+          description,
+          articleSection: p.tag,
+          datePublished: p.published,
+          dateModified: p.modified,
+          inLanguage: HREFLANG[lang],
+          image: `${site}/og/og-1200x630.png`,
+          author: { '@type': 'Organization', name: tt("Редакция CS2 Pick'Em Club"), url: `${site}/` },
+          publisher: { '@id': org['@id'] },
+          mainEntityOfPage: abs(site, lang, path),
+          about: { '@type': 'VideoGame', name: 'Counter-Strike 2' },
+        },
+        crumbs([[BRAND, abs(site, lang, '')], [tt('Блог'), abs(site, lang, 'blog/')], [p.title, abs(site, lang, path)]]),
       );
       return { title, description, path, canonicalPath: path, noindex: false, jsonLd: { '@context': 'https://schema.org', '@graph': graph } };
     }

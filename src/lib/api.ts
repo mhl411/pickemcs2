@@ -41,6 +41,9 @@ import type {
 export interface Session {
   userId: string;
   email: string | null;
+  /** для событий sign_up / login: время создания пользователя и последнего входа (Supabase) */
+  createdAt?: string;
+  lastSignInAt?: string;
 }
 
 export type SwissPayload = { team_id: string; bucket: SwissBucket }[];

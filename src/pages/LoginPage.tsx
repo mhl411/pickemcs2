@@ -1,3 +1,4 @@
+import { track } from '../analytics';
 import { useState, type FormEvent } from 'react';
 import { useSeo } from '../seo/useSeo';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +22,7 @@ export function LoginPage() {
     try {
       await api.signIn(email.trim());
       if (api.mode === 'demo') {
+        track('login', { method: 'demo' });
         toast(tt('Демо-вход выполнен'), 'success');
         nav('/tournaments');
       } else setSent(true);

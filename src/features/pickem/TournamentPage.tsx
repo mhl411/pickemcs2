@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { useAsync } from '../../hooks/useAsync';
 import { useSeo } from '../../seo/useSeo';
+import { track } from '../../analytics';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import type { BonusAnswer, ResultBucket, Stage, Team, TournamentBundle } from '../../lib/types';
 import { Badge, Button, Empty, Loader, Panel } from '../../components/ui';
@@ -61,6 +62,9 @@ export function TournamentPage() {
     const ids = new Set([...b0.stageTeams.map((x) => x.team_id), ...b0.matches.flatMap((m) => [m.team_a, m.team_b])].filter((x): x is string => !!x));
     return [...ids].map((id) => names.get(id)).filter((x): x is string => !!x).sort();
   })();
+  useEffect(() => {
+    if (t) track('view_tournament', { tournament_slug: t.slug, tournament_name: t.name, status: t.status, format: t.format });
+  }, [t?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   useSeo(
     bundle.loading && !bundle.data
       ? null
@@ -144,6 +148,8 @@ export function TournamentPage() {
         await api.submitStage(st.id, picksToPayload(Object.fromEntries(Object.entries(playoff).filter(([k]) => ids.has(k)))));
       }
       toast(tt('{name}: прогноз сохранён', { name: st.name }), 'success');
+      // ключевая конверсия Google Ads / GA4
+      track('submit_pickem', { tournament_slug: t.slug, tournament_name: t.name, stage: st.name, stage_kind: st.kind, vip: t.is_vip });
       await entry.reload();
     } catch (e) {
       fail(e);
@@ -313,9 +319,10 @@ export function TournamentPage() {
         onReload={reload}
         resultsToggle={hasResults ? { value: showResults, set: setShowResults } : null}
         actions={
-          canEdit && stage ? (
-            <SaveControls dirty={dirty} saving={saving} loggedIn={!!session} onReset={reset} onSave={() => save(stage)} />
-          ) : null
+          <>
+            <ShareButton name={t.name} slug={t.slug} />
+            {canEdit && stage && <SaveControls dirty={dirty} saving={saving} loggedIn={!!session} onReset={reset} onSave={() => save(stage)} />}
+          </>
         }
       />
 
@@ -787,6 +794,7 @@ function PhoneHead({
           <h1 className="truncate font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{t.name}</h1>
         </div>
         <PhoneTimer lockAt={lockAt} forcedLocked={forcedLocked} planned={phase === 'upcoming'} />
+        <ShareButton name={t.name} slug={t.slug} compact />
         <button onClick={onInfo} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-line text-[13px] font-bold text-fog" aria-label={tt('Призовой фонд и правила')}>
           i
         </button>
@@ -948,4 +956,44 @@ function nextStep(o: { phase?: import('../../lib/stage-phase').StagePhase; bonus
   if (!o.loggedIn) return { text: tt('Сетка готова — войди, чтобы сохранить'), short: tt('Готово — войди и сохрани'), tone: 'text-gold' };
   if (o.dirty) return { text: tt('Сетка готова — нажми «Зафиксировать»'), short: tt('Готово — зафиксируй'), tone: 'text-gold' };
   return { text: tt('Сетка сохранена ✓ — менять можно до заморозки'), short: tt('Сетка сохранена ✓'), tone: 'text-emerald' };
+}
+
+/** «Поделиться прогнозом»: системное меню (Web Share) или копирование ссылки; событие share_pickem */
+function ShareButton({ name, slug, compact }: { name: string; slug: string; compact?: boolean }) {
+  const { toast } = useApp();
+  const share = async () => {
+    const url = location.href.split('#')[0];
+    const title = tt("{name} — мой прогноз CS2 Pick'Em", { name });
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text: title, url });
+        track('share_pickem', { method: 'web_share', tournament_slug: slug });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast(tt('Ссылка на турнир скопирована'), 'success');
+        track('share_pickem', { method: 'copy_link', tournament_slug: slug });
+      }
+    } catch {
+      /* пользователь закрыл меню «Поделиться» */
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={share}
+      aria-label={tt('Поделиться прогнозом')}
+      title={tt('Поделиться прогнозом')}
+      className={clsx(
+        'grid shrink-0 place-items-center rounded-sm border border-line text-fog hover:border-gold/60 hover:text-white',
+        compact ? 'h-8 w-8' : 'mr-2 h-8 w-8',
+      )}
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <circle cx="18" cy="5" r="2.5" />
+        <circle cx="6" cy="12" r="2.5" />
+        <circle cx="18" cy="19" r="2.5" />
+        <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" />
+      </svg>
+    </button>
+  );
 }

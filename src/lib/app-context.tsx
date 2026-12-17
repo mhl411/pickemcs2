@@ -1,6 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api, type Session } from './api';
+import { track } from '../analytics';
+
+/** sign_up / login — один раз на свежий вход (по времени last_sign_in_at), без повторов при перезагрузке */
+function trackAuth(s: Session | null) {
+  if (!s?.lastSignInAt) return;
+  const last = Date.parse(s.lastSignInAt);
+  if (Date.now() - last > 120_000) return;
+  const key = `pickem.auth.tracked.${s.userId}.${s.lastSignInAt}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    /* ignore */
+  }
+  const isNew = !!s.createdAt && Math.abs(last - Date.parse(s.createdAt)) < 60_000;
+  track(isNew ? 'sign_up' : 'login', { method: 'email_link' });
+}
 import type { ClubInfo } from './types';
 import { errorText } from './constants';
 import { t as tt } from '../i18n';
@@ -47,6 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     const off = api.onAuthChange((s) => {
       setSession(s);
+      trackAuth(s);
       void refreshClub();
     });
     return () => {

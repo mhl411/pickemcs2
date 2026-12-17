@@ -65,7 +65,8 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
 
   const rpc = async <T = any>(fn: string, args?: Record<string, unknown>): Promise<T> => must(await sb.rpc(fn, args)) as T;
 
-  const toSession = (s: any): Session | null => (s?.user ? { userId: s.user.id, email: s.user.email ?? null } : null);
+  const toSession = (s: any): Session | null =>
+    s?.user ? { userId: s.user.id, email: s.user.email ?? null, createdAt: s.user.created_at, lastSignInAt: s.user.last_sign_in_at } : null;
 
   return {
     mode: 'supabase',
@@ -80,7 +81,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       return () => data.subscription.unsubscribe();
     },
     async signIn(email) {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } });
       if (error) throw new Error(error.message);
     },
     async signOut() {

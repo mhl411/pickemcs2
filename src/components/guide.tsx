@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+import { readConsent } from '../analytics/consent';
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -70,6 +72,23 @@ export function useGuideFacts() {
  */
 // окно переживает перемонтирование при смене языка (переключатель есть внутри окна)
 let welcomeOpenNow = false;
+const PV_KEY = 'pickem.pageviews';
+
+/** Посадка из рекламы определяется по первому адресу сессии */
+function isAdLanding(): boolean {
+  try {
+    const k = 'pickem.adland';
+    let v = sessionStorage.getItem(k);
+    if (v == null) {
+      const q = new URLSearchParams(location.search);
+      v = q.has('gclid') || q.has('gbraid') || q.has('wbraid') || /^(cpc|ppc|paid)/i.test(q.get('utm_medium') ?? '') ? '1' : '0';
+      sessionStorage.setItem(k, v);
+    }
+    return v === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function WelcomeHost({ auto = true }: { auto?: boolean }) {
   const [open, setOpenState] = useState(() => welcomeOpenNow);
@@ -77,11 +96,26 @@ export function WelcomeHost({ auto = true }: { auto?: boolean }) {
     welcomeOpenNow = v;
     setOpenState(v);
   };
+  // Не мешает первому взаимодействию (требование Google Ads к посадочным): окно не открывается на первом экране,
+  // пока не сделан выбор по cookie, и никогда — для перехода из рекламы (gclid / gbraid / wbraid / utm_medium=cpc).
+  const loc = useLocation();
+  const [consentSet, setConsentSet] = useState(() => !!readConsent());
   useEffect(() => {
-    if (welcomeOpenNow || !auto || store.get(HIDE_KEY) === '1' || store.get(SEEN_KEY, true) === '1') return;
-    const id = setTimeout(() => setOpen(true), 400);
+    const on = () => setConsentSet(true);
+    window.addEventListener('pickem:consent-set', on);
+    return () => window.removeEventListener('pickem:consent-set', on);
+  }, []);
+  useEffect(() => {
+    isAdLanding(); // запомнить источник по первому адресу сессии
+    const pv = Number(store.get(PV_KEY, true) || '0') + 1;
+    store.set(PV_KEY, String(pv), true);
+  }, [loc.pathname]);
+  useEffect(() => {
+    if (welcomeOpenNow || !auto || !consentSet || isAdLanding() || store.get(HIDE_KEY) === '1' || store.get(SEEN_KEY, true) === '1') return;
+    if (Number(store.get(PV_KEY, true) || '0') < 2) return;
+    const id = setTimeout(() => setOpen(true), 600);
     return () => clearTimeout(id);
-  }, [auto]);
+  }, [auto, consentSet, loc.pathname]);
   useEffect(() => {
     const on = () => setOpen(true);
     window.addEventListener('pickem:welcome', on);

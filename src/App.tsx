@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // VITE_ROUTER=memory — для встраивания в песочницы (iframe без управляемого URL)
@@ -18,6 +18,11 @@ import { GuidePage } from './pages/GuidePage';
 import { CupPage } from './pages/CupPage';
 import { useLang } from './i18n';
 import { NotFoundPage } from './pages/NotFoundPage';
+// блог и правовые страницы — отдельными чанками
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
+const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
+const BlogPostPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPostPage })));
+const lazyEl = (el: ReactNode) => <Suspense fallback={<Loader />}>{el}</Suspense>;
 import { routerBase } from './seo/boot';
 import { URL_ROUTING } from './seo/config';
 
@@ -45,6 +50,10 @@ export function App() {
               <Route path="account" element={<AccountPage />} />
               <Route path="guide" element={<GuidePage />} />
               <Route path="login" element={<LoginPage />} />
+              <Route path="blog" element={lazyEl(<BlogPage />)} />
+              <Route path="blog/:slug" element={lazyEl(<BlogPostPage />)} />
+              <Route path="privacy" element={lazyEl(<LegalPage doc="privacy" />)} />
+              <Route path="terms" element={lazyEl(<LegalPage doc="terms" />)} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route

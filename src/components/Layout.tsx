@@ -1,6 +1,7 @@
 import { WelcomeHost, openWelcome } from './guide';
 import clsx from 'clsx';
 import { LangSwitcher } from './LangSwitcher';
+import { CookieBanner, SiteFooter } from './SiteFooter';
 import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
@@ -228,6 +229,8 @@ export function SiteLayout() {
           <Outlet />
         </motion.main>
       </div>
+      <CookieBanner />
+      <SiteFooter />
       <PhoneTabBar base="" />
       <WelcomeHost />
     </div>

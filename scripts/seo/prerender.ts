@@ -14,6 +14,7 @@ import { ALL_LANGS, DEFAULT_LANG, HREFLANG, LANG_SLUG } from '../../src/seo/conf
 import { DEMO_TOURNAMENTS } from '../../src/lib/demo-catalog';
 import { registerDict, t as tt, withLang, type Lang } from '../../src/i18n';
 import { SECTIONS } from '../../src/lib/constants';
+import { POSTS } from '../../src/blog/posts';
 
 const OUT = process.env.OUT_DIR || 'docs';
 // словари — с диска (в браузере они грузятся отдельными чанками)
@@ -57,7 +58,15 @@ function noscript(meta: PageMeta, lang: Lang, h1: string): string {
     SECTIONS.map((s) => {
       const p = s.path === 'tournaments' ? '' : `${s.path}/`;
       return `<li><a href="${BASE}${LANG_SLUG[lang]}/${p}">${esc(s.label)}</a></li>`;
-    }).join(''),
+    })
+      .concat(
+        [
+          ['blog/', tt('Блог')],
+          ['privacy/', tt('Политика конфиденциальности')],
+          ['terms/', tt('Условия использования')],
+        ].map(([p, label]) => `<li><a href="${BASE}${LANG_SLUG[lang]}/${p}">${esc(label)}</a></li>`),
+      )
+      .join(''),
   );
   return `<noscript><main style="max-width:720px;margin:40px auto;padding:0 16px;color:#e6eaf2;font:16px/1.5 system-ui,sans-serif"><h1>${esc(h1)}</h1><p>${esc(meta.description)}</p><ul>${links}</ul></main></noscript>`;
 }
@@ -80,7 +89,7 @@ function write(rel: string, html: string) {
   fs.writeFileSync(file, html);
 }
 
-type Entry = { route: SeoRoute; h1: (l: Lang) => string };
+type Entry = { route: SeoRoute | ((l: Lang) => SeoRoute); h1: (l: Lang) => string };
 
 async function main() {
   const tournaments = await loadTournaments();
@@ -95,6 +104,15 @@ async function main() {
     { route: { kind: 'account' }, h1: () => tt('Аккаунт игрока') },
     { route: { kind: 'login' }, h1: () => tt('Вход в клуб') },
     ...tournaments.map((t): Entry => ({ route: { kind: 'tournament', t }, h1: () => t.name })),
+    { route: { kind: 'blog' }, h1: () => tt("Блог CS2 Pick'Em: гайды и разборы") },
+    ...POSTS.map(
+      (p): Entry => ({
+        route: (l) => ({ kind: 'post', post: { slug: p.slug, title: p.i18n[l].title, description: p.i18n[l].description, published: p.published, modified: p.modified, tag: p.i18n[l].tag } }),
+        h1: (l) => p.i18n[l].title,
+      }),
+    ),
+    { route: { kind: 'privacy' }, h1: () => tt('Политика конфиденциальности') },
+    { route: { kind: 'terms' }, h1: () => tt('Условия использования') },
   ];
   // админка: оболочки (noindex), чтобы прямые ссылки отдавали 200, а не 404
   const adminPaths = ['admin/', 'admin/tournaments/', 'admin/tournaments/teams/', 'admin/season/', 'admin/cup/', 'admin/club/', 'admin/payouts/', 'admin/guide/'];
@@ -103,7 +121,7 @@ async function main() {
   let pages = 0;
   for (const lang of ALL_LANGS) {
     for (const e of sections) {
-      const meta = buildMeta(e.route, lang, SITE);
+      const meta = buildMeta(typeof e.route === 'function' ? e.route(lang) : e.route, lang, SITE);
       write(`${LANG_SLUG[lang]}/${meta.path}index.html`, page(meta, lang, withLang(lang, () => e.h1(lang))));
       pages++;
       if (lang === ALL_LANGS[0] && !meta.noindex && meta.path === meta.canonicalPath) {

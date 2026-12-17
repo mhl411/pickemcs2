@@ -1,5 +1,6 @@
 import { useSeo } from '../seo/useSeo';
 import { LangSwitcher } from '../components/LangSwitcher';
+import { SiteFooter } from '../components/SiteFooter';
 import { AdminCup } from './AdminCup';
 import { WelcomeHost } from '../components/guide';
 import { AdminGuide } from './AdminGuide';
@@ -61,6 +62,9 @@ export default function AdminApp() {
           </Routes>
         )}
       </main>
+      <div className="pb-[calc(54px+env(safe-area-inset-bottom))] lg:pb-0">
+        <SiteFooter />
+      </div>
       <PhoneTabBar base="/admin" fixed />
       <WelcomeHost auto={false} />
     </div>

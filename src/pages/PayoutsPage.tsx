@@ -264,8 +264,8 @@ export function PayoutsPage() {
               [tt('Сезон и Кубок'), money(wonSeason), 'text-sky'],
               [tt('В заявках'), money(club?.wallet.held_cents ?? 0), 'text-fog'],
             ].map(([k, v, c]) => (
-              <div key={k} className="bg-[#0b0f17] px-2 py-1.5">
-                <dt className="text-mute">{k}</dt>
+              <div key={k} className="min-w-0 bg-[#0b0f17] px-2 py-1.5">
+                <dt className="truncate whitespace-nowrap text-[10px] text-mute xl:text-[11px]" title={k}>{k}</dt>
                 <dd className={clsx('num font-bold', c)}>{v}</dd>
               </div>
             ))}
@@ -395,8 +395,8 @@ export function PayoutsPage() {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Panel className="p-5">
-          <div className="label mb-3 text-gold">{tt('Мои заявки')}</div>
+        <Panel className="p-4 xl:p-5">
+          <div className="label mb-2 text-gold xl:mb-3">{tt('Мои заявки')}</div>
           {!withdrawals.data?.length ? (
             <div className="text-sm text-mute">{tt('Заявок пока нет.')}</div>
           ) : (
@@ -413,8 +413,8 @@ export function PayoutsPage() {
             </div>
           )}
         </Panel>
-        <Panel className="p-5">
-          <div className="label mb-3 text-gold">{tt('История начислений')}</div>
+        <Panel className="p-4 xl:p-5">
+          <div className="label mb-2 text-gold xl:mb-3">{tt('История начислений')}</div>
           {!ledger.data?.length ? (
             <div className="text-sm text-mute">{tt('Движений по балансу пока нет.')}</div>
           ) : (
