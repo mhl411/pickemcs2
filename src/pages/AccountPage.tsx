@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -22,6 +23,7 @@ type Tab = 'history' | 'finance' | 'security';
  * Изменять здесь можно лишь привязки — через те же RPC, что и в «Выплатах» (link_steam, add/remove_payout_account).
  */
 export function AccountPage() {
+  useSeo({ kind: 'account' });
   const { session, ready, club, refreshClub, toast, fail } = useApp();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();

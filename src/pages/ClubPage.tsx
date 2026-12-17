@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -14,6 +15,7 @@ import { dateShort, money, num, plural } from '../lib/format';
 import { t as tt, tr } from '../i18n';
 
 export function ClubPage() {
+  useSeo({ kind: 'club' });
   const { session, club, refreshClub, toast, fail } = useApp();
   const plans = useAsync(() => api.listPlans(), []);
   const tiers = useAsync(() => api.listTiers(), []);
@@ -220,7 +222,7 @@ export function ClubPage() {
             <div className="flex items-center gap-2">
               <SectionIcon name="club" className="h-6 w-6 text-gold" />
               <div className="leading-none">
-                <div className="font-display text-2xl text-white">Major Club Pass</div>
+                <h1 className="font-display text-2xl font-normal text-white">Major Club Pass</h1>
                 <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-mute">{tt('Клубная подписка · непрерывная стаж')}</div>
               </div>
             </div>

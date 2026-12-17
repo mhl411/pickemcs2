@@ -9,6 +9,7 @@ import { DEFAULT_TIER_PCTS } from '../lib/tiers';
 import { SectionIcon } from './icons';
 import { t as tt, tr } from '../i18n';
 import { LangSwitcher } from './LangSwitcher';
+import { faqItems } from '../seo/meta';
 
 /*
  * Приветствие при входе и общие данные гида «Как играть».
@@ -339,6 +340,22 @@ export function useGuideChapters(): GuideChapter[] {
         <>{tt('Для вывода привяжи Steam ID и кошелёк в профиле — это защита от мультиаккаунтов.')}</>,
         <>{tt('Создай заявку во «Выплатах»; её статус (Новая → В работе → Завершена) виден в истории.')}</>,
       ]),
+    },
+    {
+      id: 'faq',
+      title: tt('Частые вопросы'),
+      nav: tt('FAQ'),
+      // те же вопросы и ответы размечены на странице как FAQPage (src/seo/meta.ts)
+      body: (
+        <div className="space-y-2.5">
+          {faqItems().map(({ q, a }) => (
+            <div key={q}>
+              <h3 className="font-semibold text-white">{q}</h3>
+              <p className="mt-0.5 text-fog">{a}</p>
+            </div>
+          ))}
+        </div>
+      ),
     },
   ];
 }

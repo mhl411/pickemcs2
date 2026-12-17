@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SectionIcon } from '../components/icons';
@@ -9,6 +10,7 @@ import { t as tt, tr } from '../i18n';
 
 /** Вкладка «Как играть»: полный разбор механик; на телефоне — главы-чипы и одна прокручиваемая панель */
 export function GuidePage() {
+  useSeo({ kind: 'guide' });
   const chapters = useGuideChapters();
   const f = useGuideFacts();
   const [active, setActive] = useState(chapters[0].id);
@@ -41,10 +43,15 @@ export function GuidePage() {
       </div>
       <BriefingLayout fit briefing={briefing}>
         <div className="flex min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-3">
-          <nav className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible" aria-label={tt('Главы гида')}>
+          <nav role="tablist" aria-orientation="vertical" className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible" aria-label={tt('Главы гида')}>
             {chapters.map((c, i) => (
               <button
                 key={c.id}
+                type="button"
+                role="tab"
+                id={`tab-${c.id}`}
+                aria-selected={active === c.id}
+                aria-controls={`guide-${c.id}`}
                 onClick={() => setActive(c.id)}
                 className={clsx(
                   'flex min-w-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-left text-[12px] font-semibold transition md:text-[13px]',
@@ -56,10 +63,20 @@ export function GuidePage() {
               </button>
             ))}
           </nav>
-          <article className="phone-scroll rounded-md border border-line bg-[#11161F] p-3 text-[13px] leading-relaxed text-fog sm:p-4 sm:text-sm" aria-live="polite">
-            <h2 className="mb-2 font-display text-[17px] font-semibold uppercase tracking-[0.03em] text-white sm:text-xl">{cur.title}</h2>
-            {cur.body}
-          </article>
+          {/* все главы в разметке (вкладки) — FAQ и правила доступны поисковикам и скринридерам */}
+          {chapters.map((c) => (
+            <article
+              key={c.id}
+              id={`guide-${c.id}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${c.id}`}
+              hidden={c.id !== cur.id}
+              className="phone-scroll rounded-md border border-line bg-[#11161F] p-3 text-[13px] leading-relaxed text-fog sm:p-4 sm:text-sm"
+            >
+              <h2 className="mb-2 font-display text-[17px] font-semibold uppercase tracking-[0.03em] text-white sm:text-xl">{c.title}</h2>
+              {c.body}
+            </article>
+          ))}
         </div>
       </BriefingLayout>
     </div>

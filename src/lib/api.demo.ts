@@ -34,6 +34,7 @@ import type {
 } from './types';
 import type { AccountSummary, PickemHistoryRow, PickemStageHistory, StagePickDetail, VerificationStatus } from './types';
 import { uuid } from './format';
+import { demoInfo } from './demo-catalog';
 import { QUARTER_PRIZE_CENTS, quarterOf, quarterPhase, quarterShare } from './quarter';
 import { DEFAULT_TIER_PCTS, tierDistribution } from './tiers';
 import { stageClosed, stagePhase } from './stage-phase';
@@ -213,25 +214,20 @@ function seed(): DemoDB {
   const S3 = ['VIT', 'MOUZ', 'TS', 'NAVI', 'FAZE', 'G2', 'MGLZ', 'AUR', 'FUR', 'FLC', 'AST', 'TL', '3DM', 'PAIN', 'VP', 'HER'];
 
   addTournament(db, {
-    slug: 'autumn-major-2026', name: 'Autumn Major 2026', startsIn: -11 * DAY, base: 1000000, location: 'LAN · Арена',
-    format: 'major', size: 8, played: true,
+    ...demoInfo('autumn-major-2026'), played: true,
   });
   addTournament(db, {
-    slug: 'winter-clash-2026', name: 'Winter Clash 2026', startsIn: 3 * DAY + 5 * 3_600_000, base: 500000, location: 'LAN · Арена',
-    format: 'major', size: 8, rosters: [S1], questions: true,
+    ...demoInfo('winter-clash-2026'), rosters: [S1], questions: true,
   });
   addTournament(db, {
-    slug: 'spring-league-2027', name: 'Spring League 2027', startsIn: 9 * DAY, base: 200000, location: 'Online · Лига',
-    format: 'groups_playoffs', size: 8, rosters: [S3],
+    ...demoInfo('spring-league-2027'), rosters: [S3],
   });
   addTournament(db, {
-    slug: 'community-cup-16', name: 'Community Cup', startsIn: 5 * DAY, base: 100000, location: 'Online · Кубок',
-    format: 'single_elim', size: 16,
+    ...demoInfo('community-cup-16'),
     firstRound: [['VIT', 'B8'], ['AUR', 'EF'], ['NAVI', 'COL'], ['FAZE', 'LGC'], ['MOUZ', 'GL'], ['G2', 'BIG'], ['TS', 'NRG'], ['MGLZ', 'HER']],
   });
   addTournament(db, {
-    slug: 'legends-invitational', name: 'Legends Invitational', startsIn: 21 * DAY, base: 1500000, vip: true, location: 'VIP · Закрытый',
-    format: 'major', size: 8, rosters: [S3],
+    ...demoInfo('legends-invitational'), rosters: [S3],
   });
 
   db.withdrawals = [

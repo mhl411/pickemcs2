@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -15,6 +16,7 @@ import type { PayoutMethod, RpcResult } from '../lib/types';
 import { t as tt, tr } from '../i18n';
 
 export function PayoutsPage() {
+  useSeo({ kind: 'payouts' });
   const { session, club, refreshClub, toast, fail } = useApp();
   const accounts = useAsync(() => (session ? api.listPayoutAccounts() : Promise.resolve([])), [session?.userId]);
   const withdrawals = useAsync(() => (session ? api.listMyWithdrawals() : Promise.resolve([])), [session?.userId]);

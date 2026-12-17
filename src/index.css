@@ -187,3 +187,8 @@
     transition: none !important;
   }
 }
+
+/* атрибут hidden всегда скрывает (вкладки гида), даже при utility-классах display */
+[hidden] {
+  display: none !important;
+}

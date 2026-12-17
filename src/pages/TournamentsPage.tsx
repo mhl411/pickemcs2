@@ -1,7 +1,8 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { motion } from 'framer-motion';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -26,6 +27,8 @@ const isLocked = stageClosed;
 const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
 
 export function TournamentsPage() {
+  const { pathname } = useLocation();
+  useSeo({ kind: /\/tournaments\/?$/.test(pathname) ? 'tournaments' : 'home' });
   const list = useAsync(() => api.listTournaments(), []);
   const teams = useAsync(() => api.listTeams(), []);
   const phone = useMediaQuery('(max-width: 1023px)');
@@ -43,6 +46,7 @@ export function TournamentsPage() {
     // телефон: брифинг свёрнут, турниры — плотные строки во внутренней прокрутке, страница не листается
     return (
       <div className="phone-fit gap-1.5">
+        <h1 className="shrink-0 px-0.5 font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{tt("Турниры Counter-Strike 2 · Pick'Em")}</h1>
         <div className="shrink-0">
           <TournamentsBriefing t={featured ?? null} />
         </div>
@@ -65,6 +69,7 @@ export function TournamentsPage() {
     <div className="phone-fit">
       <BriefingLayout fit briefing={<TournamentsBriefing t={featured ?? null} />}>
         <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <h1 className="shrink-0 font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white xl:text-[17px]">{tt("Турниры Counter-Strike 2 · Pick'Em")}</h1>
           {!items.length && <Empty title={tt('Пока нет турниров')}>{tt('Администратор скоро опубликует ближайший турнир.')}</Empty>}
           {featured && (
             <div className="grid shrink-0 grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_340px]">

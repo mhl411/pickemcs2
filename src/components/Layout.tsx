@@ -32,6 +32,15 @@ export function Logo() {
 }
 
 /** Вкладки разделов. Используется и сайтом, и админкой — поэтому названия идентичны. */
+/** Сайт: «Турниры» ведут на главную /{язык}/ (канонический адрес списка); подсветка — и для /tournaments/… */
+function sectionTo(base: string, path: string) {
+  return base === '' && path === 'tournaments' ? '/' : `${base}/${path}`;
+}
+function sectionActive(base: string, path: string, pathname: string, isActive: boolean) {
+  if (base === '' && path === 'tournaments') return pathname === '/' || pathname.startsWith('/tournaments');
+  return isActive;
+}
+
 export function SectionNav({ base, layoutKey }: { base: string; layoutKey: string }) {
   const loc = useLocation();
   const ref = useRef<HTMLElement>(null);
@@ -46,15 +55,20 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
       {SECTIONS.map((s) => (
         <NavLink
           key={s.key}
-          to={`${base}/${s.path}`}
-          className={({ isActive }) =>
+          to={sectionTo(base, s.path)}
+          end={sectionTo(base, s.path) === '/'}
+          className={({ isActive: hit }) => {
+            const isActive = sectionActive(base, s.path, loc.pathname, hit);
+            return (
             clsx(
               'group relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-1.5 py-2 font-display text-[13px] font-medium tracking-[0.02em] transition-colors sm:py-2.5 xl:px-2.5 xl:text-[14px] xl:tracking-[0.03em]',
               isActive ? 'text-white' : 'text-mute hover:bg-white/[0.03] hover:text-fog',
-            )
-          }
+            ));
+          }}
         >
-          {({ isActive }) => (
+          {({ isActive: hit }) => {
+            const isActive = sectionActive(base, s.path, loc.pathname, hit);
+            return (
             <>
               <SectionIcon name={s.key} className={clsx('hidden h-4 w-4 transition-colors xl:block', isActive ? 'text-gold' : 'text-[#56637a] group-hover:text-fog')} />
               <span className="relative">{s.label}</span>
@@ -66,7 +80,8 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
                 />
               )}
             </>
-          )}
+            );
+          }}
         </NavLink>
       ))}
     </nav>
@@ -78,6 +93,7 @@ export function SectionNav({ base, layoutKey }: { base: string; layoutKey: strin
  * (иконка + короткая подпись), без горизонтального скролла. Полное название — в aria-label.
  */
 export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) {
+  const loc = useLocation();
   return (
     <nav
       className={clsx(
@@ -89,19 +105,23 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
       {SECTIONS.map((s) => (
         <NavLink
           key={s.key}
-          to={`${base}/${s.path}`}
+          to={sectionTo(base, s.path)}
+          end={sectionTo(base, s.path) === '/'}
           aria-label={s.label}
-          className={({ isActive }) =>
-            clsx('relative flex h-[54px] min-w-0 flex-col items-center justify-center gap-1 transition-colors active:bg-white/[0.04]', isActive ? 'text-white' : 'text-mute')
+          className={({ isActive: hit }) =>
+            clsx('relative flex h-[54px] min-w-0 flex-col items-center justify-center gap-1 transition-colors active:bg-white/[0.04]', sectionActive(base, s.path, loc.pathname, hit) ? 'text-white' : 'text-mute')
           }
         >
-          {({ isActive }) => (
+          {({ isActive: hit }) => {
+            const isActive = sectionActive(base, s.path, loc.pathname, hit);
+            return (
             <>
               {isActive && <span className="absolute inset-x-3 top-0 h-0.5 bg-gold shadow-[0_0_8px_rgb(245_158_11/0.6)]" />}
               <SectionIcon name={s.key} className={clsx('h-5 w-5', isActive ? 'text-gold' : 'text-[#7d8899]')} />
               <span className="whitespace-nowrap font-display text-[11px] font-medium uppercase tracking-[0.06em]">{s.short}</span>
             </>
-          )}
+            );
+          }}
         </NavLink>
       ))}
     </nav>

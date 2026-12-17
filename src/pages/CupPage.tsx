@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -33,6 +34,7 @@ const PHASE: Record<QuarterPhase, { get label(): string; tone: string }> = {
 const lastDay = (iso: string) => new Date(Date.parse(iso) - 1).toISOString();
 
 export function CupPage() {
+  useSeo({ kind: 'cup' });
   const { session } = useApp();
   const info = useAsync(() => api.getQuarterDraw(), [session?.userId]);
   const phone = useMediaQuery('(max-width: 1023px)');
@@ -102,7 +104,7 @@ function Hero({ d, me, compact, share0, share1 }: { d: QuarterDraw; me: QuarterM
       <div className="relative grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:gap-5 lg:p-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold">{tr('Кубок · {title}', { title: d.title })}</span>
+            <h1 className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">{tt('Кубок $10 000 · {title}', { title: d.title })}</h1>
             <span className={clsx('rounded-sm border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]', PHASE[d.phase].tone)}>{PHASE[d.phase].label}</span>
           </div>
           <div className="mt-1 flex items-end gap-3">

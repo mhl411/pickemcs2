@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // VITE_ROUTER=memory — для встраивания в песочницы (iframe без управляемого URL)
 const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : BrowserRouter;
@@ -17,6 +17,9 @@ import { AccountPage } from './pages/AccountPage';
 import { GuidePage } from './pages/GuidePage';
 import { CupPage } from './pages/CupPage';
 import { useLang } from './i18n';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { routerBase } from './seo/boot';
+import { URL_ROUTING } from './seo/config';
 
 // админка грузится отдельным чанком
 const AdminApp = lazy(() => import('./admin/AdminApp'));
@@ -27,10 +30,12 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AppProvider>
-        <Router>
-          <Routes key={lang}>
+        {/* реальные URL: basename /{язык}; смена языка перемонтирует роутер с новым basename, путь сохраняется */}
+        <Router key={URL_ROUTING ? lang : 'memory'} basename={URL_ROUTING ? routerBase(lang) : undefined}>
+          {/* песочница: перемонтируются только маршруты — текущий экран сохраняется */}
+          <Routes key={URL_ROUTING ? 'routes' : lang}>
             <Route element={<SiteLayout />}>
-              <Route index element={<Navigate to="/tournaments" replace />} />
+              <Route index element={<TournamentsPage />} />
               <Route path="tournaments" element={<TournamentsPage />} />
               <Route path="tournaments/:slug" element={<TournamentPage />} />
               <Route path="season" element={<SeasonPage />} />
@@ -40,7 +45,7 @@ export function App() {
               <Route path="account" element={<AccountPage />} />
               <Route path="guide" element={<GuidePage />} />
               <Route path="login" element={<LoginPage />} />
-              <Route path="*" element={<Navigate to="/tournaments" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route
               path="admin/*"

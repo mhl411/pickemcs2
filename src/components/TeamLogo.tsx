@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n';
 import clsx from 'clsx';
 import { memo, useState } from 'react';
 import type { Team } from '../lib/types';
@@ -50,7 +51,9 @@ export const TeamLogo = memo(function TeamLogo({
       >
         <img
           src={src}
-          alt={team.name}
+          alt={tt('Логотип команды {name}', { name: team.name })}
+          width={size}
+          height={size}
           loading="lazy"
           decoding="async"
           draggable={false}
@@ -64,7 +67,7 @@ export const TeamLogo = memo(function TeamLogo({
   const id = `g-${team.tag}`;
   const fs = team.tag.length > 3 ? 16 : 20;
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} className={clsx('shrink-0', className)} role="img" aria-label={team.name}>
+    <svg viewBox="0 0 64 64" width={size} height={size} className={clsx('shrink-0', className)} role="img" aria-label={tt('Логотип команды {name}', { name: team.name })}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={team.color} stopOpacity="0.95" />

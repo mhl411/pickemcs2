@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { useAsync } from '../../hooks/useAsync';
+import { useSeo } from '../../seo/useSeo';
+import { NotFoundPage } from '../../pages/NotFoundPage';
 import type { BonusAnswer, ResultBucket, Stage, Team, TournamentBundle } from '../../lib/types';
 import { Badge, Button, Empty, Loader, Panel } from '../../components/ui';
 import { PrizePool } from '../../components/PrizePool';
@@ -51,6 +53,29 @@ export function TournamentPage() {
   const entry = useAsync(() => (t ? api.getMyEntry(t.id) : Promise.resolve(null)), [t?.id, session?.userId]);
   const seasons = useAsync(() => api.listSeasons(), []);
 
+  // SEO: название, статус, формат и участники турнира; несуществующий/удалённый — noindex
+  const seoTeams = (() => {
+    const b0 = bundle.data;
+    if (!b0) return [] as string[];
+    const names = new Map((teams.data ?? []).map((x) => [x.id, x.name]));
+    const ids = new Set([...b0.stageTeams.map((x) => x.team_id), ...b0.matches.flatMap((m) => [m.team_a, m.team_b])].filter((x): x is string => !!x));
+    return [...ids].map((id) => names.get(id)).filter((x): x is string => !!x).sort();
+  })();
+  useSeo(
+    bundle.loading && !bundle.data
+      ? null
+      : t
+        ? {
+            kind: 'tournament',
+            t: {
+              slug: t.slug, name: t.name, location: t.location, format: t.format, playoff_size: t.playoff_size,
+              starts_at: t.starts_at, ends_at: t.ends_at, is_vip: t.is_vip, teams: seoTeams,
+              status: t.settled_at ? 'settled' : t.status === 'upcoming' && bundle.data?.stages.some((s) => s.status === 'open') ? 'open' : t.status,
+            },
+          }
+        : { kind: 'notfound' },
+  );
+
   const [tab, setTab] = useState<TabKey>('');
   const [showResults, setShowResults] = useState(true);
   const [swiss, setSwiss] = useState<Record<string, SwissSlots>>({});
@@ -95,7 +120,8 @@ export function TournamentPage() {
   }, [b, tab]);
 
   if (bundle.loading && !b) return <Loader />;
-  if (!b || !t) return <Empty title={tt('Турнир не найден')}>{tr('Проверьте ссылку или вернитесь к <0>списку турниров</0>.', {}, [<Link className="text-gold" to="/tournaments" />])}</Empty>;
+  // несуществующий или удалённый турнир — тот же экран 404 (noindex), на хостинге адрес отдаёт статус 404
+  if (!b || !t) return <NotFoundPage />;
 
   const stage = b.stages.find((s) => `stage-${s.ord}` === tab);
   const vipBlocked = t.is_vip && !club?.vip_access;

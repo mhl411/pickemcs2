@@ -1,3 +1,4 @@
+import { useSeo } from '../seo/useSeo';
 import { LangSwitcher } from '../components/LangSwitcher';
 import { AdminCup } from './AdminCup';
 import { WelcomeHost } from '../components/guide';
@@ -21,6 +22,7 @@ import { t as tt, tr } from '../i18n';
  */
 export default function AdminApp() {
   const { ready, session, club } = useApp();
+  useSeo({ kind: 'admin' }); // noindex, закрыто и в robots.txt
 
   return (
     <div className="min-h-dvh">

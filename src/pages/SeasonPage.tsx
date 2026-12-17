@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useSeo } from '../seo/useSeo';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -22,6 +23,7 @@ const MEDAL = [
 ];
 
 export function SeasonPage() {
+  useSeo({ kind: 'season' });
   const { session, club } = useApp();
   const seasons = useAsync(() => api.listSeasons(), []);
   const phone = useMediaQuery('(max-width: 1023px)');

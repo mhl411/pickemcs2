@@ -6,10 +6,6 @@
  */
 import { cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import en from './locales/en.json';
-import pt from './locales/pt-BR.json';
-import zh from './locales/zh-CN.json';
-import pl from './locales/pl.json';
 
 export const LANGS = [
   { code: 'ru', short: 'RU', label: 'Русский', locale: 'ru-RU' },
@@ -20,7 +16,26 @@ export const LANGS = [
 ] as const;
 export type Lang = (typeof LANGS)[number]['code'];
 
-const DICTS: Record<Exclude<Lang, 'ru'>, Record<string, string>> = { en, 'pt-BR': pt, 'zh-CN': zh, pl };
+// Словари грузятся по требованию (отдельные чанки): посетитель скачивает только свой язык
+type Dict = Record<string, string>;
+const DICTS: Partial<Record<Exclude<Lang, 'ru'>, Dict>> = {};
+const LOADERS: Record<Exclude<Lang, 'ru'>, () => Promise<{ default: Dict }>> = {
+  en: () => import('./locales/en.json'),
+  'pt-BR': () => import('./locales/pt-BR.json'),
+  'zh-CN': () => import('./locales/zh-CN.json'),
+  pl: () => import('./locales/pl.json'),
+};
+
+/** Подключить словарь напрямую (пререндер в Node читает JSON с диска) */
+export function registerDict(l: Exclude<Lang, 'ru'>, d: Dict) {
+  DICTS[l] = d;
+}
+
+/** Загрузить словарь языка (RU — эталон, словаря не нужно) */
+export async function loadLang(l: Lang): Promise<void> {
+  if (l === 'ru' || DICTS[l]) return;
+  DICTS[l] = (await LOADERS[l]()).default;
+}
 const STORAGE_KEY = 'pickem.lang';
 
 function isLang(v: unknown): v is Lang {
@@ -52,6 +67,33 @@ let current: Lang = detectLang();
 export function getLang(): Lang {
   return current;
 }
+
+/** Установить язык до первого рендера (язык из URL важнее сохранённого) */
+export function setLangSilently(l: Lang) {
+  current = l;
+  try {
+    localStorage.setItem(STORAGE_KEY, l);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Выполнить fn на другом языке (пререндер мета-тегов для всех языков) */
+export function withLang<T>(l: Lang, fn: () => T): T {
+  const prev = current;
+  current = l;
+  try {
+    return fn();
+  } finally {
+    current = prev;
+  }
+}
+
+/** Синхронизация языка с адресом (/ru/… → /en/…), подключается в main.tsx при реальных URL */
+let urlSync: ((l: Lang) => void) | null = null;
+export function onLangUrlChange(fn: (l: Lang) => void) {
+  urlSync = fn;
+}
 export function getLocale(): string {
   return LANGS.find((l) => l.code === current)!.locale;
 }
@@ -60,12 +102,12 @@ type Vars = Record<string, ReactNode>;
 
 function lookup(src: string): string {
   if (current === 'ru') return src;
-  const d = DICTS[current];
-  const hit = d[src] ?? DICTS.en[src];
+  const d = DICTS[current] ?? {};
+  const hit = d[src] ?? DICTS.en?.[src];
   if (hit !== undefined) return hit;
   // каталог хранит ключи без краевых пробелов — пробелы JSX-фрагментов сохраняем как есть
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(src)!;
-  const core = d[m[2]] ?? DICTS.en[m[2]];
+  const core = d[m[2]] ?? DICTS.en?.[m[2]];
   return core !== undefined ? m[1] + core + m[3] : src;
 }
 
@@ -152,13 +194,17 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setState] = useState<Lang>(current);
   useEffect(() => applyDocument(lang), [lang]);
   const setLang = useCallback((l: Lang) => {
-    current = l;
-    try {
-      localStorage.setItem(STORAGE_KEY, l);
-    } catch {
-      /* ignore */
-    }
-    setState(l);
+    // сначала словарь (один небольшой чанк), затем мгновенная смена всего интерфейса
+    void loadLang(l).then(() => {
+      urlSync?.(l);
+      current = l;
+      try {
+        localStorage.setItem(STORAGE_KEY, l);
+      } catch {
+        /* ignore */
+      }
+      setState(l);
+    });
   }, []);
   return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
 }
@@ -172,8 +218,8 @@ export function useLang() {
 function localizeDeep<T>(v: T): T {
   if (current === 'ru' || v == null) return v;
   if (typeof v === 'string') {
-    const d = DICTS[current];
-    return ((d[v] ?? DICTS.en[v] ?? v) as unknown) as T;
+    const d = DICTS[current] ?? {};
+    return ((d[v] ?? DICTS.en?.[v] ?? v) as unknown) as T;
   }
   if (Array.isArray(v)) return (v.map(localizeDeep) as unknown) as T;
   if (typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
