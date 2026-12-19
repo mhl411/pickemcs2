@@ -192,3 +192,11 @@
 [hidden] {
   display: none !important;
 }
+
+/* Подпись об условиях продления под кнопкой тарифа: спокойная, но читаемая (12px+, контраст ≥ 7:1 на тёмном фоне) */
+.renew-note {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #9ca3af;
+  text-align: center;
+}

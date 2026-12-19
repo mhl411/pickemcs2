@@ -11,7 +11,6 @@ export const SECTIONS = [
   { key: 'season', get label() { return tt('Сезонный рейтинг'); }, get short() { return tt('Рейтинг'); }, path: 'season' },
   { key: 'cup', get label() { return tt('Кубок $10 000'); }, get short() { return tt('$10K'); }, path: 'cup' },
   { key: 'club', get label() { return tt('Клубная подписка'); }, get short() { return tt('Клуб'); }, path: 'club' },
-  { key: 'payment', get label() { return tt('Оплата'); }, get short() { return tt('Касса'); }, path: 'payment' },
   { key: 'payouts', get label() { return tt('Выплаты и заявки'); }, get short() { return tt('Выплаты'); }, path: 'payouts' },
   { key: 'guide', get label() { return tt('Как играть'); }, get short() { return tt('Правила'); }, path: 'guide' },
 ] as const;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AdminPayment } from './AdminPayment';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -65,6 +66,9 @@ export function AdminClub() {
       </Panel>
 
       <GrantPanel plans={plans.data} />
+
+      {/* оплата — скрытый шаг раздела (вкладки в меню нет): способы оплаты и журнал платежей */}
+      <AdminPayment />
     </div>
   );
 }
@@ -130,7 +134,7 @@ function PlanRow({ p, onSave }: { p: Plan; onSave: (p: Partial<Plan>) => void })
   const [f, setF] = useState(p);
   useEffect(() => setF(p), [p]);
   return (
-    <div className="grid items-end gap-3 rounded-md border border-line bg-ink/60 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_auto_auto]">
+    <div className="grid items-end gap-3 rounded-md border border-line bg-ink/60 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_auto_auto_auto]">
       <Field label={tt('Название')}>
         <input className="field h-10 py-1" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </Field>
@@ -144,6 +148,7 @@ function PlanRow({ p, onSave }: { p: Plan; onSave: (p: Partial<Plan>) => void })
         <input className="field h-10 py-1" inputMode="numeric" value={f.period_months} onChange={(e) => setF({ ...f, period_months: Number(e.target.value) || 1 })} />
       </Field>
       <Toggle checked={f.is_active} onChange={(v) => setF({ ...f, is_active: v })} label={tt('Активен')} />
+      <Toggle checked={f.auto_renew !== false} onChange={(v) => setF({ ...f, auto_renew: v })} label={tt('Автопродление')} />
       <Button size="sm" onClick={() => onSave(f)}>{tr('{price_cents} · Сохранить', { price_cents: money(f.price_cents) })}</Button>
     </div>
   );

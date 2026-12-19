@@ -12,7 +12,6 @@ import { Empty, Loader } from '../components/ui';
 import { AdminTournaments } from './AdminTournaments';
 import { AdminSeason } from './AdminSeason';
 import { AdminClub } from './AdminClub';
-import { AdminPayment } from './AdminPayment';
 import { AdminPayouts } from './AdminPayouts';
 import { AdminTeams } from './AdminTeams';
 import { t as tt, tr } from '../i18n';
@@ -56,7 +55,7 @@ export default function AdminApp() {
             <Route path="season" element={<AdminSeason />} />
             <Route path="cup" element={<AdminCup />} />
             <Route path="club" element={<AdminClub />} />
-            <Route path="payment" element={<AdminPayment />} />
+            <Route path="payment" element={<Navigate to="../club" replace />} />
             <Route path="payouts" element={<AdminPayouts />} />
             <Route path="tournaments/teams" element={<AdminTeams />} />
             <Route path="guide" element={<AdminGuide />} />

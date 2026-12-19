@@ -105,8 +105,10 @@ const pl: LegalContent = {
       {
         h: 'Subskrypcja klubowa',
         list: [
-          'Subskrypcja kosztuje $19,99 miesięcznie (cena może być pokazana w walucie lokalnej) i odnawia się automatycznie do czasu anulowania.',
-          'Możesz ją anulować w każdej chwili: dostęp zostaje do końca opłaconego okresu, a potem staż się zeruje.',
+          'Cena i okres subskrypcji są podane na stronie Subskrypcja klubowa i przy płatności (obecnie $19,99 miesięcznie; cena może być pokazana w walucie lokalnej).',
+          'Przy płatności kartą, Apple Pay, Google Pay lub PayPal subskrypcja odnawia się automatycznie: na początku każdego nowego okresu cena planu jest pobierana z tej samej metody płatności, dopóki nie anulujesz subskrypcji. Data następnego okresu jest widoczna w profilu.',
+          'Płatności kryptowalutą, przelewem i innymi metodami jednorazowymi nie odnawiają się automatycznie — kolejny okres opłacasz ręcznie.',
+          'Subskrypcję możesz anulować w każdej chwili na stronie Subskrypcja klubowa (link „Zarządzaj subskrypcją” w profilu): automatyczne obciążenia ustają, dostęp zostaje do końca opłaconego okresu, a potem staż się zeruje.',
           'Zwroty odbywają się zgodnie z prawem ochrony konsumentów twojego kraju i zasadami operatora płatności.',
         ],
       },

@@ -11,6 +11,7 @@ import { Button, Loader } from '../components/ui';
 import { SectionIcon } from '../components/icons';
 import { dateShort, money } from '../lib/format';
 import type { PaymentIntent, PaymentKind, PaymentMethod, Plan } from '../lib/types';
+import { checkoutConsent, periodShort } from '../lib/billing';
 import { t as tt, tr, useLang } from '../i18n';
 
 /** Группы способов в порядке показа */
@@ -134,7 +135,7 @@ export function PaymentPage() {
   };
 
   const renews = club?.status === 'active' && club.period_end;
-  const periodLabel = plan ? tt('{n} мес.', { n: plan.period_months }) : '';
+  const periodLabel = plan ? periodShort(plan) : '';
 
   const briefing = (
     <Briefing
@@ -224,7 +225,24 @@ export function PaymentPage() {
     </div>
   );
 
+  // согласие с условиями продления — прямо над кнопкой, ссылка на «Условия использования»
+  const consent = plan && session && (
+    <p className="renew-note mt-1.5">
+      {checkoutConsent(plan, selected).split('{terms}').map((part, i) =>
+        i === 0 ? (
+          <span key={i}>{part}</span>
+        ) : (
+          <span key={i}>
+            <Link to="/terms" className="text-fog underline underline-offset-2 hover:text-white">{tt('Условия использования')}</Link>
+            {part}
+          </span>
+        ),
+      )}
+    </p>
+  );
+
   const payBar = (
+    <div>
     <div className="flex items-center gap-3 rounded-md border border-gold/40 bg-[#121824] p-2.5 lg:p-3">
       <div className="min-w-0 flex-1 leading-tight">
         <div className="truncate text-[11px] uppercase tracking-[0.1em] text-mute">
@@ -244,6 +262,8 @@ export function PaymentPage() {
       ) : (
         <Link to="/login" className="flex h-11 min-w-[150px] items-center justify-center rounded bg-gold px-4 font-display text-[13px] font-semibold uppercase text-ink">{tt('Войти и оплатить')}</Link>
       )}
+    </div>
+    {consent}
     </div>
   );
 

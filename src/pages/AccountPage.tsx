@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { useMemo, useState } from 'react';
+import { periodShort } from '../lib/billing';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -114,7 +115,7 @@ function VerifyDot({ s }: { s: AccountSummary['verification']['status'] }) {
 function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string }) {
   const m = a.membership;
   const active = a.club_active && m?.status === 'active';
-  const subText = !m || m.status === 'none' || m.status === 'expired' ? tt('не подключена') : m.status === 'canceled' ? tt('отменена · доступ до {period_end}', { period_end: dateShort(m.period_end) }) : tt('активна до {period_end}', { period_end: dateShort(m.period_end) });
+  const subText = !m || m.status === 'none' || m.status === 'expired' ? tt('не подключена') : m.status === 'canceled' ? tt('отменена · доступ до {period_end}', { period_end: dateShort(m.period_end) }) : m.auto_renew ? tt('следующий период с {period_end}', { period_end: dateShort(m.period_end) }) : tt('активна до {period_end}', { period_end: dateShort(m.period_end) });
   const kpis = [
     { k: tt('Точность Pick’Em'), v: a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', tone: 'text-white' },
     { k: tt('Всего выиграно'), v: money(a.wallet.lifetime_won_cents), tone: 'text-emerald' },
@@ -152,9 +153,12 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
           <div className="bg-[#0b0f17] px-2.5 py-1.5 sm:px-3 sm:py-2">
             <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">Major Club Pass</div>
             <div className={clsx('text-sm font-bold', active ? 'text-white' : 'text-fog')} style={active && tierColor ? { color: tierColor } : undefined}>
-              {a.plan ? tt('{price_cents}/мес', { price_cents: money(a.plan.price_cents, a.plan.currency) }) : tt('Подписка')}
+              {a.plan ? `${money(a.plan.price_cents, a.plan.currency)} / ${periodShort(a.plan)}` : tt('Подписка')}
             </div>
             <div className="truncate text-[11px] text-mute">{subText}</div>
+            <Link to="/club" className="mt-0.5 inline-block text-[12px] text-fog underline-offset-2 hover:text-white hover:underline">
+              {active ? tt('Управлять подпиской') : tt('Подключить')}
+            </Link>
           </div>
           <Link to="/payouts" className="bg-[#0b0f17] px-2.5 py-1.5 transition-colors hover:bg-[#121824] sm:px-3 sm:py-2">
             <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">{tt('Доступно к выводу')}</div>

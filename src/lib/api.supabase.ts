@@ -154,10 +154,14 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     async getClub() {
       const { data } = await sb.auth.getSession();
       if (!data.session) return null;
-      const c = await rpc<ClubInfo | null>('get_my_club');
+      const [c, m] = await Promise.all([
+        rpc<ClubInfo | null>('get_my_club'),
+        sb.from('memberships').select('auto_renew').eq('user_id', data.session.user.id).maybeSingle(),
+      ]);
       if (!c) return null;
       return {
         ...nums(c as any, ['season_bonus_pct']),
+        auto_renew: !!(m.data as any)?.auto_renew,
         wallet: nums(c.wallet as any, ['available_cents', 'held_cents', 'lifetime_won_cents']),
       } as ClubInfo;
     },
@@ -176,7 +180,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     },
     async listPaymentMethods() {
       return must(
-        await sb.from('payment_methods').select('code, kind, title, network, provider, checkout_url, is_enabled, sort, regions').order('sort'),
+        await sb.from('payment_methods').select('code, kind, title, network, provider, checkout_url, is_enabled, sort, regions, recurring').order('sort'),
       ) as PaymentMethod[];
     },
     async startCheckout(planCode, methodCode) {
@@ -232,7 +236,12 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     async getMyAccount() {
       const { data } = await sb.auth.getSession();
       if (!data.session) return null;
-      return rpc<AccountSummary>('get_my_account');
+      const [a, m] = await Promise.all([
+        rpc<AccountSummary>('get_my_account'),
+        sb.from('memberships').select('auto_renew').eq('user_id', data.session.user.id).maybeSingle(),
+      ]);
+      if (a?.membership) a.membership.auto_renew = !!(m.data as any)?.auto_renew;
+      return a;
     },
     async getMyPickemHistory() {
       return rpc<PickemHistoryRow[]>('get_my_pickem_history');

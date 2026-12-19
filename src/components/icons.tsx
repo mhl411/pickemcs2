@@ -1,7 +1,7 @@
 import type { SectionKey } from '../lib/constants';
 
 /** Тематические иконки разделов: прицел-сетка, лидерборд, пропуск клуба, сейф выплат, щит команды */
-export function SectionIcon({ name, className }: { name: SectionKey; className?: string }) {
+export function SectionIcon({ name, className }: { name: SectionKey | 'payment'; className?: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'square' as const, strokeLinejoin: 'miter' as const };
   return (
     <svg viewBox="0 0 24 24" className={className ?? 'h-4 w-4'} aria-hidden>

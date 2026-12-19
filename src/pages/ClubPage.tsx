@@ -2,6 +2,8 @@ import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { billingType, periodShort, renewalNote } from '../lib/billing';
+import { track } from '../analytics';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -32,6 +34,8 @@ export function ClubPage() {
   // оплата — на вкладке «Оплата»: там выбирается способ, сумму считает сервер
   const subscribe = (code: string) => {
     if (!session) return toast(tt('Сначала войдите в аккаунт'), 'info');
+    const p = activePlans.find((x) => x.code === code);
+    if (p) track('select_plan', { plan_id: p.code, value: p.price_cents / 100, currency: p.currency, billing_type: billingType(p) });
     nav(`/payment?plan=${encodeURIComponent(code)}`);
   };
 
@@ -173,7 +177,7 @@ export function ClubPage() {
             <div className="flex items-center gap-3">
               <div className="leading-none">
                 <div className="num text-[22px] font-bold text-white">{money(mainPlan.price_cents, mainPlan.currency)}</div>
-                <div className="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-mute">{tt('в месяц')}</div>
+                <div className="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-mute">/ {periodShort(mainPlan)}</div>
               </div>
               {session ? (
                 <Button className="h-11 flex-1 !whitespace-normal px-2 text-center text-[13px] leading-tight" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
@@ -183,7 +187,9 @@ export function ClubPage() {
                 <Link to="/login" className="flex h-11 flex-1 items-center justify-center rounded bg-gold font-display text-[13px] font-semibold uppercase text-ink">{tt('Войти')}</Link>
               )}
             </div>
-          ) : (
+          ) : null}
+          {mainPlan && <p className="renew-note mt-1.5">{renewalNote(mainPlan)}</p>}
+          {!mainPlan && (
             <div className="text-[12px] text-mute">{tt('Тарифы не настроены.')}</div>
           )}
           {club?.status === 'active' && (
@@ -292,12 +298,13 @@ export function ClubPage() {
             <>
               <div className="num mt-1 text-5xl font-bold leading-none text-white">
                 {money(mainPlan.price_cents, mainPlan.currency)}
-                <span className="ml-1 font-sans text-sm font-normal text-mute">/ {mainPlan.period_months > 1 ? tt('{period_months} мес.', { period_months: mainPlan.period_months }) : tt('мес.')}</span>
+                <span className="ms-1 font-sans text-sm font-normal text-mute">/ {periodShort(mainPlan)}</span>
               </div>
               <div className="mt-1 text-xs text-mute">{mainPlan.title}</div>
               <Button className="mt-4 h-auto min-h-[52px] w-full !whitespace-normal py-2 text-center leading-tight" size="lg" loading={busy === mainPlan.code} onClick={() => subscribe(mainPlan.code)}>
                 {club?.status === 'active' ? tt('Продлить без потери стажа') : tt('Подключить Major Club Pass')}
               </Button>
+              <p className="renew-note mt-2">{renewalNote(mainPlan)}</p>
             </>
           ) : (
             <div className="mt-2 text-sm text-mute">{tt('Тарифы не настроены.')}</div>
@@ -361,9 +368,15 @@ export function ClubPage() {
             <Panel key={p.id} className="flex items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold text-white">{p.title}</div>
-                <div className="num text-lg font-bold text-gold">{money(p.price_cents, p.currency)}</div>
+                <div className="num text-lg font-bold text-gold">
+                  {money(p.price_cents, p.currency)}
+                  <span className="ms-1 font-sans text-xs font-normal text-mute">/ {periodShort(p)}</span>
+                </div>
               </div>
-              <Button size="sm" variant="outline" loading={busy === p.code} onClick={() => subscribe(p.code)}>{tt('Выбрать')}</Button>
+              <div className="flex shrink-0 flex-col items-center gap-1">
+                <Button size="sm" variant="outline" loading={busy === p.code} onClick={() => subscribe(p.code)}>{tt('Выбрать')}</Button>
+                <span className="renew-note max-w-[150px]">{renewalNote(p)}</span>
+              </div>
             </Panel>
           ))}
         </div>

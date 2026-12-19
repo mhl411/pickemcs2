@@ -702,6 +702,15 @@ select (select count(*) from public.subscription_payments where user_id = :'u9')
    and (select status = 'paid' and payment_id is not null from public.payment_intents where id = :'i2') as paid_ok \gset
 \echo payments: bad=:bad failed=:failed_ok ok=:ok1 dup=:dup paid=:paid_ok
 select 1 / (case when :'bad' = 'AMOUNT_MISMATCH' and :'failed_ok'::boolean and :'ok1'::boolean and :'dup'::boolean and :'paid_ok'::boolean then 1 else 0 end) as payment_check;
+select auto_renew as ar_card from public.memberships where user_id = :'u9' \gset
+-- отмена выключает автопродление
+set role authenticated;
+select tests.as_user(:'u9');
+select public.cancel_my_subscription();
+reset role;
+select (select not auto_renew and status = 'canceled' from public.memberships where user_id = :'u9') as ar_off \gset
+\echo auto_renew: card=:ar_card after_cancel_off=:ar_off
+select 1 / (case when :'ar_card'::boolean and :'ar_off'::boolean then 1 else 0 end) as auto_renew_check;
 update public.payment_methods set is_enabled = false, provider = null, checkout_url = null where code = 'card';
 
 \echo '=============================='

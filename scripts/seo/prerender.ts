@@ -123,7 +123,7 @@ async function main() {
     { route: { kind: 'terms' }, h1: () => tt('Условия использования') },
   ];
   // админка: оболочки (noindex), чтобы прямые ссылки отдавали 200, а не 404
-  const adminPaths = ['admin/', 'admin/tournaments/', 'admin/tournaments/teams/', 'admin/season/', 'admin/cup/', 'admin/club/', 'admin/payment/', 'admin/payouts/', 'admin/guide/'];
+  const adminPaths = ['admin/', 'admin/tournaments/', 'admin/tournaments/teams/', 'admin/season/', 'admin/cup/', 'admin/club/', 'admin/payouts/', 'admin/guide/'];
 
   const sitemap: { loc: (l: Lang) => string; path: string; lastmod: string }[] = [];
   let pages = 0;

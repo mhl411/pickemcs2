@@ -105,8 +105,10 @@ const en: LegalContent = {
       {
         h: 'Club Subscription',
         list: [
-          'The subscription costs $19.99 per month (the price may be shown in your local currency) and renews automatically until cancelled.',
-          'You can cancel at any time: access stays until the end of the paid period, after which your tenure resets.',
+          'The subscription price and period are shown on the Club Subscription page and at checkout (currently $19.99 per month; the price may be shown in your local currency).',
+          'When you pay by card, Apple Pay, Google Pay or PayPal, the subscription renews automatically: at the start of each new period the plan price is charged to the same payment method until you cancel. The date of your next period is shown in your profile.',
+          'Payments by crypto, bank transfer and other one-time methods do not renew automatically — you pay for the next period manually.',
+          'You can cancel at any time on the Club Subscription page (the “Manage subscription” link in your profile): automatic charges stop, access stays until the end of the paid period, after which your tenure resets.',
           'Refunds follow the consumer protection law of your country and the payment provider rules.',
         ],
       },

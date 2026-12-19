@@ -62,7 +62,7 @@ interface DemoDB {
   tiers: TierConfig[];
   settings: ClubSettings;
   entries: Record<string, { swiss: SwissPick[]; playoffs: PlayoffPick[]; bonus: BonusAnswer[] }>;
-  club: { streak: number; status: MembershipStatus; periodEnd: string | null; startedAt: string | null };
+  club: { streak: number; status: MembershipStatus; periodEnd: string | null; startedAt: string | null; autoRenew?: boolean };
   steamId: string | null;
   payoutAccounts: PayoutAccount[];
   withdrawals: Withdrawal[];
@@ -270,6 +270,7 @@ function demoPaymentMethods(): PaymentMethod[] {
   return rows.map(([code, kind, title, network, regions], i) => ({
     code, kind, title, network, regions, sort: (i + 1) * 10,
     provider: 'demo', checkout_url: 'https://example.com/pay/{intent_id}', is_enabled: true,
+    recurring: ['card', 'apple_pay', 'google_pay', 'paypal'].includes(code),
   }));
 }
 
@@ -449,7 +450,7 @@ export function createDemoApi(): Api {
     const status: VerificationStatus = flagged ? 'flagged' : !db.steamId || !db.payoutAccounts.length ? 'incomplete' : 'pending';
     return {
       user_id: 'demo-user', username: 'demo_player', avatar_url: null, created_at: db.club.startedAt,
-      membership: { status: db.club.status, streak_months: db.club.streak, period_end: db.club.periodEnd, canceled_at: null },
+      membership: { status: db.club.status, streak_months: db.club.streak, period_end: db.club.periodEnd, canceled_at: null, auto_renew: db.club.autoRenew ?? db.club.status === 'active' },
       club_active: db.club.status === 'active' || db.club.status === 'canceled', tier,
       plan: plan ? { title: plan.title, price_cents: plan.price_cents, currency: plan.currency, period_months: plan.period_months } : null,
       wallet: { available_cents: 0, held_cents: 0, lifetime_won_cents: 0 },
@@ -558,7 +559,7 @@ export function createDemoApi(): Api {
         canceled_at: null, tier, season_bonus_pct: cfg?.season_bonus_pct ?? 0, shields_total: cfg?.shields_per_season ?? 0,
         shields_used: 0, vip_access: cfg?.vip_access ?? false, priority_payout: cfg?.priority_payout ?? false,
         gold_frame: cfg?.gold_frame ?? false, wallet: { available_cents: 0, held_cents: 0, lifetime_won_cents: 0 },
-        steam_id: db.steamId, steam_verified: false,
+        steam_id: db.steamId, steam_verified: false, auto_renew: db.club.autoRenew ?? db.club.status === 'active',
       });
     },
     async getMyEntry(tid) {
@@ -619,6 +620,7 @@ export function createDemoApi(): Api {
       db.club = {
         status: 'active', streak: continuous ? db.club.streak + 1 : 1,
         periodEnd: new Date(Date.now() + 30 * DAY).toISOString(), startedAt: continuous ? db.club.startedAt : new Date().toISOString(),
+        autoRenew: plan.auto_renew !== false && !!method.recurring,
       };
       commit();
       return delay(null);
@@ -626,7 +628,7 @@ export function createDemoApi(): Api {
     async cancelSubscription() {
       needSession();
       if (db.club.status !== 'active') throw new Error('NO_ACTIVE_SUBSCRIPTION');
-      db.club = { ...db.club, status: 'canceled', streak: 0, startedAt: null };
+      db.club = { ...db.club, status: 'canceled', streak: 0, startedAt: null, autoRenew: false };
       commit();
     },
     async linkSteam(steamId) {

@@ -16,4 +16,4 @@ export interface LegalContent {
   privacy: LegalDoc;
   terms: LegalDoc;
 }
-export const LEGAL_UPDATED = '2026-12-17';
+export const LEGAL_UPDATED = '2026-12-19';

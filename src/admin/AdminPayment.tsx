@@ -53,7 +53,7 @@ export function AdminPayment() {
     <div className="space-y-3">
       <SectionTitle
         kicker={tt('Способы оплаты и платежи')}
-        title={tt('Оплата')}
+        title={tt('Шаг оплаты')}
         right={<Badge className={enabled ? 'border-emerald/40 text-emerald' : 'border-gold/40 text-gold'}>{tt('Включено: {n} из {total}', { n: enabled, total: methods.data.length })}</Badge>}
       />
 
@@ -70,7 +70,7 @@ export function AdminPayment() {
             {tt('Вебхук провайдера направьте на')} <code className="break-all text-white">{webhook}</code>{' '}
             {tt('и задайте секрет подписи WEBHOOK_SECRET в настройках Edge Functions.')}
           </li>
-          <li>{tt('Включите способ — он сразу станет доступен игрокам на вкладке «Оплата».')}</li>
+          <li>{tt('Включите способ — он сразу появится у игроков на шаге оплаты после кнопки «Подключить».')}</li>
         </ol>
       </Panel>
 
@@ -129,12 +129,14 @@ export function AdminPayment() {
 }
 
 function MethodRow({ m, onSave }: { m: PaymentMethod; onSave: (m: Partial<PaymentMethod> & { code: string }) => void }) {
-  const [f, setF] = useState({ provider: m.provider ?? '', checkout_url: m.checkout_url ?? '', sort: m.sort, is_enabled: m.is_enabled });
-  useEffect(() => setF({ provider: m.provider ?? '', checkout_url: m.checkout_url ?? '', sort: m.sort, is_enabled: m.is_enabled }), [m]);
+  const init = () => ({ provider: m.provider ?? '', checkout_url: m.checkout_url ?? '', sort: m.sort, is_enabled: m.is_enabled, recurring: !!m.recurring });
+  const [f, setF] = useState(init);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setF(init()), [m]);
   const ready = /^[a-z0-9_-]{2,40}$/.test(f.provider) && /^https:\/\/\S+$/.test(f.checkout_url);
-  const dirty = f.provider !== (m.provider ?? '') || f.checkout_url !== (m.checkout_url ?? '') || f.sort !== m.sort || f.is_enabled !== m.is_enabled;
+  const dirty = f.provider !== (m.provider ?? '') || f.checkout_url !== (m.checkout_url ?? '') || f.sort !== m.sort || f.is_enabled !== m.is_enabled || f.recurring !== !!m.recurring;
   return (
-    <div className="grid items-center gap-2 rounded-md border border-line bg-ink/60 p-2.5 md:grid-cols-[190px_140px_minmax(0,1fr)_70px_auto_auto]">
+    <div className="grid items-center gap-2 rounded-md border border-line bg-ink/60 p-2.5 md:grid-cols-[190px_140px_minmax(0,1fr)_70px_auto_auto_auto]">
       <div className="min-w-0 leading-tight">
         <div className="truncate text-[13px] font-semibold text-white">
           {m.title}
@@ -145,6 +147,7 @@ function MethodRow({ m, onSave }: { m: PaymentMethod; onSave: (m: Partial<Paymen
       <input className="field h-10 py-1" placeholder={tt('провайдер')} value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value.trim().toLowerCase() })} aria-label={tt('Провайдер')} />
       <input className="field h-10 py-1" placeholder="https://…/{intent_id}" value={f.checkout_url} onChange={(e) => setF({ ...f, checkout_url: e.target.value.trim() })} aria-label={tt('Адрес оплаты')} />
       <input className="field h-10 py-1" inputMode="numeric" value={f.sort} onChange={(e) => setF({ ...f, sort: Number(e.target.value) || 0 })} aria-label={tt('Порядок')} />
+      <Toggle checked={f.recurring} onChange={(v) => setF({ ...f, recurring: v })} label={tt('Повторные списания')} />
       <Toggle checked={f.is_enabled && ready} onChange={(v) => setF({ ...f, is_enabled: v && ready })} label={ready ? tt('Включён') : tt('Нужен провайдер')} />
       <Button
         size="sm"
@@ -156,6 +159,7 @@ function MethodRow({ m, onSave }: { m: PaymentMethod; onSave: (m: Partial<Paymen
             checkout_url: f.checkout_url || null,
             sort: f.sort,
             is_enabled: f.is_enabled && ready,
+            recurring: f.recurring,
           })
         }
       >

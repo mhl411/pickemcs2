@@ -268,6 +268,8 @@ export interface ClubInfo {
   wallet: { available_cents: number; held_cents: number; lifetime_won_cents: number };
   steam_id: string | null;
   steam_verified: boolean;
+  /** регулярное продление включено (memberships.auto_renew) */
+  auto_renew?: boolean;
 }
 
 export interface LeaderRow {
@@ -306,6 +308,8 @@ export interface Plan {
   period_months: number;
   is_active: boolean;
   sort: number;
+  /** тариф продлевается автоматически до отмены (по умолчанию да) */
+  auto_renew?: boolean;
 }
 
 /** Способ оплаты из каталога payment_methods (вкладка «Оплата») */
@@ -322,6 +326,8 @@ export interface PaymentMethod {
   is_enabled: boolean;
   sort: number;
   regions: string[];
+  /** способ умеет повторные списания (карта, Apple/Google Pay, PayPal); иначе — разовый платёж */
+  recurring?: boolean;
 }
 export type PaymentIntentStatus = 'pending' | 'paid' | 'failed' | 'canceled' | 'expired';
 export interface PaymentIntent {
@@ -412,7 +418,7 @@ export interface AccountSummary {
   username: string;
   avatar_url: string | null;
   created_at: string | null;
-  membership: { status: MembershipStatus; streak_months: number; period_end: string | null; canceled_at: string | null } | null;
+  membership: { status: MembershipStatus; streak_months: number; period_end: string | null; canceled_at: string | null; auto_renew?: boolean } | null;
   club_active: boolean;
   tier: TenureTier | null;
   plan: { title: string; price_cents: number; currency: string; period_months: number } | null;

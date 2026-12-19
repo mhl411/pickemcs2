@@ -105,8 +105,10 @@ const pt: LegalContent = {
       {
         h: 'Assinatura do Clube',
         list: [
-          'A assinatura custa $19,99 por mês (o preço pode aparecer na moeda local) e renova automaticamente até ser cancelada.',
-          'Você pode cancelar a qualquer momento: o acesso continua até o fim do período pago, e depois o tempo de assinatura zera.',
+          'O preço e o período da assinatura aparecem na página Assinatura do Clube e no pagamento (hoje, $19,99 por mês; o preço pode aparecer na moeda local).',
+          'Ao pagar com cartão, Apple Pay, Google Pay ou PayPal, a assinatura é renovada automaticamente: no início de cada novo período, o preço do plano é cobrado no mesmo método de pagamento até você cancelar. A data do próximo período aparece no seu perfil.',
+          'Pagamentos com cripto, transferência e outros métodos avulsos não são renovados automaticamente — o próximo período é pago manualmente.',
+          'Você pode cancelar a qualquer momento na página Assinatura do Clube (link “Gerenciar assinatura” no perfil): as cobranças automáticas param, o acesso continua até o fim do período pago, e depois o tempo de assinatura zera.',
           'Reembolsos seguem a lei de defesa do consumidor do seu país e as regras do provedor de pagamento.',
         ],
       },
