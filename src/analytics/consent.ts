@@ -28,6 +28,7 @@ export function writeConsent(analytics: boolean, ads: boolean): ConsentState {
   } catch {
     /* приватный режим — выбор действует до перезагрузки */
   }
+  window.dispatchEvent(new CustomEvent('pickem:consent-saved'));
   return c;
 }
 

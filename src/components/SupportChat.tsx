@@ -8,6 +8,7 @@ import { useSubscription } from '../hooks/useSubscription';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { ProBadge } from './pro';
 import { uuid } from '../lib/format';
+import { readConsent } from '../analytics/consent';
 import type { SupportGuest, SupportTicket } from '../lib/types';
 import { t as tt } from '../i18n';
 
@@ -298,6 +299,18 @@ export function SupportChatWidget() {
   const phone = useMediaQuery('(max-width: 1023px)');
   const [open, setOpen] = useState(false);
   const chat = useSupportChat(open);
+  // пока видна плашка cookie, кнопка чата поднимается над ней (не перекрывает «Принять все»)
+  const [banner, setBanner] = useState(() => !readConsent());
+  useEffect(() => {
+    const saved = () => setBanner(false);
+    const reopened = () => setBanner(true);
+    window.addEventListener('pickem:consent-saved', saved);
+    window.addEventListener('pickem:consent', reopened);
+    return () => {
+      window.removeEventListener('pickem:consent-saved', saved);
+      window.removeEventListener('pickem:consent', reopened);
+    };
+  }, []);
   const unread = open ? 0 : unreadOf(chat.current);
 
   // на странице «Поддержка» чат уже открыт на всю страницу
@@ -310,7 +323,13 @@ export function SupportChatWidget() {
         onClick={() => setOpen((v) => !v)}
         className={clsx(
           'fixed z-50 grid h-12 w-12 place-items-center rounded-full border border-gold/50 bg-[#141a24] text-gold shadow-[0_8px_24px_rgb(0_0_0/0.5)] transition-transform hover:scale-105',
-          phone ? 'bottom-[calc(66px+env(safe-area-inset-bottom))] end-3' : 'bottom-12 end-5',
+          phone
+            ? banner
+              ? 'bottom-[calc(210px+env(safe-area-inset-bottom))] end-3'
+              : 'bottom-[calc(66px+env(safe-area-inset-bottom))] end-3'
+            : banner
+              ? 'bottom-[120px] end-5'
+              : 'bottom-12 end-5',
           open && phone && 'hidden',
         )}
         aria-label={open ? tt('Закрыть чат поддержки') : tt('Открыть чат поддержки')}
