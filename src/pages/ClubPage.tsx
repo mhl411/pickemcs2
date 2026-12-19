@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -17,6 +17,7 @@ import { t as tt, tr } from '../i18n';
 export function ClubPage() {
   useSeo({ kind: 'club' });
   const { session, club, refreshClub, toast, fail } = useApp();
+  const nav = useNavigate();
   const plans = useAsync(() => api.listPlans(), []);
   const tiers = useAsync(() => api.listTiers(), []);
   const phone = useMediaQuery('(max-width: 1023px)');
@@ -28,21 +29,10 @@ export function ClubPage() {
   const cfg = tiers.data ?? [];
   const streak = club?.streak_months ?? 0;
 
-  const subscribe = async (code: string) => {
+  // оплата — на вкладке «Оплата»: там выбирается способ, сумму считает сервер
+  const subscribe = (code: string) => {
     if (!session) return toast(tt('Сначала войдите в аккаунт'), 'info');
-    setBusy(code);
-    try {
-      const url = await api.startCheckout(code);
-      if (url) window.location.href = url;
-      else {
-        toast(api.mode === 'demo' ? tt('Демо: оплаченный период добавлен к стажу') : tt('Подписка активирована'), 'success');
-        await refreshClub();
-      }
-    } catch (e) {
-      fail(e);
-    } finally {
-      setBusy(null);
-    }
+    nav(`/payment?plan=${encodeURIComponent(code)}`);
   };
 
   const cancel = async () => {

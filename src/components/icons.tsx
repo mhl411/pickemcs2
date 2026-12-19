@@ -36,6 +36,12 @@ export function SectionIcon({ name, className }: { name: SectionKey; className?:
           <path {...p} d="M12 6v13.5" />
         </>
       )}
+      {name === 'payment' && (
+        <>
+          <path {...p} d="M4 7h15v12H4zM4 7l11-3v3" />
+          <path {...p} d="M15 11.5h4v3h-4z" />
+        </>
+      )}
       {name === 'payouts' && (
         <>
           <rect {...p} x="3" y="5" width="18" height="14" rx="1.5" />

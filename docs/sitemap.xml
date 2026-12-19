@@ -201,6 +201,56 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ezpick.pro/en/club/"/>
   </url>
   <url>
+    <loc>https://ezpick.pro/ru/payment/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://ezpick.pro/ru/payment/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ezpick.pro/en/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://ezpick.pro/pt-br/payment/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://ezpick.pro/zh-cn/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://ezpick.pro/pl/payment/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ezpick.pro/en/payment/"/>
+  </url>
+  <url>
+    <loc>https://ezpick.pro/en/payment/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://ezpick.pro/ru/payment/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ezpick.pro/en/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://ezpick.pro/pt-br/payment/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://ezpick.pro/zh-cn/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://ezpick.pro/pl/payment/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ezpick.pro/en/payment/"/>
+  </url>
+  <url>
+    <loc>https://ezpick.pro/pt-br/payment/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://ezpick.pro/ru/payment/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ezpick.pro/en/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://ezpick.pro/pt-br/payment/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://ezpick.pro/zh-cn/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://ezpick.pro/pl/payment/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ezpick.pro/en/payment/"/>
+  </url>
+  <url>
+    <loc>https://ezpick.pro/zh-cn/payment/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://ezpick.pro/ru/payment/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ezpick.pro/en/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://ezpick.pro/pt-br/payment/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://ezpick.pro/zh-cn/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://ezpick.pro/pl/payment/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ezpick.pro/en/payment/"/>
+  </url>
+  <url>
+    <loc>https://ezpick.pro/pl/payment/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://ezpick.pro/ru/payment/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ezpick.pro/en/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://ezpick.pro/pt-br/payment/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://ezpick.pro/zh-cn/payment/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://ezpick.pro/pl/payment/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ezpick.pro/en/payment/"/>
+  </url>
+  <url>
     <loc>https://ezpick.pro/ru/payouts/</loc>
     <lastmod>2026-12-19</lastmod>
     <xhtml:link rel="alternate" hreflang="ru" href="https://ezpick.pro/ru/payouts/"/>

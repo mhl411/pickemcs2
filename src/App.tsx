@@ -12,6 +12,7 @@ import { TournamentPage } from './features/pickem/TournamentPage';
 import { SeasonPage } from './pages/SeasonPage';
 import { ClubPage } from './pages/ClubPage';
 import { PayoutsPage } from './pages/PayoutsPage';
+import { PaymentPage } from './pages/PaymentPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { GuidePage } from './pages/GuidePage';
@@ -46,6 +47,7 @@ export function App() {
               <Route path="season" element={<SeasonPage />} />
               <Route path="cup" element={<CupPage />} />
               <Route path="club" element={<ClubPage />} />
+              <Route path="payment" element={<PaymentPage />} />
               <Route path="payouts" element={<PayoutsPage />} />
               <Route path="account" element={<AccountPage />} />
               <Route path="guide" element={<GuidePage />} />

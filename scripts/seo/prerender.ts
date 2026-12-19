@@ -106,6 +106,7 @@ async function main() {
     { route: { kind: 'season' }, h1: () => tt('Сезонный рейтинг') },
     { route: { kind: 'cup' }, h1: () => tt('Кубок $10 000') },
     { route: { kind: 'club' }, h1: () => tt('Клубная подписка') },
+    { route: { kind: 'payment' }, h1: () => tt('Оплата подписки') },
     { route: { kind: 'payouts' }, h1: () => tt('Выплаты и заявки') },
     { route: { kind: 'guide' }, h1: () => tt('Как играть') },
     { route: { kind: 'account' }, h1: () => tt('Аккаунт игрока') },
@@ -122,7 +123,7 @@ async function main() {
     { route: { kind: 'terms' }, h1: () => tt('Условия использования') },
   ];
   // админка: оболочки (noindex), чтобы прямые ссылки отдавали 200, а не 404
-  const adminPaths = ['admin/', 'admin/tournaments/', 'admin/tournaments/teams/', 'admin/season/', 'admin/cup/', 'admin/club/', 'admin/payouts/', 'admin/guide/'];
+  const adminPaths = ['admin/', 'admin/tournaments/', 'admin/tournaments/teams/', 'admin/season/', 'admin/cup/', 'admin/club/', 'admin/payment/', 'admin/payouts/', 'admin/guide/'];
 
   const sitemap: { loc: (l: Lang) => string; path: string; lastmod: string }[] = [];
   let pages = 0;

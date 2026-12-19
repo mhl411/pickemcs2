@@ -649,6 +649,61 @@ select (select available_cents from public.wallets where user_id = :'u3') - :u3_
 \echo quarter_settle=:qsettle empty=:qempty paid_ok=:quarter_paid_ok
 select 1 / (case when :'quarter_paid_ok'::boolean then 1 else 0 end) as quarter_paid_check;
 
+
+-- =====================================================================
+-- Оплата: намерения, сверка суммы, идемпотентность вебхука
+-- =====================================================================
+\set u9 '00000000-0000-0000-0000-0000000000d9'
+insert into auth.users (id, email) values (:'u9', 'pay@test.local');
+-- провайдер не подключён → способ недоступен
+set role authenticated;
+select tests.as_user(:'u9');
+select tests.expect_error($$select public.create_payment_intent('club-monthly', 'card')$$, 'PAYMENT_METHOD_UNAVAILABLE');
+reset role;
+-- включить без провайдера нельзя (CHECK)
+select tests.expect_error($$update public.payment_methods set is_enabled = true where code = 'btc'$$, 'payment_methods_check');
+update public.payment_methods set provider = 'testpay', checkout_url = 'https://pay.example/c/{intent_id}?a={amount}&cur={currency}', is_enabled = true where code = 'card';
+set role authenticated;
+select tests.as_user(:'u9');
+select public.create_payment_intent('club-monthly', 'card') as pi1 \gset
+select (:'pi1'::jsonb ->> 'intent_id') as i1, (:'pi1'::jsonb ->> 'checkout_url') as url1 \gset
+select public.create_payment_intent('club-monthly', 'card') ->> 'intent_id' as i1b \gset
+\echo intent=:i1 url=:url1
+select tests.expect_error($$select public.create_payment_intent('no-such-plan', 'card')$$, 'PLAN_NOT_FOUND');
+select tests.expect_error(format($$insert into public.payment_intents (user_id, plan_id, method_code, amount_cents, currency, provider) select %L, id, 'card', 1, 'USD', 'x' from public.subscription_plans limit 1$$, :'u9'), 'permission denied');
+select tests.expect_error(format($$update public.payment_intents set amount_cents = 1 where id = %L$$, :'i1'), 'permission denied');
+select tests.expect_error(format($$select public.confirm_payment_intent(%L, 'testpay', 'x', 1999, 'USD')$$, :'i1'), 'permission denied');
+update public.payment_methods set is_enabled = false where code = 'card';  -- RLS: не админ — 0 строк
+select is_enabled as still_enabled from public.payment_methods where code = 'card' \gset
+-- чужой пользователь не видит намерение
+select tests.as_user(:'u2');
+select count(*) = 0 as hidden from public.payment_intents where id = :'i1' \gset
+reset role;
+select (pi.amount_cents = sp.price_cents and pi.currency = sp.currency) as amount_ok, sp.price_cents as price
+  from public.payment_intents pi join public.subscription_plans sp on sp.id = pi.plan_id where pi.id = :'i1' \gset
+select 1 / (case when :'amount_ok'::boolean and :'i1' = :'i1b' and :'hidden'::boolean and :'still_enabled'::boolean
+                  and :'url1' like 'https://pay.example/c/' || :'i1' || '?a=%&cur=USD' then 1 else 0 end) as intent_check;
+-- вебхук: неверная сумма → failed, без начисления
+set role service_role;
+select public.confirm_payment_intent(:'i1', 'testpay', 'ev-bad', 1, 'USD') ->> 'error' as bad \gset
+reset role;
+select status = 'failed' as failed_ok from public.payment_intents where id = :'i1' \gset
+-- новое намерение → верная сумма → подписка активна; повтор вебхука — без дубля
+set role authenticated;
+select tests.as_user(:'u9');
+select public.create_payment_intent('club-monthly', 'card') ->> 'intent_id' as i2 \gset
+reset role;
+set role service_role;
+select public.confirm_payment_intent(:'i2', 'testpay', 'ev-ok', :price, 'usd') ->> 'ok' as ok1 \gset
+select public.confirm_payment_intent(:'i2', 'testpay', 'ev-ok', :price, 'USD') ->> 'duplicate' as dup \gset
+reset role;
+select (select count(*) from public.subscription_payments where user_id = :'u9') = 1
+   and (select status = 'active' and streak_months >= 1 from public.memberships where user_id = :'u9')
+   and (select status = 'paid' and payment_id is not null from public.payment_intents where id = :'i2') as paid_ok \gset
+\echo payments: bad=:bad failed=:failed_ok ok=:ok1 dup=:dup paid=:paid_ok
+select 1 / (case when :'bad' = 'AMOUNT_MISMATCH' and :'failed_ok'::boolean and :'ok1'::boolean and :'dup'::boolean and :'paid_ok'::boolean then 1 else 0 end) as payment_check;
+update public.payment_methods set is_enabled = false, provider = null, checkout_url = null where code = 'card';
+
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
 \echo '=============================='

@@ -16,6 +16,8 @@ import type {
   PlayoffMatch,
   PlayoffPick,
   Plan,
+  PaymentIntent,
+  PaymentMethod,
   Region,
   Season,
   Stage,
@@ -66,6 +68,9 @@ interface DemoDB {
   withdrawals: Withdrawal[];
   session: Session | null;
   quarters: DemoQuarter[];
+  /** вкладка «Оплата» (добавлено без смены версии демо-БД — заполняется при первом обращении) */
+  paymentMethods?: PaymentMethod[];
+  payments?: PaymentIntent[];
 }
 
 const KEY = 'pickem-demo-db';
@@ -237,6 +242,35 @@ function seed(): DemoDB {
     { id: uuid(), user_id: 'u-4', payout_account_id: 'pa-4', amount_cents: 8800, status: 'completed', priority: false, tier: 'veteran', admin_note: 'tx: 0x…', created_at: new Date(now - 4 * DAY).toISOString(), processed_at: new Date(now - 3 * DAY).toISOString(), username: 'eco_round' },
   ];
   return db;
+}
+
+/** Демо-каталог способов оплаты: тот же состав, что в миграции 0014; в демо все «подключены» */
+function demoPaymentMethods(): PaymentMethod[] {
+  const rows: [string, PaymentMethod['kind'], string, string | null, string[]][] = [
+    ['card', 'card', 'Visa / Mastercard', null, ['GLOBAL']],
+    ['apple_pay', 'card', 'Apple Pay', null, ['GLOBAL']],
+    ['google_pay', 'card', 'Google Pay', null, ['GLOBAL']],
+    ['usdt_trc20', 'crypto', 'USDT', 'TRC-20', ['GLOBAL']],
+    ['usdt_erc20', 'crypto', 'USDT', 'ERC-20', ['GLOBAL']],
+    ['usdc', 'crypto', 'USDC', 'ERC-20', ['GLOBAL']],
+    ['btc', 'crypto', 'Bitcoin', 'BTC', ['GLOBAL']],
+    ['eth', 'crypto', 'Ethereum', 'ETH', ['GLOBAL']],
+    ['ton', 'crypto', 'Toncoin', 'TON', ['GLOBAL']],
+    ['ltc', 'crypto', 'Litecoin', 'LTC', ['GLOBAL']],
+    ['sol', 'crypto', 'Solana', 'SOL', ['GLOBAL']],
+    ['paypal', 'wallet', 'PayPal', null, ['GLOBAL']],
+    ['skrill', 'wallet', 'Skrill', null, ['GLOBAL', 'EU']],
+    ['neteller', 'wallet', 'Neteller', null, ['GLOBAL', 'EU']],
+    ['pix', 'local', 'PIX', null, ['BR']],
+    ['blik', 'local', 'BLIK', null, ['PL']],
+    ['alipay', 'local', 'Alipay', null, ['CN']],
+    ['wechat_pay', 'local', 'WeChat Pay', null, ['CN']],
+    ['sepa', 'bank', 'SEPA', null, ['EU']],
+  ];
+  return rows.map(([code, kind, title, network, regions], i) => ({
+    code, kind, title, network, regions, sort: (i + 1) * 10,
+    provider: 'demo', checkout_url: 'https://example.com/pay/{intent_id}', is_enabled: true,
+  }));
 }
 
 function load(): DemoDB {
@@ -561,8 +595,25 @@ export function createDemoApi(): Api {
       commit();
       await delay(null, 250);
     },
-    async startCheckout() {
+    async listPaymentMethods() {
+      db.paymentMethods ??= demoPaymentMethods();
+      return delay([...db.paymentMethods].sort((a, b) => a.sort - b.sort));
+    },
+    async getPaymentIntent(id) {
+      return delay((db.payments ?? []).find((p) => p.id === id) ?? null);
+    },
+    async startCheckout(planCode, methodCode) {
       needSession();
+      db.paymentMethods ??= demoPaymentMethods();
+      const plan = db.plans.find((p) => p.code === planCode && p.is_active);
+      if (!plan) throw new Error('PLAN_NOT_FOUND');
+      const method = db.paymentMethods.find((m) => m.code === methodCode);
+      if (!method?.is_enabled) throw new Error('PAYMENT_METHOD_UNAVAILABLE');
+      (db.payments ??= []).unshift({
+        id: uuid(), method_code: method.code, amount_cents: plan.price_cents, currency: plan.currency, status: 'paid',
+        provider: 'demo', provider_ref: null, failure: null, created_at: new Date().toISOString(), plan_title: plan.title, username: 'demo',
+      });
+      db.payments = db.payments.slice(0, 50);
       // демо-«оплата»: продлевает выслугу на месяц, без денег
       const continuous = db.club.status === 'active';
       db.club = {
@@ -924,6 +975,16 @@ export function createDemoApi(): Api {
         if (p.id) Object.assign(db.plans.find((x) => x.id === p.id)!, p);
         else db.plans.push({ id: uuid(), code: 'plan', title: 'Тариф', price_cents: 999, currency: 'USD', period_months: 1, is_active: true, sort: 9, ...p } as Plan);
         commit();
+      },
+      async savePaymentMethod(m) {
+        db.paymentMethods ??= demoPaymentMethods();
+        const row = db.paymentMethods.find((x) => x.code === m.code);
+        if (!row) throw new Error('BAD_PAYLOAD');
+        Object.assign(row, m);
+        commit();
+      },
+      async listPaymentIntents(limit = 50) {
+        return delay((db.payments ?? []).slice(0, limit));
       },
       async saveTier(t) {
         const i = db.tiers.findIndex((x) => x.tier === t.tier);

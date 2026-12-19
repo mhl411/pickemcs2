@@ -98,7 +98,7 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
   return (
     <nav
       className={clsx(
-        'z-40 grid shrink-0 grid-cols-6 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] lg:hidden',
+        'z-40 grid shrink-0 grid-cols-7 border-t border-line bg-[#0b0f17] pb-[env(safe-area-inset-bottom)] lg:hidden',
         fixed && 'fixed inset-x-0 bottom-0',
       )}
       aria-label={tt('Разделы')}
@@ -119,7 +119,7 @@ export function PhoneTabBar({ base, fixed }: { base: string; fixed?: boolean }) 
             <>
               {isActive && <span className="absolute inset-x-3 top-0 h-0.5 bg-gold shadow-[0_0_8px_rgb(245_158_11/0.6)]" />}
               <SectionIcon name={s.key} className={clsx('h-5 w-5', isActive ? 'text-gold' : 'text-[#7d8899]')} />
-              <span className="whitespace-nowrap font-display text-[11px] font-medium uppercase tracking-[0.06em]">{s.short}</span>
+              <span className="max-w-full truncate whitespace-nowrap font-display text-[10.5px] font-medium tracking-[0.01em] min-[400px]:text-[11px]">{s.short}</span>
             </>
             );
           }}

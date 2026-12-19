@@ -308,6 +308,37 @@ export interface Plan {
   sort: number;
 }
 
+/** Способ оплаты из каталога payment_methods (вкладка «Оплата») */
+export type PaymentKind = 'card' | 'crypto' | 'wallet' | 'local' | 'bank';
+export interface PaymentMethod {
+  code: string;
+  kind: PaymentKind;
+  title: string;
+  network: string | null;
+  /** провайдер, который принимает способ; null — не подключён */
+  provider: string | null;
+  /** адрес оплаты провайдера с плейсхолдерами {intent_id} {amount} {currency} … */
+  checkout_url: string | null;
+  is_enabled: boolean;
+  sort: number;
+  regions: string[];
+}
+export type PaymentIntentStatus = 'pending' | 'paid' | 'failed' | 'canceled' | 'expired';
+export interface PaymentIntent {
+  id: string;
+  user_id?: string;
+  method_code: string;
+  amount_cents: number;
+  currency: string;
+  status: PaymentIntentStatus;
+  provider: string;
+  provider_ref: string | null;
+  failure: string | null;
+  created_at: string;
+  plan_title?: string;
+  username?: string;
+}
+
 export interface ClubSettings {
   id: 1;
   pool_contribution_pct: number;

@@ -16,6 +16,8 @@ import type {
   PayoutAccount,
   PayoutMethod,
   Plan,
+  PaymentIntent,
+  PaymentMethod,
   PlayoffPick,
   PoolInfo,
   QuarterDraw,
@@ -78,6 +80,10 @@ export interface AdminApi {
   saveSeason(s: Partial<Season>): Promise<Season>;
   settleSeason(id: string): Promise<SettleSummary>;
   savePlan(p: Partial<Plan>): Promise<void>;
+  /** каталог способов оплаты: провайдер, адрес оплаты, вкл/выкл, порядок (таблица payment_methods, RLS is_admin) */
+  savePaymentMethod(m: Partial<PaymentMethod> & { code: string }): Promise<void>;
+  /** последние платёжные намерения игроков (только чтение) */
+  listPaymentIntents(limit?: number): Promise<PaymentIntent[]>;
   saveTier(t: TierConfig): Promise<void>;
   saveClubSettings(s: Partial<ClubSettings>): Promise<void>;
   findUsers(query: string): Promise<{ id: string; username: string }[]>;
@@ -125,7 +131,12 @@ export interface Api {
   getMyEntry(tournamentId: string): Promise<MyEntry>;
   submitStage(stageId: string, picks: SwissPayload | PlayoffPayload): Promise<void>;
   submitBonus(tournamentId: string, answers: BonusAnswer[]): Promise<void>;
-  startCheckout(planCode: string): Promise<string | null>;
+  /** каталог способов оплаты (вкладка «Оплата») */
+  listPaymentMethods(): Promise<PaymentMethod[]>;
+  /** создать платёж на сервере (сумма — из тарифа) и получить адрес оплаты провайдера; null — оплачено сразу (демо) */
+  startCheckout(planCode: string, methodCode: string): Promise<string | null>;
+  /** статус своего платежа после возврата от провайдера */
+  getPaymentIntent(id: string): Promise<PaymentIntent | null>;
   cancelSubscription(): Promise<void>;
   linkSteam(steamId: string): Promise<RpcResult>;
   listPayoutAccounts(): Promise<PayoutAccount[]>;

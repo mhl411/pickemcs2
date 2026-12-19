@@ -19,6 +19,8 @@ import type {
   MyEntry,
   PayoutAccount,
   Plan,
+  PaymentIntent,
+  PaymentMethod,
   PoolInfo,
   RpcResult,
   Season,
@@ -30,7 +32,6 @@ import type {
   TournamentBundle,
   Withdrawal,
 } from './types';
-import { t as tt } from '../i18n';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -173,15 +174,23 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     async submitBonus(tournamentId, answers) {
       await rpc('submit_bonus_answers', { p_tournament_id: tournamentId, p_answers: answers });
     },
-    async startCheckout(planCode) {
-      const base = import.meta.env.VITE_CHECKOUT_URL as string | undefined;
+    async listPaymentMethods() {
+      return must(
+        await sb.from('payment_methods').select('code, kind, title, network, provider, checkout_url, is_enabled, sort, regions').order('sort'),
+      ) as PaymentMethod[];
+    },
+    async startCheckout(planCode, methodCode) {
       const { data } = await sb.auth.getSession();
       if (!data.session) throw new Error('AUTH_REQUIRED');
-      if (!base) throw new Error(tt('Платёжный провайдер не настроен (VITE_CHECKOUT_URL)'));
-      const u = new URL(base);
-      u.searchParams.set('user_id', data.session.user.id);
-      u.searchParams.set('plan', planCode);
-      return u.toString();
+      // сумму и валюту сервер берёт из тарифа; клиент передаёт только план и способ
+      const res = await rpc<{ checkout_url: string }>('create_payment_intent', { p_plan_code: planCode, p_method: methodCode });
+      return res.checkout_url;
+    },
+    async getPaymentIntent(id) {
+      const row = must(
+        await sb.from('payment_intents').select('id, method_code, amount_cents, currency, status, provider, provider_ref, failure, created_at').eq('id', id).maybeSingle(),
+      ) as any;
+      return row ? (nums(row, ['amount_cents']) as PaymentIntent) : null;
     },
     async cancelSubscription() {
       await rpc('cancel_my_subscription');
@@ -337,6 +346,20 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       async savePlan(p) {
         const { id, ...rest } = p;
         must(id ? await sb.from('subscription_plans').update(rest).eq('id', id) : await sb.from('subscription_plans').insert(rest));
+      },
+      async savePaymentMethod(m) {
+        const { code, ...rest } = m;
+        must(await sb.from('payment_methods').update({ ...rest, updated_at: new Date().toISOString() }).eq('code', code));
+      },
+      async listPaymentIntents(limit = 50) {
+        const rows = must(
+          await sb
+            .from('payment_intents')
+            .select('id, user_id, method_code, amount_cents, currency, status, provider, provider_ref, failure, created_at, subscription_plans(title)')
+            .order('created_at', { ascending: false })
+            .limit(limit),
+        ) as any[];
+        return rows.map((r) => ({ ...nums(r, ['amount_cents']), plan_title: r.subscription_plans?.title })) as PaymentIntent[];
       },
       async saveTier(t) {
         const { tier, ...rest } = t;

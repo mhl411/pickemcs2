@@ -6,8 +6,16 @@
 //   SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY — выдаются Supabase автоматически
 //
 // Ожидаемое тело (адаптируйте маппинг под ваш провайдер):
+//
+// Основной поток — через вкладку «Оплата» (create_payment_intent вернул checkout_url с intent_id):
+// { "type": "payment.succeeded", "intent_id": "uuid", "provider": "nowpayments", "id": "evt_…",
+//   "amount_cents": 1999, "currency": "USD" }
+//   → confirm_payment_intent: сумма/валюта сверяются с намерением, период считает сервер.
+// { "type": "payment.failed" | "payment.canceled" | "payment.expired", "intent_id": "uuid", "reason": "…" }
+//
+// Без intent_id (подписки, оформленные у провайдера напрямую):
 // { "type": "payment.succeeded" | "subscription.canceled", "id": "evt_…", "user_id": "uuid",
-//   "plan": "club-monthly", "amount_cents": 999, "currency": "USD",
+//   "plan": "club-monthly", "amount_cents": 1999, "currency": "USD",
 //   "period_start": "ISO", "period_end": "ISO" }
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -39,6 +47,29 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+
+  if (evt.intent_id && evt.type === 'payment.succeeded') {
+    // идемпотентность: повторный вебхук того же намерения возвращает duplicate, не начисляя второй раз
+    const { data, error } = await sb.rpc('confirm_payment_intent', {
+      p_intent: evt.intent_id,
+      p_provider: evt.provider,
+      p_provider_ref: evt.id,
+      p_amount_cents: evt.amount_cents,
+      p_currency: evt.currency,
+    });
+    if (error) return new Response(error.message, { status: 400 });
+    return Response.json(data);
+  }
+
+  if (evt.intent_id && /^payment\.(failed|canceled|expired)$/.test(evt.type)) {
+    const { data, error } = await sb.rpc('fail_payment_intent', {
+      p_intent: evt.intent_id,
+      p_status: evt.type.split('.')[1],
+      p_reason: evt.reason ?? null,
+    });
+    if (error) return new Response(error.message, { status: 400 });
+    return Response.json(data);
+  }
 
   if (evt.type === 'payment.succeeded') {
     // идемпотентность обеспечивает БД: (provider, provider_ref) уникальны

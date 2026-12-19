@@ -29,7 +29,7 @@ export interface PostSeo {
 }
 
 export type SeoRoute =
-  | { kind: 'home' | 'tournaments' | 'season' | 'cup' | 'club' | 'payouts' | 'guide' | 'account' | 'login' | 'notfound' | 'admin' | 'blog' | 'privacy' | 'terms' }
+  | { kind: 'home' | 'tournaments' | 'season' | 'cup' | 'club' | 'payment' | 'payouts' | 'guide' | 'account' | 'login' | 'notfound' | 'admin' | 'blog' | 'privacy' | 'terms' }
   | { kind: 'tournament'; t: TournamentSeo }
   | { kind: 'post'; post: PostSeo };
 
@@ -124,6 +124,12 @@ function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament' | 'post'>): Om
         title: tt("Клубная подписка CS2 Pick'Em — $19,99 в месяц"),
         description: tt('Major Club Pass: игра на призы во всех турнирах CS2, 90% банка игрокам, бонус к очкам за стаж до +30% и «Защита от 1 ошибки».'),
         path: 'club/', canonicalPath: 'club/', noindex: false, crumb: tt('Клубная подписка'),
+      };
+    case 'payment':
+      return {
+        title: tt("Оплата подписки — CS2 Pick'Em Club"),
+        description: tt('Способы оплаты Клубной подписки CS2 Pick\'Em: банковская карта, Apple Pay и Google Pay, криптовалюта USDT, BTC, ETH, TON, кошельки PayPal и Skrill, PIX, BLIK, Alipay и SEPA.'),
+        path: 'payment/', canonicalPath: 'payment/', noindex: false, crumb: tt('Оплата'),
       };
     case 'payouts':
       return {
