@@ -791,6 +791,34 @@ reset role;
 \echo support: hidden=:foreign_hidden replied=:replied queue=:queue_ok thread=:thread_ok
 select 1 / (case when :'foreign_hidden'::boolean and :'replied'::boolean and :'queue_ok'::boolean and :'thread_ok'::boolean then 1 else 0 end) as support_check;
 
+
+-- =====================================================================
+-- Онлайн-чат: гость, игрок, оператор, статус «онлайн»
+-- =====================================================================
+set role anon;
+select tests.as_user(null);
+select tests.expect_error($$select public.support_chat_send('привет')$$, 'GUEST_EMAIL_REQUIRED');
+select public.support_chat_send('Как вывести деньги?', null, 'guest@mail.test', '00000000-0000-0000-0000-00000000aaaa') ->> 'id' as gt \gset
+select public.support_chat_send('Ещё вопрос', :'gt', 'guest@mail.test', '00000000-0000-0000-0000-00000000aaaa') ->> 'id' = :'gt' as g_reply \gset
+select jsonb_array_length(public.support_guest_list('00000000-0000-0000-0000-00000000aaaa') -> 0 -> 'messages') = 2 as g_list \gset
+select jsonb_array_length(public.support_guest_list('00000000-0000-0000-0000-00000000bbbb')) = 0 as g_hidden \gset
+select tests.expect_error(format($$select public.support_chat_send('чужое', %L, 'x@mail.test', '00000000-0000-0000-0000-00000000bbbb')$$, :'gt'), 'SUPPORT_NOT_FOUND');
+select (public.support_status() ->> 'online')::boolean as online_before \gset
+reset role;
+set role authenticated;
+select tests.as_user(:'u3');
+select tests.expect_error(format($$select public.reply_support_ticket(%L, 'взлом')$$, :'gt'), 'SUPPORT_NOT_FOUND');
+select public.support_chat_send('Вопрос из чата') ->> 'id' is not null as u_chat \gset
+select tests.as_user(:'admin');
+select public.reply_support_ticket(:'gt', 'Ответ гостю') ->> 'ok' as staff_ok \gset
+select (public.support_status() ->> 'online')::boolean as online_after \gset
+select (public.admin_support_settings() ->> 'resend_key')::boolean = false as no_key \gset
+reset role;
+select (select status from public.support_tickets where id = :'gt') = 'answered' as g_answered \gset
+\echo chat: guest=:g_reply list=:g_list hidden=:g_hidden user=:u_chat staff=:staff_ok answered=:g_answered online=:online_before->:online_after nokey=:no_key
+select 1 / (case when :'g_reply'::boolean and :'g_list'::boolean and :'g_hidden'::boolean and :'u_chat'::boolean and :'staff_ok'::boolean
+                  and :'g_answered'::boolean and :'online_after'::boolean and :'no_key'::boolean then 1 else 0 end) as chat_check;
+
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
 \echo '=============================='

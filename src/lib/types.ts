@@ -326,9 +326,29 @@ export interface SupportTicket {
   plan: string;
   created_at: string;
   updated_at: string;
-  user_id: string;
+  user_id: string | null;
   username: string | null;
+  /** обращение гостя (без аккаунта) */
+  guest?: boolean;
+  /** e-mail игрока или гостя — только в админке */
+  email?: string | null;
+  source?: 'page' | 'chat';
   messages: { id: string; is_staff: boolean; body: string; created_at: string }[];
+}
+
+/** Гость в чате поддержки: e-mail и секретный токен браузера */
+export interface SupportGuest {
+  email: string;
+  token: string;
+}
+
+export interface SupportSettings {
+  notify_email: string | null;
+  from_email: string;
+  notify_on: 'all' | 'new' | 'off';
+  /** ключ Resend задан в Vault */
+  resend_key: boolean;
+  pg_net: boolean;
 }
 
 /** Уровень тарифа игрока: free — без подписки */

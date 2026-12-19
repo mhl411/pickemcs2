@@ -5,7 +5,7 @@ import { periodShort } from '../lib/billing';
 import { useSubscription } from '../hooks/useSubscription';
 import { ProBadge } from '../components/pro';
 import { MySubscriptionPanel } from '../features/pro/MySubscription';
-import { SupportDesk } from '../components/support';
+import { SupportPanel } from './SupportPage';
 import { rememberNext } from '../lib/next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -95,7 +95,7 @@ export function AccountPage() {
                   <FinanceHistoryView data={finance.data ?? { withdrawals: [], ledger: [] }} onCopy={(id) => toast(tt('ID заявки {slice}… скопирован', { slice: id.slice(0, 8) }), 'info')} />
                 ))}
               {tab === 'subscription' && <MySubscriptionPanel />}
-              {tab === 'support' && <SupportDesk />}
+              {tab === 'support' && <SupportPanel />}
               {tab === 'security' && (
                 <SecurityPanel
                   a={a}

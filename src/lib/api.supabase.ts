@@ -25,6 +25,7 @@ import type {
   ProLeaderboard,
   SubscriptionState,
   SupportTicket,
+  SupportSettings,
   TeamForm,
   PaymentIntent,
   PaymentMethod,
@@ -306,6 +307,37 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     async closeSupportTicket(id) {
       await rpc('close_support_ticket', { p_ticket: id });
     },
+    async supportChatSend(body, ticketId, guest) {
+      return rpc<{ id: string; priority: boolean }>('support_chat_send', {
+        p_body: body,
+        p_ticket: ticketId ?? null,
+        p_guest_email: guest?.email ?? null,
+        p_guest_token: guest?.token ?? null,
+      });
+    },
+    async supportGuestList(token) {
+      return rpc<SupportTicket[]>('support_guest_list', { p_guest_token: token });
+    },
+    async supportGuestClose(token, ticketId) {
+      await rpc('support_guest_close', { p_guest_token: token, p_ticket: ticketId });
+    },
+    async supportStatus() {
+      return rpc<{ online: boolean }>('support_status');
+    },
+    async supportHeartbeat() {
+      await rpc('support_heartbeat');
+    },
+    subscribeSupport(cb) {
+      // RLS отдаёт игроку только его сообщения, админу — все
+      const ch = sb
+        .channel(`support-${Math.random().toString(36).slice(2)}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'support_messages' }, () => cb())
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'support_tickets' }, () => cb())
+        .subscribe();
+      return () => {
+        void sb.removeChannel(ch);
+      };
+    },
     async getMyPickemHistory() {
       return rpc<PickemHistoryRow[]>('get_my_pickem_history');
     },
@@ -418,6 +450,12 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       async savePlan(p) {
         const { id, ...rest } = p;
         must(id ? await sb.from('subscription_plans').update(rest).eq('id', id) : await sb.from('subscription_plans').insert(rest));
+      },
+      async supportSettings() {
+        return rpc<SupportSettings>('admin_support_settings');
+      },
+      async saveSupportSettings(s) {
+        must(await sb.from('support_settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1));
       },
       async savePaymentMethod(m) {
         const { code, ...rest } = m;

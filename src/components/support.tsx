@@ -19,7 +19,7 @@ const STATUS: Record<SupportTicket['status'], { label: () => string; cls: string
  * Техподдержка на сайте: переписка игрока с админом без e-mail.
  * staff — режим админки: очередь всех обращений (приоритетные Pro и открытые — первыми).
  */
-export function SupportDesk({ staff }: { staff?: boolean }) {
+export function SupportDesk({ staff, hideCreate }: { staff?: boolean; hideCreate?: boolean }) {
   const { session, toast, fail } = useApp();
   const list = useAsync(() => (session ? api.listSupportTickets(!!staff) : Promise.resolve([] as SupportTicket[])), [session?.userId, staff]);
   const [open, setOpen] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function SupportDesk({ staff }: { staff?: boolean }) {
           {tt('Ждут ответа:')} <b className="num text-white">{waiting}</b>
           <span className="text-mute">· {tt('приоритетные обращения Pro — первыми')}</span>
         </div>
-      ) : (
+      ) : hideCreate ? null : (
         <div className="space-y-2 rounded-md border border-line bg-[#121824] p-3">
           <div className="label text-gold">{tt('Новое обращение')}</div>
           <Field label={tt('Тема')}>

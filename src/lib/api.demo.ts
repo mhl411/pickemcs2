@@ -21,6 +21,7 @@ import type {
   PlanLevel,
   SubscriptionState,
   SupportTicket,
+  SupportSettings,
   TeamForm,
   PaymentIntent,
   PaymentMethod,
@@ -82,7 +83,9 @@ interface DemoDB {
   insurance?: { id: string; season_id: string; tournament: string; stage: string; kind: 'swiss' | 'playoffs'; detail: Record<string, string>; used_at: string }[];
   leagues?: (Omit<League, 'is_owner' | 'owner' | 'members'> & { owner_id: string; members: string[] })[];
   /** техподдержка (демо) */
-  tickets?: SupportTicket[];
+  tickets?: (SupportTicket & { guest_token?: string })[];
+  operatorSeen?: number;
+  supportSettings?: Pick<SupportSettings, 'notify_email' | 'notify_on' | 'from_email'>;
 }
 
 const KEY = 'pickem-demo-db';
@@ -894,6 +897,7 @@ export function createDemoApi(): Api {
       return delay({ league: { id: l.id, name: l.name, scoring: l.scoring, is_private: l.is_private }, rows });
     },
     async listSupportTickets(all = false) {
+      db = load(); // демо: оператор мог ответить из другой вкладки
       if (!db.session) return delay([]);
       const rows = (db.tickets ?? []).filter((t) => all || t.user_id === db.session!.userId);
       return delay([...rows].sort((a, b) => (all ? Number(a.status === 'closed') - Number(b.status === 'closed') || Number(b.priority) - Number(a.priority) : 0) || (b.updated_at > a.updated_at ? 1 : -1)));
@@ -919,6 +923,7 @@ export function createDemoApi(): Api {
       if (!t || !body.trim()) throw new Error('SUPPORT_NOT_FOUND');
       // демо-игрок одновременно админ: ответ из админки помечается как ответ поддержки
       const staff = !!asStaff;
+      if (staff) db.operatorSeen = Date.now();
       const now = new Date().toISOString();
       t.messages.push({ id: uuid(), is_staff: staff, body: body.trim().slice(0, 4000), created_at: now });
       t.status = staff ? 'answered' : 'open';
@@ -931,6 +936,60 @@ export function createDemoApi(): Api {
       t.status = 'closed';
       t.updated_at = new Date().toISOString();
       commit();
+    },
+    async supportChatSend(body, ticketId, guest) {
+      const text = body.trim().slice(0, 4000);
+      if (!text) throw new Error('BAD_PAYLOAD');
+      const uid = db.session?.userId ?? null;
+      if (!uid && !(guest?.email && guest.token)) throw new Error('GUEST_EMAIL_REQUIRED');
+      const now = new Date().toISOString();
+      if (ticketId) {
+        const t = (db.tickets ?? []).find((x) => x.id === ticketId && (uid ? x.user_id === uid : x.guest_token === guest?.token));
+        if (!t) throw new Error('SUPPORT_NOT_FOUND');
+        if (t.status === 'closed') throw new Error('SUPPORT_CLOSED');
+        t.messages.push({ id: uuid(), is_staff: false, body: text, created_at: now });
+        t.status = 'open';
+        t.updated_at = now;
+        commit();
+        return delay({ id: t.id, priority: t.priority });
+      }
+      const priority = !!uid && demoLevel() === 'pro';
+      const t = {
+        id: uuid(), subject: text.replace(/\s+/g, ' ').slice(0, 80), status: 'open' as const, priority, plan: uid ? demoLevel() : 'free',
+        created_at: now, updated_at: now, user_id: uid, username: uid ? 'demo_player' : guest!.email, guest: !uid, email: uid ? db.session!.email : guest!.email,
+        source: 'chat' as const, guest_token: uid ? undefined : guest!.token, messages: [{ id: uuid(), is_staff: false, body: text, created_at: now }],
+      };
+      (db.tickets ??= []).unshift(t);
+      commit();
+      return delay({ id: t.id, priority });
+    },
+    async supportGuestList(token) {
+      db = load(); // демо: оператор мог ответить из другой вкладки
+      return delay((db.tickets ?? []).filter((t) => t.guest_token === token));
+    },
+    async supportGuestClose(token, ticketId) {
+      const t = (db.tickets ?? []).find((x) => x.id === ticketId && x.guest_token === token);
+      if (!t) throw new Error('SUPPORT_NOT_FOUND');
+      t.status = 'closed';
+      commit();
+    },
+    async supportStatus() {
+      return delay({ online: !!db.operatorSeen && Date.now() - db.operatorSeen < 120_000 });
+    },
+    async supportHeartbeat() {
+      db.operatorSeen = Date.now();
+      commit();
+    },
+    subscribeSupport(cb) {
+      // демо: другая вкладка (админка) пишет в localStorage — ловим событие storage
+      const on = (e: StorageEvent) => {
+        if (e.key === KEY) {
+          db = load();
+          cb();
+        }
+      };
+      window.addEventListener('storage', on);
+      return () => window.removeEventListener('storage', on);
     },
     async devSetPlan(level) {
       needSession();
@@ -1235,6 +1294,13 @@ export function createDemoApi(): Api {
       async savePlan(p) {
         if (p.id) Object.assign(db.plans.find((x) => x.id === p.id)!, p);
         else db.plans.push({ id: uuid(), code: 'plan', title: 'Тариф', price_cents: 999, currency: 'USD', period_months: 1, is_active: true, sort: 9, ...p } as Plan);
+        commit();
+      },
+      async supportSettings() {
+        return delay({ notify_email: null, from_email: 'EZPick Support <noreply@ezpick.pro>', notify_on: 'all' as const, ...db.supportSettings, resend_key: false, pg_net: false });
+      },
+      async saveSupportSettings(s) {
+        db.supportSettings = { notify_email: null, from_email: 'EZPick Support <noreply@ezpick.pro>', notify_on: 'all', ...db.supportSettings, ...s };
         commit();
       },
       async savePaymentMethod(m) {

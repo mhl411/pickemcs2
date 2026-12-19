@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { takeNext } from '../lib/next';
+import { SupportChatWidget } from './SupportChat';
 import { SECTIONS } from '../lib/constants';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
@@ -251,6 +252,7 @@ export function SiteLayout() {
       <SiteFooter />
       <PhoneTabBar base="" />
       <WelcomeHost />
+      <SupportChatWidget />
     </div>
   );
 }

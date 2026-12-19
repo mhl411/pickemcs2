@@ -24,6 +24,8 @@ import type {
   ProLeaderboard,
   SubscriptionState,
   SupportTicket,
+  SupportGuest,
+  SupportSettings,
   TeamForm,
   PaymentIntent,
   PaymentMethod,
@@ -93,6 +95,9 @@ export interface AdminApi {
   savePaymentMethod(m: Partial<PaymentMethod> & { code: string }): Promise<void>;
   /** последние платёжные намерения игроков (только чтение) */
   listPaymentIntents(limit?: number): Promise<PaymentIntent[]>;
+  /** почта для уведомлений поддержки и статус ключа Resend */
+  supportSettings(): Promise<SupportSettings>;
+  saveSupportSettings(s: Partial<Pick<SupportSettings, 'notify_email' | 'notify_on' | 'from_email'>>): Promise<void>;
   saveTier(t: TierConfig): Promise<void>;
   saveClubSettings(s: Partial<ClubSettings>): Promise<void>;
   findUsers(query: string): Promise<{ id: string; username: string }[]>;
@@ -180,6 +185,17 @@ export interface Api {
   /** asStaff — только для демо (в реальной базе роль определяет сервер по is_admin) */
   replySupportTicket(id: string, body: string, asStaff?: boolean): Promise<void>;
   closeSupportTicket(id: string): Promise<void>;
+  // --- онлайн-чат поддержки
+  /** сообщение в чат: без ticketId — новый диалог; гостю нужен e-mail и токен браузера */
+  supportChatSend(body: string, ticketId?: string | null, guest?: SupportGuest | null): Promise<{ id: string; priority: boolean }>;
+  supportGuestList(token: string): Promise<SupportTicket[]>;
+  supportGuestClose(token: string, ticketId: string): Promise<void>;
+  /** оператор онлайн (админка открыта последние 2 минуты) */
+  supportStatus(): Promise<{ online: boolean }>;
+  /** админка: «я на линии» */
+  supportHeartbeat(): Promise<void>;
+  /** живые обновления чата (Realtime); возвращает отписку */
+  subscribeSupport(cb: () => void): () => void;
   /** только демо: переключатель тарифа для проверки сценариев */
   devSetPlan?(level: PlanLevel): Promise<void>;
   // --- аккаунт / профиль (только чтение, все цифры — с сервера)
