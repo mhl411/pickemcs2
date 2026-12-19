@@ -13,6 +13,8 @@ import { SectionIcon } from '../components/icons';
 import { Briefing, BriefingLayout, LiveAmount, RewardRow } from '../components/Briefing';
 import { dateShort, money, num } from '../lib/format';
 import type { LeaderRow } from '../lib/types';
+import { ProBadge } from '../components/pro';
+import { LeaguesPanel, ProBoard, SeasonViewSwitch, type SeasonView } from '../features/pro/SeasonPro';
 import { t as tt, tr } from '../i18n';
 
 /** Золото / серебро / бронза подиума */
@@ -42,6 +44,10 @@ export function SeasonPage() {
 
   const season = seasons.data?.find((s) => s.id === seasonId);
   const board = useAsync(() => (seasonId ? api.leaderboard(seasonId, 100) : Promise.resolve([])), [seasonId]);
+  // бейдж PRO в общей таблице
+  const flags = useAsync(() => api.proFlags((board.data ?? []).map((r) => r.user_id)), [board.data]);
+  const isPro = (id: string) => !!flags.data?.has(id);
+  const [view, setView] = useState<SeasonView>('all');
 
   if (seasons.loading && !seasons.data) return <Loader />;
   if (!season) return <Empty title={tt('Сезон ещё не начался')} />;
@@ -118,6 +124,11 @@ export function SeasonPage() {
           )}
         </div>
         <div className="shrink-0">{briefing}</div>
+        <SeasonViewSwitch value={view} onChange={setView} compact />
+        {view !== 'all' ? (
+          <div className="phone-scroll">{view === 'pro' ? <ProBoard seasonId={season.id} compact /> : <LeaguesPanel compact />}</div>
+        ) : (
+        <>
         {/* подиум: три компактные плашки */}
         <div className="grid shrink-0 grid-cols-3 gap-1.5">
           {[0, 1, 2].map((i) => {
@@ -185,6 +196,7 @@ export function SeasonPage() {
                     </span>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate font-semibold text-white">{r.username}</span>
+                      {isPro(r.user_id) && <ProBadge />}
                       {r.tier && <TierIcon tier={r.tier} className="h-3.5 w-3.5 shrink-0" />}
                       {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">{tt('вы')}</span>}
                     </span>
@@ -196,6 +208,8 @@ export function SeasonPage() {
             )}
           </div>
         </div>
+        </>
+        )}
       </div>
     );
   }
@@ -210,6 +224,7 @@ export function SeasonPage() {
         <span className="text-xs text-mute">
           {season.name} · {dateShort(season.starts_at)} — {dateShort(season.ends_at)}
         </span>
+        <SeasonViewSwitch value={view} onChange={setView} />
         {(seasons.data?.length ?? 0) > 1 && (
           <select className="field ml-auto h-10 w-auto py-1" value={seasonId ?? ''} onChange={(e) => setSeasonId(e.target.value)} aria-label={tt('Сезон')}>
             {seasons.data!.map((s) => (
@@ -222,6 +237,9 @@ export function SeasonPage() {
       </div>
 
       <BriefingLayout fit briefing={briefing}>
+      {view !== 'all' ? (
+        <div className="min-h-0 flex-1 overflow-auto">{view === 'pro' ? <ProBoard seasonId={season.id} /> : <LeaguesPanel />}</div>
+      ) : (
       <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="grid shrink-0 gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* ---- подиум 2 · 1 · 3 ---- */}
@@ -307,6 +325,7 @@ export function SeasonPage() {
                         <div className="flex items-center gap-2.5">
                           <Avatar name={r.username} gold={r.gold_frame} size={28} />
                           <span className="truncate font-semibold text-white">{r.username}</span>
+                          {isPro(r.user_id) && <ProBadge />}
                           {r.tier && <TierIcon tier={r.tier} className="h-4 w-4 shrink-0" />}
                           {mine && <span className="rounded-sm bg-gold px-1 text-[9px] font-bold uppercase text-ink">{tt('вы')}</span>}
                         </div>
@@ -328,6 +347,7 @@ export function SeasonPage() {
       </Panel>
       <p className="shrink-0 truncate text-[11px] text-mute">{tr('Очки: 3:0 / 0:3 — {pts_swiss_30}, 3:1·3:2 — {pts_swiss_advance}, плей-офф {pts_playoff_qf}·{pts_playoff_sf}·{pts_playoff_final}; множители этапов ×{join}. Топ-{length} делит фонд: {join2}.', { pts_swiss_30: season.pts_swiss_30, pts_swiss_advance: season.pts_swiss_advance, pts_playoff_qf: season.pts_playoff_qf, pts_playoff_sf: season.pts_playoff_sf, pts_playoff_final: season.pts_playoff_final, join: season.stage_multipliers.join(' / ×'), length: season.payout_table.length, join2: season.payout_table.map((p) => `${p}%`).join(' · ') })}</p>
       </div>
+      )}
       </BriefingLayout>
     </div>
   );

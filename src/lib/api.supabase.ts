@@ -19,6 +19,12 @@ import type {
   MyEntry,
   PayoutAccount,
   Plan,
+  League,
+  LeagueStandings,
+  PickDistribution,
+  ProLeaderboard,
+  SubscriptionState,
+  TeamForm,
   PaymentIntent,
   PaymentMethod,
   PoolInfo,
@@ -242,6 +248,50 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       ]);
       if (a?.membership) a.membership.auto_renew = !!(m.data as any)?.auto_renew;
       return a;
+    },
+    async getMySubscription() {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return null;
+      return rpc<SubscriptionState | null>('get_my_subscription');
+    },
+    async cancelAutoRenew() {
+      await rpc('cancel_auto_renew');
+    },
+    async applyInsuranceSwiss(stageId, teamA, teamB) {
+      return rpc<{ used: number; limit: number }>('use_insurance_swiss', { p_stage: stageId, p_team_a: teamA, p_team_b: teamB });
+    },
+    async applyInsurancePlayoff(matchId, teamId) {
+      return rpc<{ used: number; limit: number }>('use_insurance_playoff', { p_match: matchId, p_team: teamId });
+    },
+    async teamForm(teamIds) {
+      return rpc<Record<string, TeamForm>>('team_form', { p_team_ids: teamIds });
+    },
+    async pickDistribution(stageId) {
+      return rpc<PickDistribution>('stage_pick_distribution', { p_stage: stageId });
+    },
+    async proFlags(userIds) {
+      if (!userIds.length) return new Set<string>();
+      return new Set(await rpc<string[]>('pro_flags', { p_users: userIds.slice(0, 500) }));
+    },
+    async proLeaderboard(seasonId) {
+      const r = await rpc<ProLeaderboard>('season_leaderboard_pro', { p_season_id: seasonId, p_limit: 100 });
+      return { ...r, rows: (r.rows ?? []).map((x: any) => nums(x, ['points', 'accuracy_pct', 'prize_cents'])) as any };
+    },
+    async myLeagues() {
+      return rpc<League[]>('my_leagues');
+    },
+    async createLeague(name, isPrivate, scoring) {
+      return rpc<{ id: string; invite_code: string }>('create_league', { p_name: name, p_private: isPrivate, p_scoring: scoring });
+    },
+    async joinLeague(code) {
+      return rpc<{ id: string; name: string }>('join_league', { p_code: code });
+    },
+    async leaveLeague(id) {
+      await rpc('leave_league', { p_id: id });
+    },
+    async leagueStandings(id) {
+      const r = await rpc<LeagueStandings>('league_standings', { p_id: id });
+      return { ...r, rows: r.rows.map((x: any) => nums(x, ['points', 'accuracy_pct'])) as any };
     },
     async getMyPickemHistory() {
       return rpc<PickemHistoryRow[]>('get_my_pickem_history');

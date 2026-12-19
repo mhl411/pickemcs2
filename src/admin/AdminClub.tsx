@@ -79,7 +79,7 @@ function SettingsForm({ s, onSave }: { s: ClubSettings; onSave: (p: Partial<Club
   return (
     <Panel corners className="p-4">
       <div className="label mb-3 text-gold">{tt('Экономика')}</div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label={tt('Банк переноса, USD')} hint={tt('ждёт следующего открытого турнира')}>
           <input className="field" disabled value={money(f.carryover_bank_cents ?? 0)} />
         </Field>
@@ -88,6 +88,12 @@ function SettingsForm({ s, onSave }: { s: ClubSettings; onSave: (p: Partial<Club
         </Field>
         <Field label={tt('Минимальный вывод, USD')}>
           <input className="field" inputMode="decimal" value={f.min_withdrawal_cents / 100} onChange={(e) => setF({ ...f, min_withdrawal_cents: Math.round(Number(e.target.value) * 100) || 0 })} />
+        </Field>
+        <Field label={tt('Страховок пика за сезон (Pro)')}>
+          <input className="field" inputMode="numeric" value={f.pro_insurance_per_season ?? 1} onChange={(e) => setF({ ...f, pro_insurance_per_season: Math.max(0, Number(e.target.value) || 0) })} />
+        </Field>
+        <Field label={tt('Приватных лиг на Base')}>
+          <input className="field" inputMode="numeric" value={f.base_max_leagues ?? 1} onChange={(e) => setF({ ...f, base_max_leagues: Math.max(0, Number(e.target.value) || 0) })} />
         </Field>
         <Field label={tt('Открытых заявок на юзера')}>
           <input className="field" inputMode="numeric" value={f.max_open_withdrawals} onChange={(e) => setF({ ...f, max_open_withdrawals: Number(e.target.value) || 1 })} />
@@ -134,7 +140,7 @@ function PlanRow({ p, onSave }: { p: Plan; onSave: (p: Partial<Plan>) => void })
   const [f, setF] = useState(p);
   useEffect(() => setF(p), [p]);
   return (
-    <div className="grid items-end gap-3 rounded-md border border-line bg-ink/60 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_auto_auto_auto]">
+    <div className="grid items-end gap-3 rounded-md border border-line bg-ink/60 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_auto_auto_auto_auto]">
       <Field label={tt('Название')}>
         <input className="field h-10 py-1" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </Field>
@@ -149,6 +155,10 @@ function PlanRow({ p, onSave }: { p: Plan; onSave: (p: Partial<Plan>) => void })
       </Field>
       <Toggle checked={f.is_active} onChange={(v) => setF({ ...f, is_active: v })} label={tt('Активен')} />
       <Toggle checked={f.auto_renew !== false} onChange={(v) => setF({ ...f, auto_renew: v })} label={tt('Автопродление')} />
+      <select className="field h-10 w-auto py-1" value={f.level ?? 'base'} onChange={(e) => setF({ ...f, level: e.target.value as 'base' | 'pro' })} aria-label={tt('Уровень тарифа')}>
+        <option value="base">Base</option>
+        <option value="pro">Pro</option>
+      </select>
       <Button size="sm" onClick={() => onSave(f)}>{tr('{price_cents} · Сохранить', { price_cents: money(f.price_cents) })}</Button>
     </div>
   );

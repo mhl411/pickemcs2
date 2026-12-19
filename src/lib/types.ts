@@ -30,6 +30,8 @@ export interface Season {
   payout_table: number[];
   /** описание призов сезонного фонда для брифинга (редактируется в админке) */
   prize_note: string;
+  /** отдельные награды лидерборда Pro (необязательно; без текста награды Pro не обещаются) */
+  pro_prize_note?: string | null;
   pts_swiss_30: number;
   pts_swiss_advance: number;
   pts_swiss_03: number;
@@ -310,6 +312,85 @@ export interface Plan {
   sort: number;
   /** тариф продлевается автоматически до отмены (по умолчанию да) */
   auto_renew?: boolean;
+  /** уровень тарифа: base — Клубная подписка, pro — Pro */
+  level?: 'base' | 'pro';
+}
+
+/** Уровень тарифа игрока: free — без подписки */
+export type PlanLevel = 'free' | 'base' | 'pro';
+
+/** Запись использованной страховки пика */
+export interface InsuranceLogItem {
+  id: string;
+  tournament: string;
+  stage: string;
+  kind: 'swiss' | 'playoffs';
+  detail: Record<string, string>;
+  used_at: string;
+}
+
+/** Состояние подписки — единый источник правды для useSubscription (RPC get_my_subscription) */
+export interface SubscriptionState {
+  plan: PlanLevel;
+  status: 'active' | 'canceled' | 'none';
+  renews_at: string | null;
+  auto_renew: boolean;
+  cancel_at_period_end: boolean;
+  season_id: string | null;
+  insurance_limit: number;
+  insurance_used: number;
+  insurance_log: InsuranceLogItem[];
+  leagues_owned: number;
+  /** null — без лимита (Pro) */
+  max_leagues: number | null;
+}
+
+export type LeagueScoring = 'points' | 'accuracy' | 'perfect';
+export interface League {
+  id: string;
+  name: string;
+  is_private: boolean;
+  scoring: LeagueScoring;
+  invite_code: string;
+  is_owner: boolean;
+  owner: string;
+  members: number;
+  created_at: string;
+}
+export interface LeagueRow {
+  rank: number;
+  user_id: string;
+  username: string;
+  points: number;
+  accuracy_pct: number | null;
+  perfect: number;
+  tournaments: number;
+  is_pro: boolean;
+  is_me: boolean;
+}
+export interface LeagueStandings {
+  league: Pick<League, 'id' | 'name' | 'scoring' | 'is_private'>;
+  rows: LeagueRow[];
+}
+
+/** Форма команды: последние 5 матчей (W/L), винрейт на платформе */
+export interface TeamForm {
+  played: number;
+  wins: number;
+  winrate: number | null;
+  last: ('W' | 'L')[] | null;
+}
+type BucketPct = { '3-0': number | null; advance: number | null; '0-3': number | null };
+export type PickDistribution =
+  | { kind: 'swiss'; community_n: number; top_n: number; teams: Record<string, { community: BucketPct; top: BucketPct }> }
+  | { kind: 'playoffs'; community_n: number; top_n: number; matches: Record<string, Record<string, { community: number | null; top: number | null }>> };
+
+export interface ProLeaderboard {
+  rows: LeaderRow[];
+  /** true — превью топ-3 для игроков без Pro */
+  preview: boolean;
+  prize_note: string | null;
+  me: { rank: number; user_id: string; points: number } | null;
 }
 
 /** Способ оплаты из каталога payment_methods (вкладка «Оплата») */
@@ -352,6 +433,10 @@ export interface ClubSettings {
   min_withdrawal_cents: number;
   max_open_withdrawals: number;
   carryover_bank_cents: number;
+  /** страховок пика за сезон на Pro */
+  pro_insurance_per_season?: number;
+  /** приватных лиг на Base */
+  base_max_leagues?: number;
 }
 
 export interface PayoutAccount {

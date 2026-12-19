@@ -20,6 +20,7 @@ import { dateShort, money, num, plural } from '../../lib/format';
 import { FORMAT_LABEL, stageTabLabel } from '../../lib/constants';
 import { SwissBoard } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
+import { ProToolsButton } from './ProTools';
 import { BonusQuestions } from './BonusQuestions';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Modal } from '../../components/ui';
@@ -221,6 +222,11 @@ export function TournamentPage() {
           step={step}
           vipBlocked={vipBlocked}
           onInfo={() => setInfoOpen(true)}
+          proTools={
+            stage && stagePhase(stage) !== 'upcoming' ? (
+              <ProToolsButton bundle={b} stage={stage} teamMap={teamMap} entry={entry.data ?? null} onChanged={reload} compact />
+            ) : null
+          }
         />
         <PhoneTabs
           bundle={b}
@@ -321,6 +327,9 @@ export function TournamentPage() {
         actions={
           <>
             <ShareButton name={t.name} slug={t.slug} />
+            {stage && stagePhase(stage) !== 'upcoming' && (
+              <ProToolsButton bundle={b} stage={stage} teamMap={teamMap} entry={entry.data ?? null} onChanged={reload} />
+            )}
             {canEdit && stage && <SaveControls dirty={dirty} saving={saving} loggedIn={!!session} onReset={reset} onSave={() => save(stage)} />}
           </>
         }
@@ -752,7 +761,9 @@ function PhoneHead({
   onInfo,
   phase,
   step,
+  proTools,
 }: {
+  proTools?: React.ReactNode;
   step?: Step;
   phase?: import('../../lib/stage-phase').StagePhase;
   bundle: TournamentBundle;
@@ -794,6 +805,7 @@ function PhoneHead({
           <h1 className="truncate font-display text-[15px] font-semibold uppercase leading-tight tracking-[0.03em] text-white">{t.name}</h1>
         </div>
         <PhoneTimer lockAt={lockAt} forcedLocked={forcedLocked} planned={phase === 'upcoming'} />
+        {proTools}
         <ShareButton name={t.name} slug={t.slug} compact />
         <button onClick={onInfo} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-line text-[13px] font-bold text-fog" aria-label={tt('Призовой фонд и правила')}>
           i

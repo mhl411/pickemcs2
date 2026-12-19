@@ -2,6 +2,9 @@ import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { useMemo, useState } from 'react';
 import { periodShort } from '../lib/billing';
+import { useSubscription } from '../hooks/useSubscription';
+import { ProBadge } from '../components/pro';
+import { MySubscriptionPanel } from '../features/pro/MySubscription';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -16,7 +19,7 @@ import { dateShort, money, num } from '../lib/format';
 import type { AccountSummary, PayoutMethod, RpcResult } from '../lib/types';
 import { t as tt, tr } from '../i18n';
 
-type Tab = 'history' | 'finance' | 'security';
+type Tab = 'history' | 'finance' | 'security' | 'subscription';
 
 /*
  * Аккаунт / Профиль игрока. Только отображение серверных данных:
@@ -26,11 +29,12 @@ type Tab = 'history' | 'finance' | 'security';
 export function AccountPage() {
   useSeo({ kind: 'account' });
   const { session, ready, club, refreshClub, toast, fail } = useApp();
+  const sub = useSubscription();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = (['history', 'finance', 'security'].includes(params.get('tab') ?? '') ? params.get('tab') : 'history') as Tab;
+  const tab = (['history', 'finance', 'security', 'subscription'].includes(params.get('tab') ?? '') ? params.get('tab') : 'history') as Tab;
 
-  const account = useAsync(() => (session ? api.getMyAccount() : Promise.resolve(null)), [session?.userId, club?.steam_id, club?.status]);
+  const account = useAsync(() => (session ? api.getMyAccount() : Promise.resolve(null)), [session?.userId, club?.steam_id, club?.status, sub.plan, sub.cancelAtPeriodEnd]);
   const history = useAsync(() => (session ? api.getMyPickemHistory() : Promise.resolve([])), [session?.userId]);
   const teamsQ = useAsync(() => api.listTeams(), []);
   const teamMap = useMemo(() => new Map((teamsQ.data ?? []).map((t) => [t.id, t])), [teamsQ.data]);
@@ -72,6 +76,7 @@ export function AccountPage() {
                 { key: 'history', label: tt('История прогнозов'), badge: <Count n={counts.history} /> },
                 { key: 'finance', label: tt('Финансовая история'), badge: <Count n={counts.finance} /> },
                 { key: 'security', label: tt('Привязки и безопасность'), badge: <VerifyDot s={a.verification.status} /> },
+                { key: 'subscription', label: tt('Моя подписка'), badge: sub.hasProBadge ? <ProBadge /> : undefined },
               ]}
             />
             <div className="phone-scroll p-3 max-md:p-2">
@@ -83,6 +88,7 @@ export function AccountPage() {
                 ) : (
                   <FinanceHistoryView data={finance.data ?? { withdrawals: [], ledger: [] }} onCopy={(id) => toast(tt('ID заявки {slice}… скопирован', { slice: id.slice(0, 8) }), 'info')} />
                 ))}
+              {tab === 'subscription' && <MySubscriptionPanel userId={a.user_id} username={a.username} />}
               {tab === 'security' && (
                 <SecurityPanel
                   a={a}
@@ -137,7 +143,10 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
             <Avatar name={a.username} gold={a.tier === 'legend'} size={52} />
           </span>
           <div className="min-w-0">
-            <div className="truncate font-display text-[17px] font-semibold leading-none text-white sm:text-2xl">{a.username}</div>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-display text-[17px] font-semibold leading-none text-white sm:text-2xl">{a.username}</span>
+              <ProfileProBadge />
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:mt-1.5">
               <TierBadge tier={a.tier} />
               <span className="num text-[11px] text-mute">{tr('{v} мес. подряд', { v: m?.streak_months ?? 0 })}</span>
@@ -327,4 +336,9 @@ function AccountBriefing({ a, bonusPct }: { a: AccountSummary; bonusPct: number 
       }
     />
   );
+}
+
+function ProfileProBadge() {
+  const { hasProBadge } = useSubscription();
+  return hasProBadge ? <ProBadge /> : null;
 }

@@ -4,6 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { billingType, periodShort, renewalNote } from '../lib/billing';
 import { track } from '../analytics';
+import { ProBadge } from '../components/pro';
+import { proFeatures } from '../lib/plans';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -189,6 +191,13 @@ export function ClubPage() {
             </div>
           ) : null}
           {mainPlan && <p className="renew-note mt-1.5">{renewalNote(mainPlan)}</p>}
+          {activePlans.filter((p) => p.level === 'pro').map((p) => (
+            <button key={p.id} type="button" onClick={() => subscribe(p.code)} className="mt-2 flex w-full items-center gap-2 rounded-sm border border-[#10B981]/40 px-2.5 py-1.5 text-start text-[12px]">
+              <ProBadge />
+              <span className="min-w-0 flex-1 truncate text-fog">{tt('Страховка пика, аналитика, лиги без лимита')}</span>
+              <span className="num shrink-0 font-bold text-[#10B981]">{money(p.price_cents, p.currency)}</span>
+            </button>
+          ))}
           {!mainPlan && (
             <div className="text-[12px] text-mute">{tt('Тарифы не настроены.')}</div>
           )}
@@ -363,20 +372,35 @@ export function ClubPage() {
       </div>
 
       {activePlans.length > 1 && (
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
           {activePlans.slice(1).map((p) => (
-            <Panel key={p.id} className="flex items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-white">{p.title}</div>
-                <div className="num text-lg font-bold text-gold">
-                  {money(p.price_cents, p.currency)}
-                  <span className="ms-1 font-sans text-xs font-normal text-mute">/ {periodShort(p)}</span>
+            <Panel key={p.id} className={clsx('flex flex-col gap-2.5 p-3.5', p.level === 'pro' && 'border-[#10B981]/40')}>
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 truncate text-sm font-semibold text-white">
+                    {p.title}
+                    {p.level === 'pro' && <ProBadge />}
+                  </div>
+                  <div className={clsx('num text-2xl font-bold', p.level === 'pro' ? 'text-[#10B981]' : 'text-gold')}>
+                    {money(p.price_cents, p.currency)}
+                    <span className="ms-1 font-sans text-xs font-normal text-mute">/ {periodShort(p)}</span>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <Button size="sm" variant="outline" onClick={() => subscribe(p.code)}>{club?.status === 'active' ? tt('Перейти') : tt('Выбрать')}</Button>
+                  <span className="renew-note max-w-[150px]">{renewalNote(p)}</span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col items-center gap-1">
-                <Button size="sm" variant="outline" loading={busy === p.code} onClick={() => subscribe(p.code)}>{tt('Выбрать')}</Button>
-                <span className="renew-note max-w-[150px]">{renewalNote(p)}</span>
-              </div>
+              {p.level === 'pro' && (
+                <ul className="grid gap-1 text-[12px] leading-snug text-fog sm:grid-cols-2">
+                  {proFeatures().map((f) => (
+                    <li key={f} className="flex gap-1.5">
+                      <span className="mt-[6px] h-1 w-1 shrink-0 bg-[#10B981]" aria-hidden />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Panel>
           ))}
         </div>

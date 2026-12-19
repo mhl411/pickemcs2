@@ -16,6 +16,14 @@ import type {
   PayoutAccount,
   PayoutMethod,
   Plan,
+  League,
+  LeagueScoring,
+  LeagueStandings,
+  PickDistribution,
+  PlanLevel,
+  ProLeaderboard,
+  SubscriptionState,
+  TeamForm,
   PaymentIntent,
   PaymentMethod,
   PlayoffPick,
@@ -145,6 +153,27 @@ export interface Api {
   listMyWithdrawals(): Promise<Withdrawal[]>;
   requestWithdrawal(accountId: string, amountCents: number, clientRequestId: string): Promise<RpcResult>;
   listLedger(): Promise<LedgerRow[]>;
+  // --- тариф Pro (все проверки прав — на сервере, клиент только отображает)
+  /** состояние подписки: уровень, продление, страховки, лимит лиг (RPC get_my_subscription) */
+  getMySubscription(): Promise<SubscriptionState | null>;
+  /** отключить автопродление, доступ — до конца периода (RPC cancel_auto_renew) */
+  cancelAutoRenew(): Promise<void>;
+  /** страховка пика: поменять корзины двух команд закрытого этапа швейцарки */
+  applyInsuranceSwiss(stageId: string, teamA: string, teamB: string): Promise<{ used: number; limit: number }>;
+  /** страховка пика: сменить победителя несыгранного матча плей-офф */
+  applyInsurancePlayoff(matchId: string, teamId: string): Promise<{ used: number; limit: number }>;
+  teamForm(teamIds: string[]): Promise<Record<string, TeamForm>>;
+  pickDistribution(stageId: string): Promise<PickDistribution>;
+  /** кто из списка — Pro (для бейджа) */
+  proFlags(userIds: string[]): Promise<Set<string>>;
+  proLeaderboard(seasonId: string): Promise<ProLeaderboard>;
+  myLeagues(): Promise<League[]>;
+  createLeague(name: string, isPrivate: boolean, scoring: LeagueScoring): Promise<{ id: string; invite_code: string }>;
+  joinLeague(code: string): Promise<{ id: string; name: string }>;
+  leaveLeague(id: string): Promise<void>;
+  leagueStandings(id: string): Promise<LeagueStandings>;
+  /** только демо: переключатель тарифа для проверки сценариев */
+  devSetPlan?(level: PlanLevel): Promise<void>;
   // --- аккаунт / профиль (только чтение, все цифры — с сервера)
   getMyAccount(): Promise<AccountSummary | null>;
   getMyPickemHistory(): Promise<PickemHistoryRow[]>;

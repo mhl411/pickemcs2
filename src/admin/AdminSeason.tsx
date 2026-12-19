@@ -170,6 +170,9 @@ function SeasonForm({ s, onSaved }: { s?: Season; onSaved: (s: Season) => void |
             onChange={(e) => set({ prize_note: e.target.value })}
           />
         </Field>
+        <Field label={tt('Награды лидерборда Pro')} hint={tt('Необязательно. Пусто — на вкладке «Лидерборд Pro» написано, что награды Pro не объявлены.')} className="mt-3">
+          <input className="field" maxLength={300} value={f.pro_prize_note ?? ''} onChange={(e) => set({ pro_prize_note: e.target.value || null })} />
+        </Field>
       </Panel>
 
       <Panel className="p-4">

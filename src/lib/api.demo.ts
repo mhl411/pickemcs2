@@ -16,6 +16,11 @@ import type {
   PlayoffMatch,
   PlayoffPick,
   Plan,
+  League,
+  LeagueRow,
+  PlanLevel,
+  SubscriptionState,
+  TeamForm,
   PaymentIntent,
   PaymentMethod,
   Region,
@@ -71,6 +76,10 @@ interface DemoDB {
   /** вкладка «Оплата» (добавлено без смены версии демо-БД — заполняется при первом обращении) */
   paymentMethods?: PaymentMethod[];
   payments?: PaymentIntent[];
+  /** тариф Pro (демо): уровень, журнал страховок, лиги */
+  planLevel?: PlanLevel;
+  insurance?: { id: string; season_id: string; tournament: string; stage: string; kind: 'swiss' | 'playoffs'; detail: Record<string, string>; used_at: string }[];
+  leagues?: (Omit<League, 'is_owner' | 'owner' | 'members'> & { owner_id: string; members: string[] })[];
 }
 
 const KEY = 'pickem-demo-db';
@@ -274,6 +283,13 @@ function demoPaymentMethods(): PaymentMethod[] {
   }));
 }
 
+/** Демо: детерминированно ~каждый третий игрок витрины — Pro */
+function demoIsPro(userId: string): boolean {
+  let h = 0;
+  for (const c of userId) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h) % 3 === 0;
+}
+
 function load(): DemoDB {
   try {
     const raw = localStorage.getItem(KEY);
@@ -348,6 +364,26 @@ export function createDemoApi(): Api {
   };
   const needSession = () => {
     if (!db.session) throw new Error('AUTH_REQUIRED');
+  };
+  /** уровень тарифа демо-игрока: без активной подписки — free; иначе выбранный в переключателе (по умолчанию base) */
+  const demoLevel = (): PlanLevel => {
+    if (!db.session) return 'free';
+    const active = (db.club.status === 'active' || db.club.status === 'canceled') && !!db.club.periodEnd && Date.parse(db.club.periodEnd) > Date.now();
+    return active ? (db.planLevel === 'pro' ? 'pro' : 'base') : 'free';
+  };
+  const insuranceGuard = (stageId: string) => {
+    needSession();
+    if (demoLevel() !== 'pro') throw new Error('PRO_REQUIRED');
+    const stage = db.stages.find((s) => s.id === stageId);
+    if (!stage) throw new Error('STAGE_NOT_FOUND');
+    const phase = stagePhase(stage);
+    if (phase === 'open') throw new Error('INSURANCE_STAGE_OPEN');
+    if (phase !== 'locked') throw new Error('INSURANCE_TOO_LATE');
+    const t = db.tournaments.find((x) => x.id === stage.tournament_id)!;
+    if (!db.entries[t.id]) throw new Error('INSURANCE_NO_PICKS');
+    const used = (db.insurance ?? []).filter((x) => x.season_id === (t.season_id ?? '')).length;
+    if (used >= 1) throw new Error('INSURANCE_LIMIT');
+    return { stage, t, used };
   };
   const entryFor = (tid: string) => (db.entries[tid] ??= { swiss: [], playoffs: [], bonus: [] });
   const stageLocked = stageClosed;
@@ -445,7 +481,7 @@ export function createDemoApi(): Api {
     const me = LEADERS.findIndex(([u]) => u === 'demo_player');
     const [, , points, tournaments, perfect] = LEADERS[me];
     const accuracy = Math.round((52 + points / 13 + perfect * 3) * 10) / 10;
-    const plan = [...db.plans].sort((a, b) => a.sort - b.sort).find((p) => p.is_active);
+    const plan = [...db.plans].sort((a, b) => a.sort - b.sort).find((p) => p.is_active && (p.level === 'pro') === (db.planLevel === 'pro'));
     const flagged = false;
     const status: VerificationStatus = flagged ? 'flagged' : !db.steamId || !db.payoutAccounts.length ? 'incomplete' : 'pending';
     return {
@@ -539,6 +575,11 @@ export function createDemoApi(): Api {
       return delay(rows);
     },
     async listPlans() {
+      // тариф Pro (миграция 0016) — добавляется и в уже сохранённую демо-базу
+      if (!db.plans.some((p) => p.code === 'club-pro')) {
+        db.plans.push({ id: uuid(), code: 'club-pro', title: 'Pro · месяц', price_cents: 5000, currency: 'USD', period_months: 1, is_active: true, sort: 2, level: 'pro', auto_renew: true });
+        commit();
+      }
       return delay([...db.plans].sort((a, b) => a.sort - b.sort));
     },
     async listTiers() {
@@ -622,6 +663,7 @@ export function createDemoApi(): Api {
         periodEnd: new Date(Date.now() + 30 * DAY).toISOString(), startedAt: continuous ? db.club.startedAt : new Date().toISOString(),
         autoRenew: plan.auto_renew !== false && !!method.recurring,
       };
+      db.planLevel = plan.level === 'pro' ? 'pro' : 'base';
       commit();
       return delay(null);
     },
@@ -679,6 +721,181 @@ export function createDemoApi(): Api {
     async getMyAccount() {
       if (!db.session) return delay(null);
       return delay(demoAccount());
+    },
+    // ---- тариф Pro (демо: та же логика проверок, что в RPC 0016)
+    async getMySubscription() {
+      if (!db.session) return delay(null);
+      const level = demoLevel();
+      const season = db.seasons[0]?.id ?? null;
+      const used = (db.insurance ?? []).filter((x) => x.season_id === season);
+      const state: SubscriptionState = {
+        plan: level,
+        status: level === 'free' ? 'none' : db.club.status === 'active' ? 'active' : 'canceled',
+        renews_at: db.club.periodEnd,
+        auto_renew: level !== 'free' && (db.club.autoRenew ?? db.club.status === 'active'),
+        cancel_at_period_end: level !== 'free' && !(db.club.autoRenew ?? db.club.status === 'active'),
+        season_id: season,
+        insurance_limit: level === 'pro' ? 1 : 0,
+        insurance_used: used.length,
+        insurance_log: used.map(({ id, tournament, stage, kind, detail, used_at }) => ({ id, tournament, stage, kind, detail, used_at })),
+        leagues_owned: (db.leagues ?? []).filter((l) => l.owner_id === db.session!.userId).length,
+        max_leagues: level === 'pro' ? null : level === 'base' ? 1 : 0,
+      };
+      return delay(state);
+    },
+    async cancelAutoRenew() {
+      needSession();
+      if (db.club.status !== 'active') throw new Error('NO_ACTIVE_SUBSCRIPTION');
+      db.club = { ...db.club, autoRenew: false };
+      commit();
+    },
+    async applyInsuranceSwiss(stageId, teamA, teamB) {
+      const { stage, t, used } = insuranceGuard(stageId);
+      const e = db.entries[t.id];
+      const a = e?.swiss.find((p) => p.stage_id === stageId && p.team_id === teamA);
+      const b2 = e?.swiss.find((p) => p.stage_id === stageId && p.team_id === teamB);
+      if (!a || !b2 || a.bucket === b2.bucket) throw new Error('INSURANCE_BAD_PICK');
+      for (const team of [teamA, teamB]) {
+        const ms = db.swissMatches.filter((m) => m.stage_id === stageId && m.winner && (m.team_a === team || m.team_b === team));
+        const w = ms.filter((m) => m.winner === team).length;
+        if (w >= 3 || ms.length - w >= 3) throw new Error('INSURANCE_TEAM_DECIDED');
+      }
+      const tmp = a.bucket;
+      a.bucket = b2.bucket;
+      b2.bucket = tmp;
+      (db.insurance ??= []).push({ id: uuid(), season_id: t.season_id ?? '', tournament: t.name, stage: stage.name, kind: 'swiss', detail: { team_a: teamA, team_b: teamB }, used_at: new Date().toISOString() });
+      commit();
+      return delay({ used: used + 1, limit: 1 });
+    },
+    async applyInsurancePlayoff(matchId, teamId) {
+      const m = db.matches.find((x) => x.id === matchId);
+      if (!m) throw new Error('BAD_PAYLOAD');
+      const { stage, t, used } = insuranceGuard(m.stage_id);
+      if (m.winner) throw new Error('INSURANCE_TEAM_DECIDED');
+      if (!m.team_a || !m.team_b || ![m.team_a, m.team_b].includes(teamId)) throw new Error('INSURANCE_BAD_PICK');
+      const pick = db.entries[t.id]?.playoffs.find((p) => p.match_id === matchId);
+      if (!pick || pick.team_id === teamId) throw new Error('INSURANCE_BAD_PICK');
+      const from = pick.team_id;
+      pick.team_id = teamId;
+      (db.insurance ??= []).push({ id: uuid(), season_id: t.season_id ?? '', tournament: t.name, stage: stage.name, kind: 'playoffs', detail: { match: matchId, from, to: teamId }, used_at: new Date().toISOString() });
+      commit();
+      return delay({ used: used + 1, limit: 1 });
+    },
+    async teamForm(teamIds) {
+      if (demoLevel() !== 'pro') throw new Error('PRO_REQUIRED');
+      const games = [
+        ...db.swissMatches.filter((m) => m.winner).map((m) => ({ a: m.team_a, b: m.team_b, w: m.winner!, at: `${db.stages.find((s) => s.id === m.stage_id)?.lock_at ?? ''}#${String(m.round).padStart(2, '0')}` })),
+        ...db.matches.filter((m) => m.winner && m.team_a && m.team_b).map((m) => ({ a: m.team_a!, b: m.team_b!, w: m.winner!, at: db.stages.find((s) => s.id === m.stage_id)?.lock_at ?? '' })),
+      ];
+      const out: Record<string, TeamForm> = {};
+      for (const id of teamIds) {
+        const g = games.filter((x) => x.a === id || x.b === id).sort((x, y) => (y.at > x.at ? 1 : -1));
+        const wins = g.filter((x) => x.w === id).length;
+        out[id] = { played: g.length, wins, winrate: g.length ? Math.round((100 * wins) / g.length) : null, last: g.length ? g.slice(0, 5).map((x) => (x.w === id ? 'W' : 'L')) : null };
+      }
+      return delay(out);
+    },
+    async pickDistribution(stageId) {
+      if (demoLevel() !== 'pro') throw new Error('PRO_REQUIRED');
+      const stage = db.stages.find((s) => s.id === stageId);
+      if (!stage) throw new Error('STAGE_NOT_FOUND');
+      // демо-витрина: доли выводятся из посева команды (в реальной базе — из прогнозов игроков)
+      const hash = (s: string) => [...s].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 7);
+      if (stage.kind === 'swiss') {
+        const teams: Record<string, any> = {};
+        for (const st of db.stageTeams.filter((x) => x.stage_id === stageId)) {
+          const seed = st.seed ?? 8;
+          const j = hash(st.team_id + stageId) % 9;
+          const c30 = Math.max(1, Math.min(70, 52 - seed * 4 + j));
+          const c03 = Math.max(1, Math.min(70, seed * 4 - 20 + j));
+          const t30 = Math.max(0, Math.min(80, c30 + (seed <= 4 ? 8 : -6)));
+          const t03 = Math.max(0, Math.min(80, c03 + (seed >= 12 ? 8 : -6)));
+          teams[st.team_id] = { community: { '3-0': c30, advance: Math.max(0, 100 - c30 - c03), '0-3': c03 }, top: { '3-0': t30, advance: Math.max(0, 100 - t30 - t03), '0-3': t03 } };
+        }
+        return delay({ kind: 'swiss' as const, community_n: 1183, top_n: 100, teams });
+      }
+      const matches: Record<string, Record<string, { community: number; top: number }>> = {};
+      for (const m of db.matches.filter((x) => x.stage_id === stageId && x.team_a && x.team_b)) {
+        const c = 35 + (hash(m.id) % 31);
+        const tp = Math.max(5, Math.min(95, c + ((hash(m.id + 'top') % 21) - 10)));
+        matches[m.id] = { [m.team_a!]: { community: c, top: tp }, [m.team_b!]: { community: 100 - c, top: 100 - tp } };
+      }
+      return delay({ kind: 'playoffs' as const, community_n: 1183, top_n: 100, matches });
+    },
+    async proFlags(userIds) {
+      return delay(new Set(userIds.filter((u) => (u === 'demo-user' ? demoLevel() === 'pro' : demoIsPro(u)))));
+    },
+    async proLeaderboard(seasonId) {
+      const all = await api.leaderboard(seasonId);
+      const pros = all.filter((r) => (r.user_id === 'demo-user' ? demoLevel() === 'pro' : demoIsPro(r.user_id))).map((r, i) => ({ ...r, rank: i + 1 }));
+      const isPro = demoLevel() === 'pro';
+      const me = pros.find((r) => r.user_id === 'demo-user');
+      return delay({ rows: isPro ? pros : pros.slice(0, 3), preview: !isPro, prize_note: null, me: isPro && me ? { rank: me.rank, user_id: me.user_id, points: me.points } : null });
+    },
+    async myLeagues() {
+      if (!db.session) return delay([]);
+      const uid = db.session.userId;
+      return delay(
+        (db.leagues ?? []).filter((l) => l.members.includes(uid)).map((l) => ({
+          id: l.id, name: l.name, is_private: l.is_private, scoring: l.scoring, invite_code: l.invite_code, created_at: l.created_at,
+          is_owner: l.owner_id === uid, owner: l.owner_id === uid ? 'demo_player' : l.owner_id, members: l.members.length,
+        })),
+      );
+    },
+    async createLeague(name, isPrivate, scoring) {
+      needSession();
+      const uid = db.session!.userId;
+      const level = demoLevel();
+      if (level === 'free') throw new Error('LEAGUES_NEED_SUBSCRIPTION');
+      const owned = (db.leagues ?? []).filter((l) => l.owner_id === uid).length;
+      if (level === 'base' && owned >= 1) throw new Error('LEAGUE_LIMIT_BASE');
+      if (level === 'base' && (scoring !== 'points' || !isPrivate)) throw new Error('PRO_REQUIRED');
+      if (name.trim().length < 3) throw new Error('BAD_PAYLOAD');
+      const code = uuid().replace(/-/g, '').slice(0, 8).toUpperCase();
+      // демо: в лигу сразу «вступают» несколько игроков витрины
+      const l = { id: uuid(), owner_id: uid, name: name.trim(), is_private: isPrivate, scoring, invite_code: code, created_at: new Date().toISOString(), members: [uid, 'u-0', 'u-3', 'u-5', 'u-8'] };
+      (db.leagues ??= []).push(l);
+      commit();
+      return delay({ id: l.id, invite_code: code });
+    },
+    async joinLeague(code) {
+      needSession();
+      const l = (db.leagues ?? []).find((x) => x.invite_code === code.trim().toUpperCase());
+      if (!l) throw new Error('LEAGUE_NOT_FOUND');
+      if (!l.members.includes(db.session!.userId)) l.members.push(db.session!.userId);
+      commit();
+      return delay({ id: l.id, name: l.name });
+    },
+    async leaveLeague(id) {
+      needSession();
+      const uid = db.session!.userId;
+      const l = (db.leagues ?? []).find((x) => x.id === id);
+      if (!l) return;
+      if (l.owner_id === uid) db.leagues = (db.leagues ?? []).filter((x) => x.id !== id);
+      else l.members = l.members.filter((m) => m !== uid);
+      commit();
+    },
+    async leagueStandings(id) {
+      const l = (db.leagues ?? []).find((x) => x.id === id);
+      if (!l) throw new Error('LEAGUE_NOT_FOUND');
+      const all = await api.leaderboard(db.seasons[0]?.id ?? '');
+      const rows: LeagueRow[] = l.members.map((uid) => {
+        const r = all.find((x) => x.user_id === uid);
+        return {
+          rank: 0, user_id: uid, username: r?.username ?? 'demo_player', points: r?.points ?? 0, accuracy_pct: r?.accuracy_pct ?? null,
+          perfect: r?.perfect ?? 0, tournaments: r?.tournaments ?? 0, is_pro: uid === 'demo-user' ? demoLevel() === 'pro' : demoIsPro(uid), is_me: uid === db.session?.userId,
+        };
+      });
+      const key = (r: LeagueRow) => (l.scoring === 'accuracy' ? r.accuracy_pct ?? 0 : l.scoring === 'perfect' ? r.perfect : r.points);
+      rows.sort((a, b) => key(b) - key(a) || b.points - a.points).forEach((r, i) => (r.rank = i + 1));
+      return delay({ league: { id: l.id, name: l.name, scoring: l.scoring, is_private: l.is_private }, rows });
+    },
+    async devSetPlan(level) {
+      needSession();
+      db.planLevel = level;
+      if (level === 'free') db.club = { ...db.club, status: 'expired', autoRenew: false };
+      else if (db.club.status !== 'active') db.club = { ...db.club, status: 'active', streak: Math.max(1, db.club.streak), periodEnd: new Date(Date.now() + 30 * DAY).toISOString(), autoRenew: true };
+      commit();
     },
     async getMyPickemHistory() {
       needSession();

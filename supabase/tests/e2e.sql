@@ -713,6 +713,62 @@ select (select not auto_renew and status = 'canceled' from public.memberships wh
 select 1 / (case when :'ar_card'::boolean and :'ar_off'::boolean then 1 else 0 end) as auto_renew_check;
 update public.payment_methods set is_enabled = false, provider = null, checkout_url = null where code = 'card';
 
+
+-- =====================================================================
+-- Тариф Pro: уровни, страховка, лиги, аналитика, лидерборд Pro (в транзакции — без следов)
+-- =====================================================================
+begin;
+update public.memberships set status = 'active', current_period_end = now() + interval '30 days',
+       plan_id = (select id from public.subscription_plans where code = 'club-pro') where user_id = :'u9';
+insert into public.memberships (user_id, status, plan_id, current_period_start, current_period_end)
+values (:'u2', 'active', (select id from public.subscription_plans where code = 'club-monthly'), now(), now() + interval '30 days')
+on conflict (user_id) do update set status = 'active', current_period_end = now() + interval '30 days',
+       plan_id = (select id from public.subscription_plans where code = 'club-monthly');
+select public.plan_level(:'u9') = 'pro' and public.plan_level(:'u2') = 'base' and public.plan_level(:'u3') in ('base', 'free', 'pro') as levels_ok \gset
+
+-- этап s1 «идёт»: закрыт, итогов нет; у Pro-игрока есть прогноз (подготовка данных — без триггеров)
+set session_replication_role = replica;
+update public.stages set status = 'locked' where id = :'s1';
+delete from public.swiss_results where stage_id = :'s1';
+update public.swiss_matches set winner = null, score_a = null, score_b = null where stage_id = :'s1';
+insert into public.pickem_entries (user_id, tournament_id) values (:'u9', :'t') on conflict do nothing;
+insert into public.swiss_picks (entry_id, stage_id, team_id, bucket)
+select (select id from public.pickem_entries where user_id = :'u9' and tournament_id = :'t'), :'s1', st.team_id,
+       (case when st.seed <= 2 then '3-0' when st.seed <= 8 then 'advance' else '0-3' end)::public.swiss_bucket
+  from public.stage_teams st where st.stage_id = :'s1'
+on conflict (entry_id, stage_id, team_id) do update set bucket = excluded.bucket;
+set session_replication_role = origin;
+select (select team_id from public.stage_teams where stage_id = :'s1' and seed = 1) as ta,
+       (select team_id from public.stage_teams where stage_id = :'s1' and seed = 9) as tb \gset
+
+set role authenticated;
+select tests.as_user(:'u2');
+select tests.expect_error(format($$select public.use_insurance_swiss(%L, %L, %L)$$, :'s1', :'ta', :'tb'), 'PRO_REQUIRED');
+select tests.expect_error($$select public.team_form(array[gen_random_uuid()])$$, 'PRO_REQUIRED');
+select tests.expect_error($$select public.create_league('Своя лига', true, 'accuracy')$$, 'PRO_REQUIRED');
+select public.create_league('Друзья', true, 'points') ->> 'invite_code' as code_b \gset
+select tests.expect_error($$select public.create_league('Вторая', true, 'points')$$, 'LEAGUE_LIMIT_BASE');
+select (public.season_leaderboard_pro(gen_random_uuid(), 100) ->> 'preview')::boolean as base_preview \gset
+
+select tests.as_user(:'u9');
+select (public.use_insurance_swiss(:'s1', :'ta', :'tb') ->> 'used')::int as ins_used \gset
+select tests.expect_error(format($$select public.use_insurance_swiss(%L, %L, %L)$$, :'s1', :'ta', :'tb'), 'INSURANCE_LIMIT');
+select public.create_league('Pro 1', false, 'accuracy') is not null and public.create_league('Pro 2', true, 'perfect') is not null as pro_leagues \gset
+select public.join_league(:'code_b') ->> 'name' = 'Друзья' as joined \gset
+select jsonb_array_length(public.my_leagues()) = 3 as my3 \gset
+select (public.get_my_subscription() ->> 'plan') = 'pro' and (public.get_my_subscription() ->> 'insurance_used')::int = 1 as sub_ok \gset
+select jsonb_typeof(public.stage_pick_distribution(:'s1') -> 'teams') = 'object' as dist_ok \gset
+select jsonb_typeof(public.team_form(array[:'ta'::uuid])) = 'object' as form_ok \gset
+select array_length(public.pro_flags(array[:'u9'::uuid, :'u2'::uuid]), 1) = 1 as flags_ok \gset
+reset role;
+select (select bucket from public.swiss_picks sp join public.pickem_entries e on e.id = sp.entry_id
+         where e.user_id = :'u9' and sp.stage_id = :'s1' and sp.team_id = :'ta') = '0-3' as swapped \gset
+\echo pro: levels=:levels_ok ins=:ins_used swapped=:swapped leagues=:pro_leagues joined=:joined my3=:my3 sub=:sub_ok dist=:dist_ok form=:form_ok flags=:flags_ok preview=:base_preview
+select 1 / (case when :'levels_ok'::boolean and :ins_used = 1 and :'swapped'::boolean and :'pro_leagues'::boolean and :'joined'::boolean
+                  and :'my3'::boolean and :'sub_ok'::boolean and :'dist_ok'::boolean and :'form_ok'::boolean and :'flags_ok'::boolean
+                  and :'base_preview'::boolean then 1 else 0 end) as pro_check;
+rollback;
+
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
 \echo '=============================='

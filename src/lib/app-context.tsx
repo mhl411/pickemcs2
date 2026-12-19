@@ -18,7 +18,7 @@ function trackAuth(s: Session | null) {
   const isNew = !!s.createdAt && Math.abs(last - Date.parse(s.createdAt)) < 60_000;
   track(isNew ? 'sign_up' : 'login', { method: 'email_link' });
 }
-import type { ClubInfo } from './types';
+import type { ClubInfo, SubscriptionState } from './types';
 import { errorText } from './constants';
 import { t as tt } from '../i18n';
 
@@ -32,7 +32,10 @@ interface Toast {
 interface AppState {
   session: Session | null;
   club: ClubInfo | null;
+  /** состояние подписки (тариф free/base/pro, продление, страховки, лиги) — см. useSubscription */
+  sub: SubscriptionState | null;
   ready: boolean;
+  /** обновляет и клуб, и состояние подписки */
   refreshClub: () => Promise<void>;
   toast: (text: string, tone?: Tone) => void;
   fail: (err: unknown) => void;
@@ -43,15 +46,14 @@ const Ctx = createContext<AppState | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [club, setClub] = useState<ClubInfo | null>(null);
+  const [sub, setSub] = useState<SubscriptionState | null>(null);
   const [ready, setReady] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const refreshClub = useCallback(async () => {
-    try {
-      setClub(await api.getClub());
-    } catch {
-      setClub(null);
-    }
+    const [c, s] = await Promise.allSettled([api.getClub(), api.getMySubscription()]);
+    setClub(c.status === 'fulfilled' ? c.value : null);
+    setSub(s.status === 'fulfilled' ? s.value : null);
   }, []);
 
   useEffect(() => {
@@ -81,7 +83,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const fail = useCallback((err: unknown) => toast(errorText(err), 'error'), [toast]);
 
-  const value = useMemo(() => ({ session, club, ready, refreshClub, toast, fail }), [session, club, ready, refreshClub, toast, fail]);
+  const value = useMemo(() => ({ session, club, sub, ready, refreshClub, toast, fail }), [session, club, sub, ready, refreshClub, toast, fail]);
 
   return (
     <Ctx.Provider value={value}>
