@@ -31,14 +31,21 @@ async function loadTournaments(): Promise<TournamentSeo[]> {
   const url = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_ANON_KEY;
   if (url && key) {
-    const res = await fetch(
-      `${url.replace(/\/+$/, '')}/rest/v1/tournaments?select=slug,name,location,format,playoff_size,starts_at,ends_at,status,is_vip,settled_at&status=neq.draft&order=starts_at.desc`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` } },
-    );
-    if (!res.ok) throw new Error(`tournaments: HTTP ${res.status}`);
-    const rows = (await res.json()) as (TournamentSeo & { settled_at: string | null })[];
-    console.log(`prerender: ${rows.length} tournaments from Supabase`);
-    return rows.map((r) => ({ ...r, status: r.settled_at ? 'settled' : r.status }));
+    // Реальная база: демо-турниры не подставляем никогда. Если база недоступна при сборке —
+    // страницы турниров не пререндерятся (SPA отрисует их сама), sitemap без турниров.
+    try {
+      const res = await fetch(
+        `${url.replace(/\/+$/, '')}/rest/v1/tournaments?select=slug,name,location,format,playoff_size,starts_at,ends_at,status,is_vip,settled_at&status=neq.draft&order=starts_at.desc`,
+        { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = (await res.json()) as (TournamentSeo & { settled_at: string | null })[];
+      console.log(`prerender: ${rows.length} tournaments from Supabase`);
+      return rows.map((r) => ({ ...r, status: r.settled_at ? 'settled' : r.status }));
+    } catch (e) {
+      console.warn(`prerender: Supabase недоступен при сборке (${(e as Error).message}) — турниры не пререндерятся`);
+      return [];
+    }
   }
   const now = Date.now();
   console.log(`prerender: ${DEMO_TOURNAMENTS.length} demo tournaments (no Supabase env)`);
