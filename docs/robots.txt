@@ -1,9 +1,9 @@
 User-agent: *
-Allow: /pickemcs2/
-Disallow: /pickemcs2/api/
-Disallow: /pickemcs2/admin
-Disallow: /pickemcs2/*/admin
-Disallow: /pickemcs2/*/account
-Disallow: /pickemcs2/*/login
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /*/admin
+Disallow: /*/account
+Disallow: /*/login
 
-Sitemap: https://mhl411.github.io/pickemcs2/sitemap.xml
+Sitemap: https://ezpick.pro/sitemap.xml
