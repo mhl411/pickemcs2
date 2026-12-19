@@ -849,7 +849,7 @@
  "Подключить пропуск": "Get the pass",
  "Тарифы не настроены.": "No plans configured.",
  "Отменить подписку (стаж сбросится)": "Cancel subscription (tenure resets)",
- "Клубная подписка · непрерывная стаж": "Club Subscription · continuous tenure",
+ "Клубная подписка · непрерывный стаж": "Club Subscription · continuous tenure",
  "{streak} подряд": "{streak} in a row",
  "Активен до {v}{v2}": "Active until {v}{v2}",
  "· до {v} осталось <0>{v2} мес.</0>": "· to {v}: <0>{v2} mo.</0> left",

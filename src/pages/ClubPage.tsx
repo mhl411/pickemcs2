@@ -223,7 +223,7 @@ export function ClubPage() {
               <SectionIcon name="club" className="h-6 w-6 text-gold" />
               <div className="leading-none">
                 <h1 className="font-display text-2xl font-normal text-white">Major Club Pass</h1>
-                <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-mute">{tt('Клубная подписка · непрерывная стаж')}</div>
+                <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-mute">{tt('Клубная подписка · непрерывный стаж')}</div>
               </div>
             </div>
             <div className="ml-auto flex items-center gap-3">

@@ -849,7 +849,7 @@
  "Подключить пропуск": "Assinar o passe",
  "Тарифы не настроены.": "Nenhum plano configurado.",
  "Отменить подписку (стаж сбросится)": "Cancelar assinatura (o tempo zera)",
- "Клубная подписка · непрерывная стаж": "Assinatura do Clube · tempo contínuo",
+ "Клубная подписка · непрерывный стаж": "Assinatura do Clube · tempo contínuo",
  "{streak} подряд": "{streak} seguidos",
  "Активен до {v}{v2}": "Ativo até {v}{v2}",
  "· до {v} осталось <0>{v2} мес.</0>": "· até {v} faltam <0>{v2} meses</0>",
