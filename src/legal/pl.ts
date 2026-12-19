@@ -8,7 +8,7 @@ const pl: LegalContent = {
     intro:
       'Ta polityka wyjaśnia, jakie dane {entity} („my”) przetwarza w serwisie {site}, w jakim celu, na jakiej podstawie prawnej i jak możesz zarządzać swoimi danymi. Stosujemy unijne ogólne rozporządzenie o ochronie danych (RODO) i zbieramy tylko to, co potrzebne do działania serwisu.',
     sections: [
-      { h: 'Kto odpowiada za dane', p: ['Administratorem danych jest {entity}. W sprawach dotyczących danych pisz na {email}.'] },
+      { h: 'Kto odpowiada za dane', p: ['Administratorem danych jest {entity}. W sprawach dotyczących danych pisz do {support}.'] },
       {
         h: 'Jakie dane przetwarzamy',
         list: [
@@ -62,7 +62,7 @@ const pl: LegalContent = {
           'Wycofanie zgody na analitykę i reklamę — nie wpływa to na zgodność z prawem wcześniejszego przetwarzania.',
           'Wniesienie skargi do krajowego organu ochrony danych (w Polsce — Prezes UODO).',
         ],
-        p: ['Aby skorzystać z praw, napisz na {email}. Odpowiadamy w ciągu 30 dni.'],
+        p: ['Aby skorzystać z praw, napisz do {support}. Odpowiadamy w ciągu 30 dni.'],
       },
       {
         h: 'Bezpieczeństwo',
@@ -134,9 +134,9 @@ const pl: LegalContent = {
           'Serwis jest udostępniany w stanie „takim, jaki jest”. Nie odpowiadamy za przełożenie, odwołanie lub zmianę wyników przez organizatorów turniejów ani za przerwy w działaniu usług zewnętrznych (hosting, płatności, e-mail). Nasza odpowiedzialność jest ograniczona do kwoty zapłaconej za subskrypcję w ciągu ostatnich 12 miesięcy, chyba że prawo stanowi inaczej.',
         ],
       },
-      { h: 'Zakończenie korzystania', p: ['Możesz usunąć konto, pisząc na {email}. Pozostałe saldo zostanie wypłacone na ogólnych zasadach, jeśli konto nie naruszało regulaminu.'] },
+      { h: 'Zakończenie korzystania', p: ['Możesz usunąć konto, pisząc do {support}. Pozostałe saldo zostanie wypłacone na ogólnych zasadach, jeśli konto nie naruszało regulaminu.'] },
       { h: 'Zmiany regulaminu', p: ['Możemy aktualizować regulamin. Data na górze strony wskazuje aktualną wersję; korzystając z serwisu po zmianach, akceptujesz je.'] },
-      { h: 'Kontakt', p: ['Pytania o regulamin, nagrody i wypłaty — {email}.'] },
+      { h: 'Kontakt', p: ['Pytania o regulamin, nagrody i wypłaty — napisz do {support}.'] },
     ],
   },
 };

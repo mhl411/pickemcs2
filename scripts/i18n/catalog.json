@@ -579,6 +579,7 @@
   "files": [
    "AdminCup.tsx",
    "AdminPayouts.tsx",
+   "support.tsx",
    "SeasonPage.tsx"
   ]
  },
@@ -1044,20 +1045,34 @@
  },
  {
   "id": 142,
-  "src": "Статус: {label}",
+  "src": "Заявки игроков",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
   "id": 143,
-  "src": "Активная подписка",
+  "src": "Обращения в поддержку",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
   "id": 144,
+  "src": "Статус: {label}",
+  "files": [
+   "AdminPayouts.tsx"
+  ]
+ },
+ {
+  "id": 145,
+  "src": "Активная подписка",
+  "files": [
+   "AdminPayouts.tsx"
+  ]
+ },
+ {
+  "id": 146,
   "src": "Steam привязан",
   "files": [
    "AdminPayouts.tsx",
@@ -1066,7 +1081,7 @@
   ]
  },
  {
-  "id": 145,
+  "id": 147,
   "src": "Steam подтверждён",
   "files": [
    "AdminPayouts.tsx",
@@ -1074,42 +1089,42 @@
   ]
  },
  {
-  "id": 146,
+  "id": 148,
   "src": "Не заблокирован",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 147,
+  "id": 149,
   "src": "Нет сигналов мультиаккаунта",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 148,
+  "id": 150,
   "src": "Возраст аккаунта {v} дн.",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 149,
+  "id": 151,
   "src": "Заявка · {amount_cents}",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 150,
+  "id": 152,
   "src": "Приоритет",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 151,
+  "id": 153,
   "src": "Сбор досье…",
   "files": [
    "AdminPayouts.tsx",
@@ -1117,14 +1132,14 @@
   ]
  },
  {
-  "id": 152,
+  "id": 154,
   "src": "Досье формируется RPC <0>admin_withdrawal_review</0> — доступно при подключённом Supabase.",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 153,
+  "id": 155,
   "src": "Реквизиты",
   "files": [
    "AdminPayouts.tsx",
@@ -1133,21 +1148,21 @@
   ]
  },
  {
-  "id": 154,
+  "id": 156,
   "src": "Подтвердить Steam",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 155,
+  "id": 157,
   "src": "Попытки привязать чужие реквизиты/Steam: {join}",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 156,
+  "id": 158,
   "src": "Доступно",
   "files": [
    "AdminPayouts.tsx",
@@ -1155,49 +1170,49 @@
   ]
  },
  {
-  "id": 157,
+  "id": 159,
   "src": "Заморожено",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 158,
+  "id": 160,
   "src": "Выиграно всего",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 159,
+  "id": 161,
   "src": "Досье игрока: история прогнозов, финансы, привязки",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 160,
+  "id": 162,
   "src": "Комментарий (tx hash, причина отказа…)",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 161,
+  "id": 163,
   "src": "Заявка закрыта.",
   "files": [
    "AdminPayouts.tsx"
   ]
  },
  {
-  "id": 162,
+  "id": 164,
   "src": "Настройки сезона",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 163,
+  "id": 165,
   "src": "Сезонный рейтинг",
   "files": [
    "AdminSeason.tsx",
@@ -1209,42 +1224,42 @@
   ]
  },
  {
-  "id": 164,
+  "id": 166,
   "src": "+ Новый сезон",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 165,
+  "id": 167,
   "src": "Новый сезон",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 166,
+  "id": 168,
   "src": "Сезон сохранён",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 167,
+  "id": 169,
   "src": "Длительность и фонд",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 168,
+  "id": 170,
   "src": "Начало",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 169,
+  "id": 171,
   "src": "Окончание",
   "files": [
    "AdminSeason.tsx",
@@ -1252,140 +1267,140 @@
   ]
  },
  {
-  "id": 170,
+  "id": 172,
   "src": "active — идёт",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 171,
+  "id": 173,
   "src": "finished — завершён",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 172,
+  "id": 174,
   "src": "settled — рассчитан",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 173,
+  "id": 175,
   "src": "Призовой фонд сезона, USD",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 174,
+  "id": 176,
   "src": "Перенос из турниров",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 175,
+  "id": 177,
   "src": "Начисляется сервером автоматически",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 176,
+  "id": 178,
   "src": "Распределение фонда по местам, %",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 177,
+  "id": 179,
   "src": "Сумма {num}% (≤ 100). Мест: {length}",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 178,
+  "id": 180,
   "src": "Описание призов сезонного фонда",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 179,
+  "id": 181,
   "src": "Показывается в брифинге вкладки «Сезонный рейтинг» под разбивкой наград. {length}/280",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 180,
+  "id": 182,
   "src": "Например: чемпион сезона получает 35% фонда и золотую рамку профиля",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 181,
+  "id": 183,
   "src": "Награды лидерборда Pro",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 182,
+  "id": 184,
   "src": "Необязательно. Пусто — на вкладке «Лидерборд Pro» написано, что награды Pro не объявлены.",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 183,
+  "id": 185,
   "src": "Таблица начисления очков",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 184,
+  "id": 186,
   "src": "Слот 3-0",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 185,
+  "id": 187,
   "src": "Слот 3-1/3-2",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 186,
+  "id": 188,
   "src": "Слот 0-3",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 187,
+  "id": 189,
   "src": "QF победитель",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 188,
+  "id": 190,
   "src": "SF победитель",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 189,
+  "id": 191,
   "src": "Чемпион",
   "files": [
    "AdminSeason.tsx",
@@ -1393,77 +1408,77 @@
   ]
  },
  {
-  "id": 190,
+  "id": 192,
   "src": "Бонусные множители",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 191,
+  "id": 193,
   "src": "Множитель {l}",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 192,
+  "id": 194,
   "src": "Бонусные вопросы ×",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 193,
+  "id": 195,
   "src": "VIP-турниры ×",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 194,
+  "id": 196,
   "src": "Множители выслуги (+10/+20/+30%) настраиваются во вкладке «Клубная подписка».",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 195,
+  "id": 197,
   "src": "Рассчитать сезон и выплатить топу",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 196,
+  "id": 198,
   "src": "Создать сезон",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 197,
+  "id": 199,
   "src": "Фонд {money} · выплачено {money2} · победителей {String}",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 198,
+  "id": 200,
   "src": "Рассчитать сезон?",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 199,
+  "id": 201,
   "src": "Топ-{length} таблицы получит {money} по распределению {table}. Операция необратима и идемпотентна.",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 200,
+  "id": 202,
   "src": "Отмена",
   "files": [
    "AdminSeason.tsx",
@@ -1474,49 +1489,49 @@
   ]
  },
  {
-  "id": 201,
+  "id": 203,
   "src": "Сезон рассчитан",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 202,
+  "id": 204,
   "src": "Рассчитать",
   "files": [
    "AdminSeason.tsx"
   ]
  },
  {
-  "id": 203,
+  "id": 205,
   "src": "Команда сохранена",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 204,
+  "id": 206,
   "src": "Удалить {name}?",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 205,
+  "id": 207,
   "src": "Команда удалена",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 206,
+  "id": 208,
   "src": "Турниры / Pick'Em · справочник · эмблем в проекте: {localLogoCount}",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 207,
+  "id": 209,
   "src": "База команд",
   "files": [
    "AdminTeams.tsx",
@@ -1524,14 +1539,14 @@
   ]
  },
  {
-  "id": 208,
+  "id": 210,
   "src": "← К турнирам",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 209,
+  "id": 211,
   "src": "Поиск",
   "files": [
    "AdminTeams.tsx",
@@ -1539,14 +1554,14 @@
   ]
  },
  {
-  "id": 210,
+  "id": 212,
   "src": "+ Команда",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 211,
+  "id": 213,
   "src": "Команда",
   "files": [
    "AdminTeams.tsx",
@@ -1554,49 +1569,49 @@
   ]
  },
  {
-  "id": 212,
+  "id": 214,
   "src": "Тег",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 213,
+  "id": 215,
   "src": "Регион",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 214,
+  "id": 216,
   "src": "Логотип",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 215,
+  "id": 217,
   "src": "загружен (демо)",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 216,
+  "id": 218,
   "src": "файл проекта",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 217,
+  "id": 219,
   "src": "щит с тегом",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 218,
+  "id": 220,
   "src": "Изменить",
   "files": [
    "AdminTeams.tsx",
@@ -1604,7 +1619,7 @@
   ]
  },
  {
-  "id": 219,
+  "id": 221,
   "src": "Удалить",
   "files": [
    "AdminTeams.tsx",
@@ -1612,84 +1627,84 @@
   ]
  },
  {
-  "id": 220,
+  "id": 222,
   "src": "Редактировать команду",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 221,
+  "id": 223,
   "src": "Новая команда",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 222,
+  "id": 224,
   "src": "Короткий тег",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 223,
+  "id": 225,
   "src": "2–6 символов A-Z/0-9",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 224,
+  "id": 226,
   "src": "Цвет",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 225,
+  "id": 227,
   "src": "Эмблема: путь или URL",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 226,
+  "id": 228,
   "src": "Задана вручную — имеет приоритет над файлом проекта.",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 227,
+  "id": 229,
   "src": "Используется файл проекта src/assets/team-logos ({toLowerCase}).",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 228,
+  "id": 230,
   "src": "Пусто — берётся файл проекта по тегу/названию, иначе щит с тегом.",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 229,
+  "id": 231,
   "src": "встроенный файл (демо)",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 230,
+  "id": 232,
   "src": "https://…/logo.svg или /logos/navi.svg",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 231,
+  "id": 233,
   "src": "Загрузка…",
   "files": [
    "AdminTeams.tsx",
@@ -1697,21 +1712,21 @@
   ]
  },
  {
-  "id": 232,
+  "id": 234,
   "src": "Файл",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 233,
+  "id": 235,
   "src": "Эмблема загружена — сохраните команду",
   "files": [
    "AdminTeams.tsx"
   ]
  },
  {
-  "id": 234,
+  "id": 236,
   "src": "Сбросить",
   "files": [
    "AdminTeams.tsx",
@@ -1719,14 +1734,14 @@
   ]
  },
  {
-  "id": 235,
+  "id": 237,
   "src": "Конструктор",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 236,
+  "id": 238,
   "src": "Турниры / Pick'Em",
   "files": [
    "AdminTournaments.tsx",
@@ -1734,77 +1749,77 @@
   ]
  },
  {
-  "id": 237,
+  "id": 239,
   "src": "+ Новый турнир",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 238,
+  "id": 240,
   "src": "Турниров пока нет",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 239,
+  "id": 241,
   "src": "Выберите турнир",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 240,
+  "id": 242,
   "src": "Рассчитан {settled_at}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 241,
+  "id": 243,
   "src": "Основное",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 242,
+  "id": 244,
   "src": "Этапы и команды",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 243,
+  "id": 245,
   "src": "Бонусные вопросы",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 244,
+  "id": 246,
   "src": "Результаты и расчёт",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 245,
+  "id": 247,
   "src": "Турнир сохранён",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 246,
+  "id": 248,
   "src": "Турнир создан: этапы и сетка плей-офф добавлены автоматически",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 247,
+  "id": 249,
   "src": "Новый турнир",
   "files": [
    "AdminTournaments.tsx",
@@ -1812,28 +1827,28 @@
   ]
  },
  {
-  "id": 248,
+  "id": 250,
   "src": "латиница, цифры, дефис",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 249,
+  "id": 251,
   "src": "Логотип (URL)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 250,
+  "id": 252,
   "src": "Локация / формат",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 251,
+  "id": 253,
   "src": "Сезон",
   "files": [
    "AdminTournaments.tsx",
@@ -1841,70 +1856,70 @@
   ]
  },
  {
-  "id": 252,
+  "id": 254,
   "src": "— без сезона —",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 253,
+  "id": 255,
   "src": "Формат сетки",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 254,
+  "id": 256,
   "src": "Задаётся при создании",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 255,
+  "id": 257,
   "src": "Этапы и сетка создадутся автоматически",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 256,
+  "id": 258,
   "src": "Плей-офф, команд",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 257,
+  "id": 259,
   "src": "4 (полуфиналы)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 258,
+  "id": 260,
   "src": "8 (с четвертьфиналов)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 259,
+  "id": 261,
   "src": "16 (с 1/8 финала)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 260,
+  "id": 262,
   "src": "Черновик (скрыт)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 261,
+  "id": 263,
   "src": "Идёт",
   "files": [
    "AdminTournaments.tsx",
@@ -1912,7 +1927,7 @@
   ]
  },
  {
-  "id": 262,
+  "id": 264,
   "src": "Завершён",
   "files": [
    "AdminTournaments.tsx",
@@ -1921,392 +1936,392 @@
   ]
  },
  {
-  "id": 263,
+  "id": 265,
   "src": "Старт",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 264,
+  "id": 266,
   "src": "Дедлайны этапов меняются во вкладке «Этапы»",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 265,
+  "id": 267,
   "src": "Дедлайны этапов: старт, +4 и +8 дней",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 266,
+  "id": 268,
   "src": "Призовой пул турнира",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 267,
+  "id": 269,
   "src": "Вклад VIP-участника, USD",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 268,
+  "id": 270,
   "src": "возврат игрокам",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 269,
+  "id": 271,
   "src": "Перенос (carryover), USD",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 270,
+  "id": 272,
   "src": "меняется расчётом прошлых турниров",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 271,
+  "id": 273,
   "src": "Бонус за 5 ошибок, очков",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 272,
+  "id": 274,
   "src": "× множитель выслуги, без денег",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 273,
+  "id": 275,
   "src": "Исходящий перенос, USD",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 274,
+  "id": 276,
   "src": "записывается расчётом",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 275,
+  "id": 277,
   "src": "Доли тиров ошибок, % от пула (RTP)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 276,
+  "id": 278,
   "src": "+ весь перенос",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 277,
+  "id": 279,
   "src": "пусто → перенос",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 278,
+  "id": 280,
   "src": "пусто → каскад ниже",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 279,
+  "id": 281,
   "src": "VIP-участников",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 280,
+  "id": 282,
   "src": "Контур (N × вклад)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 281,
+  "id": 283,
   "src": "Джекпот 0 ошибок",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 282,
+  "id": 284,
   "src": "Σ долей {num}% · остаток в сезонный фонд: <0>{seasonPct}%</0>. Пул = floor(VIP × вклад × RTP); перенос целиком идёт в тир 0 ошибок. Расчёт и начисление — во вкладке «Результаты и расчёт».",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 283,
+  "id": 285,
   "src": "Невыигранные доли переносить в следующий турнир (иначе — в сезонный фонд)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 284,
+  "id": 286,
   "src": "Закрытый VIP-турнир (только Major Legend, повышенный множитель очков)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 285,
+  "id": 287,
   "src": "Удалить турнир «{name}» со всеми этапами и прогнозами?",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 286,
+  "id": 288,
   "src": "Турнир удалён",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 287,
+  "id": 289,
   "src": "Удалить турнир",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 288,
+  "id": 290,
   "src": "Создать турнир",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 289,
+  "id": 291,
   "src": "Lock (дедлайн)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 290,
+  "id": 292,
   "src": "Статус стейджа",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 291,
+  "id": 293,
   "src": "UPCOMING — ждёт состав",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 292,
+  "id": 294,
   "src": "OPEN — приём до lock",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 293,
+  "id": 295,
   "src": "LOCKED — заморожен",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 294,
+  "id": 296,
   "src": "FINISHED — итоги зафиксированы",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 295,
+  "id": 297,
   "src": "Этап сохранён",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 296,
+  "id": 298,
   "src": "Корзины прогноза · {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 297,
+  "id": 299,
   "src": "групповой этап: «кто пройдёт»",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 298,
+  "id": 300,
   "src": "швейцарка до 3 побед / 3 поражений",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 299,
+  "id": 301,
   "src": "Команд",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 300,
+  "id": 302,
   "src": "Проходят",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 301,
+  "id": 303,
   "src": "Слотов 3:0",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 302,
+  "id": 304,
   "src": "Слотов 3:1 / 3:2",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 303,
+  "id": 305,
   "src": "Слотов 0:3",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 304,
+  "id": 306,
   "src": "Слотов в прогнозе: {v} · вылет без прогноза: {v2}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 305,
+  "id": 307,
   "src": "Состав этапа (порядок = посев)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 306,
+  "id": 308,
   "src": "Убрать из этапа",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 307,
+  "id": 309,
   "src": "Состав сохранён",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 308,
+  "id": 310,
   "src": "Сохранить состав",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 309,
+  "id": 311,
   "src": "+ Прошедшие из Stage {v} ({length})",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 310,
+  "id": 312,
   "src": "Очистить",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 311,
+  "id": 313,
   "src": "Справочник — клик добавляет",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 312,
+  "id": 314,
   "src": "Пары первого раунда · {roundLabel}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 313,
+  "id": 315,
   "src": "Пара {slot}, команда {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 314,
+  "id": 316,
   "src": "Пары плей-офф сохранены",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 315,
+  "id": 317,
   "src": "Сохранить пары",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 316,
+  "id": 318,
   "src": "Вопросов нет",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 317,
+  "id": 319,
   "src": "Добавьте 3–5 вопросов: MVP, карта с наибольшим числом раундов, овертаймы в финале…",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 318,
+  "id": 320,
   "src": "Новый вопрос",
   "files": [
    "AdminTournaments.tsx",
@@ -2314,28 +2329,28 @@
   ]
  },
  {
-  "id": 319,
+  "id": 321,
   "src": "Вопрос добавлен",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 320,
+  "id": 322,
   "src": "+ Вопрос",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 321,
+  "id": 323,
   "src": "Вопрос",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 322,
+  "id": 324,
   "src": "Очки",
   "files": [
    "AdminTournaments.tsx",
@@ -2346,231 +2361,231 @@
   ]
  },
  {
-  "id": 323,
+  "id": 325,
   "src": "Вопрос сохранён",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 324,
+  "id": 326,
   "src": "Удалить вопрос?",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 325,
+  "id": 327,
   "src": "Вопрос удалён",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 326,
+  "id": 328,
   "src": "Удалить вариант {label}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 327,
+  "id": 329,
   "src": "Новый вариант",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 328,
+  "id": 330,
   "src": "Все этапы прошли дедлайн (lock)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 329,
+  "id": 331,
   "src": "{name}: итоги всех {team_count} команд",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 330,
+  "id": 332,
   "src": "Плей-офф: победители всех {length} матчей",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 331,
+  "id": 333,
   "src": "Бонусы: ответы отмечены",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 332,
+  "id": 334,
   "src": "Турнир привязан к сезону",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 333,
+  "id": 335,
   "src": "Турнир уже был рассчитан",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 334,
+  "id": 336,
   "src": "Расчёт выполнен, призы начислены",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 335,
+  "id": 337,
   "src": "{name}: победители матчей",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 336,
+  "id": 338,
   "src": "Победитель автоматически переходит в следующий раунд (серверный триггер); смена исхода сбрасывает зависимые матчи.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 337,
+  "id": 339,
   "src": "Ответы на бонусные вопросы",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 338,
+  "id": 340,
   "src": "Аннулирован",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 339,
+  "id": 341,
   "src": "Аннулировать",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 340,
+  "id": 342,
   "src": "Расчёт результатов и начисление призов",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 341,
+  "id": 343,
   "src": "Выполняется одной транзакцией в Postgres (<0>settle_tournament</0>, FOR UPDATE): ошибки по сетке, «Щит от 1 ошибки», лестница тиров 0–4 ошибок с каскадом, бонус очков за 5 ошибок, перенос джекпота. Повторный запуск идемпотентен — призы не начисляются дважды.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 342,
+  "id": 344,
   "src": "Рассчитан",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 343,
+  "id": 345,
   "src": "Запустить расчёт",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 344,
+  "id": 346,
   "src": "Подтвердите расчёт турнира",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 345,
+  "id": 347,
   "src": "После расчёта результаты турнира блокируются, а призы зачисляются на балансы участников. Введите slug турнира {v} для подтверждения.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 346,
+  "id": 348,
   "src": "Рассчитать и начислить",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 347,
+  "id": 349,
   "src": "Перенос дальше",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 348,
+  "id": 350,
   "src": "{v}: победителей",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 349,
+  "id": 351,
   "src": "{winners} · по {share_cents}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 350,
+  "id": 352,
   "src": "В сезонный фонд",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 351,
+  "id": 353,
   "src": "Щитов применено",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 352,
+  "id": 354,
   "src": "{name}: фактические итоги",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 353,
+  "id": 355,
   "src": "Сначала задайте состав этапа.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 354,
+  "id": 356,
   "src": "ПРОШЁЛ",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 355,
+  "id": 357,
   "src": "Итоги этапа зафиксированы",
   "files": [
    "AdminTournaments.tsx",
@@ -2578,441 +2593,441 @@
   ]
  },
  {
-  "id": 356,
+  "id": 358,
   "src": "Итоги сохранены (неполные)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 357,
+  "id": 359,
   "src": "Зафиксировать итоги",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 358,
+  "id": 360,
   "src": "Для расчёта нужно ровно 2 / 7 / 2 / 5.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 359,
+  "id": 361,
   "src": "? Неизвестно",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 360,
+  "id": 362,
   "src": "Счёт серии",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 361,
+  "id": 363,
   "src": "Выберите две разные команды",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 362,
+  "id": 364,
   "src": "Матчи групп",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 363,
+  "id": 365,
   "src": "Матчи швейцарки · пулы 0:0 → 2:2",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 364,
+  "id": 366,
   "src": "Корзины пересчитаны: {count} команд{v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 365,
+  "id": 367,
   "src": "— все определены",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 366,
+  "id": 368,
   "src": "Корзины по матчам",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 367,
+  "id": 369,
   "src": "Группа {p}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 368,
+  "id": 370,
   "src": "Удалить матч",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 369,
+  "id": 371,
   "src": "Группа",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 370,
+  "id": 372,
   "src": "Пул",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 371,
+  "id": 373,
   "src": "Команда B",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 372,
+  "id": 374,
   "src": "Команда A",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 373,
+  "id": 375,
   "src": "Счёт",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 374,
+  "id": 376,
   "src": "+ Матч",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 375,
+  "id": 377,
   "src": "Предпросмотр по тирам ошибок",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 376,
+  "id": 378,
   "src": "Пересчитать предпросмотр",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 377,
+  "id": 379,
   "src": "Показать предпросмотр",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 378,
+  "id": 380,
   "src": "Предпросмотр считает сервер (admin_preview_settlement) — доступен при подключённом Supabase.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 379,
+  "id": 381,
   "src": "Итоги внесены не полностью — цифры предварительные.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 380,
+  "id": 382,
   "src": "VIP-участников: {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 381,
+  "id": 383,
   "src": "Пул (RTP): {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 382,
+  "id": 384,
   "src": "Перенос в тир 0: {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 383,
+  "id": 385,
   "src": "Щитов сработает: {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 384,
+  "id": 386,
   "src": "Тир",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 385,
+  "id": 387,
   "src": "Доля",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 386,
+  "id": 388,
   "src": "Сумма тира",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 387,
+  "id": 389,
   "src": "Человек",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 388,
+  "id": 390,
   "src": "Каждому",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 389,
+  "id": 391,
   "src": "Если пусто",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 390,
+  "id": 392,
   "src": "→ перенос {moved_cents}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 391,
+  "id": 393,
   "src": "→ каскад в {v}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 392,
+  "id": 394,
   "src": "+{five_error_bonus_points} очк. × выслуга",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 393,
+  "id": 395,
   "src": "{five_error_count} чел.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 394,
+  "id": 396,
   "src": "Выплатится",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 395,
+  "id": 397,
   "src": "Перенос в следующий турнир",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 396,
+  "id": 398,
   "src": "В сезонный фонд (остаток)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 397,
+  "id": 399,
   "src": "Сумма выплат + перенос ≤ пул + входящий перенос — проверяется в базе при расчёте. Вне пула: {non_club} (без подписки), более 5 ошибок: {beyond_five}.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 398,
+  "id": 400,
   "src": "Этап завершён (FINISHED){v}.",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 399,
+  "id": 401,
   "src": "· следующий: {next} — {short}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 400,
+  "id": 402,
   "src": "Проталкивание: {advanced} прошли + {invited} приглашены → {next}",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 401,
+  "id": 403,
   "src": "Этап завершён — можно запускать расчёт турнира",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 402,
+  "id": 404,
   "src": "Завершить и протолкнуть в «{next}»",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 403,
+  "id": 405,
   "src": "Завершить последний этап",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 404,
+  "id": 406,
   "src": "Сначала дождитесь lock этапа",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 405,
+  "id": 407,
   "src": "Итоги внесены ✓",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 406,
+  "id": 408,
   "src": "Внесите итоги этапа (вкладка «Результаты и расчёт»)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 407,
+  "id": 409,
   "src": "Прошли (3-0 и 3-1/3-2): {v} · приглашены: {v2} · нужно: <0>{have}/{need}</0>",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 408,
+  "id": 410,
   "src": "Убрать приглашение",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 409,
+  "id": 411,
   "src": "Пригласить команду: поиск…",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 410,
+  "id": 412,
   "src": "{v}Сразу открыть приём (OPEN)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 411,
+  "id": 413,
   "src": "Зафиксировать итоги и протолкнуть",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 412,
+  "id": 414,
   "src": "Зафиксировать итоги (FINISHED)",
   "files": [
    "AdminTournaments.tsx"
   ]
  },
  {
-  "id": 413,
+  "id": 415,
   "src": "Досье формирует RPC <0>admin_user_dossier</0> — в демо доступно только для demo_player, полностью — при подключённом Supabase.",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 414,
+  "id": 416,
   "src": "{v} мес. · подписка {v2}",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 415,
+  "id": 417,
   "src": "активна",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 416,
+  "id": 418,
   "src": "нет",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 417,
+  "id": 419,
   "src": "с {created_at}",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 418,
+  "id": 420,
   "src": "В заявках",
   "files": [
    "PlayerDossier.tsx",
@@ -3020,14 +3035,14 @@
   ]
  },
  {
-  "id": 419,
+  "id": 421,
   "src": "Выиграно",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 420,
+  "id": 422,
   "src": "Точность",
   "files": [
    "PlayerDossier.tsx",
@@ -3036,7 +3051,7 @@
   ]
  },
  {
-  "id": 421,
+  "id": 423,
   "src": "Место в сезоне",
   "files": [
    "PlayerDossier.tsx",
@@ -3044,7 +3059,7 @@
   ]
  },
  {
-  "id": 422,
+  "id": 424,
   "src": "История прогнозов",
   "files": [
    "PlayerDossier.tsx",
@@ -3052,7 +3067,7 @@
   ]
  },
  {
-  "id": 423,
+  "id": 425,
   "src": "Финансовая история",
   "files": [
    "PlayerDossier.tsx",
@@ -3060,21 +3075,21 @@
   ]
  },
  {
-  "id": 424,
+  "id": 426,
   "src": "Привязки",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 425,
+  "id": 427,
   "src": "ID {slice}… скопирован",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 426,
+  "id": 428,
   "src": "подтверждён",
   "files": [
    "PlayerDossier.tsx",
@@ -3082,56 +3097,56 @@
   ]
  },
  {
-  "id": 427,
+  "id": 429,
   "src": "не подтверждён",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 428,
+  "id": 430,
   "src": "не привязан",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 429,
+  "id": 431,
   "src": "Реквизиты ({length})",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 430,
+  "id": 432,
   "src": "Совпадений с другими аккаунтами: {flags}",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 431,
+  "id": 433,
   "src": "Досье игрока: ник…",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 432,
+  "id": 434,
   "src": "Поиск игрока",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 433,
+  "id": 435,
   "src": "Досье · {v}",
   "files": [
    "PlayerDossier.tsx"
   ]
  },
  {
-  "id": 434,
+  "id": 436,
   "src": "Что можно забрать",
   "files": [
    "Briefing.tsx",
@@ -3139,42 +3154,42 @@
   ]
  },
  {
-  "id": 435,
+  "id": 437,
   "src": "Брифинг раздела",
   "files": [
    "Briefing.tsx"
   ]
  },
  {
-  "id": 436,
+  "id": 438,
   "src": "Для чего это",
   "files": [
    "Briefing.tsx"
   ]
  },
  {
-  "id": 437,
+  "id": 439,
   "src": "Язык интерфейса",
   "files": [
    "LangSwitcher.tsx"
   ]
  },
  {
-  "id": 438,
+  "id": 440,
   "src": "CS2 Pick'Em Club — на главную",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 439,
+  "id": 441,
   "src": "Разделы",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 440,
+  "id": 442,
   "src": "Войти",
   "files": [
    "Layout.tsx",
@@ -3184,14 +3199,14 @@
   ]
  },
  {
-  "id": 441,
+  "id": 443,
   "src": "Ранг стажа и призовой баланс",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 442,
+  "id": 444,
   "src": "Без клуба",
   "files": [
    "Layout.tsx",
@@ -3199,7 +3214,7 @@
   ]
  },
  {
-  "id": 443,
+  "id": 445,
   "src": "{v} мес. подряд",
   "files": [
    "Layout.tsx",
@@ -3207,21 +3222,21 @@
   ]
  },
  {
-  "id": 444,
+  "id": 446,
   "src": "{v}м",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 445,
+  "id": 447,
   "src": "Баланс",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 446,
+  "id": 448,
   "src": "Как играть",
   "files": [
    "Layout.tsx",
@@ -3231,7 +3246,7 @@
   ]
  },
  {
-  "id": 447,
+  "id": 449,
   "src": "Аккаунт игрока",
   "files": [
    "Layout.tsx",
@@ -3239,21 +3254,21 @@
   ]
  },
  {
-  "id": 448,
+  "id": 450,
   "src": "Админ",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 449,
+  "id": 451,
   "src": "Демо-режим: данные в браузере, расчёт призов и вывод недоступны. Подключите Supabase в <0>.env</0>.",
   "files": [
    "Layout.tsx"
   ]
  },
  {
-  "id": 450,
+  "id": 452,
   "src": "д",
   "files": [
    "LockTimer.tsx",
@@ -3261,7 +3276,7 @@
   ]
  },
  {
-  "id": 451,
+  "id": 453,
   "src": "ч",
   "files": [
    "LockTimer.tsx",
@@ -3269,7 +3284,7 @@
   ]
  },
  {
-  "id": 452,
+  "id": 454,
   "src": "м",
   "files": [
    "LockTimer.tsx",
@@ -3277,7 +3292,7 @@
   ]
  },
  {
-  "id": 453,
+  "id": 455,
   "src": "с",
   "files": [
    "LockTimer.tsx",
@@ -3285,21 +3300,21 @@
   ]
  },
  {
-  "id": 454,
+  "id": 456,
   "src": "Lock через",
   "files": [
    "LockTimer.tsx"
   ]
  },
  {
-  "id": 455,
+  "id": 457,
   "src": "Призовой пул",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 456,
+  "id": 458,
   "src": "Куш за 0 ошибок",
   "files": [
    "PrizePool.tsx",
@@ -3310,21 +3325,21 @@
   ]
  },
  {
-  "id": 457,
+  "id": 459,
   "src": "{num}% банка{v}",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 458,
+  "id": 460,
   "src": "+ перенос {v}",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 459,
+  "id": 461,
   "src": "Банк турнира",
   "files": [
    "PrizePool.tsx",
@@ -3333,77 +3348,77 @@
   ]
  },
  {
-  "id": 460,
+  "id": 462,
   "src": "{vip_entrants} игроков · {num}% — игрокам",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 461,
+  "id": 463,
   "src": "{winners} побед. · по {share_cents}",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 462,
+  "id": 464,
   "src": "нет победителей → перенос",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 463,
+  "id": 465,
   "src": "нет победителей → каскад ниже",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 464,
+  "id": 466,
   "src": "делится поровну · без победителя переносится целиком",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 465,
+  "id": 467,
   "src": "делится поровну · без победителей → перенос",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 466,
+  "id": 468,
   "src": "делится поровну · без победителей → в следующий тир",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 467,
+  "id": 469,
   "src": "без денег · бонус в сезонный рейтинг × стаж",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 468,
+  "id": 470,
   "src": "+{num} очк.",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 469,
+  "id": 471,
   "src": "Приз тира делится поровну между игроками. Если в тире никого нет, деньги не сгорают — уходят ниже или в куш следующего турнира. <0>«Защита от 1 ошибки»</0> (стаж 4+ мес.) поднимает на тир выше.",
   "files": [
    "PrizePool.tsx"
   ]
  },
  {
-  "id": 470,
+  "id": 472,
   "src": "Блог",
   "files": [
    "SiteFooter.tsx",
@@ -3412,161 +3427,171 @@
   ]
  },
  {
-  "id": 471,
+  "id": 473,
   "src": "Конфиденциальность",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 472,
+  "id": 474,
   "src": "Условия",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 473,
+  "id": 475,
+  "src": "Поддержка",
+  "files": [
+   "SiteFooter.tsx",
+   "support.tsx",
+   "MySubscription.tsx",
+   "AccountPage.tsx"
+  ]
+ },
+ {
+  "id": 476,
   "src": "Настройки cookie",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 474,
+  "id": 477,
   "src": "Независимый фан-проект. Не связан с Valve; Counter-Strike — товарный знак Valve Corporation.",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 475,
+  "id": 478,
   "src": "Согласие на cookie",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 476,
+  "id": 479,
   "src": "Мы используем необходимые cookie для работы сайта, а с вашего согласия — аналитику и рекламные cookie Google, чтобы улучшать сервис и измерять рекламу.",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 477,
+  "id": 480,
   "src": "Подробнее",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 478,
+  "id": 481,
   "src": "Только необходимые",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 479,
+  "id": 482,
   "src": "Принять все",
   "files": [
    "SiteFooter.tsx"
   ]
  },
  {
-  "id": 480,
+  "id": 483,
   "src": "Логотип команды {name}",
   "files": [
    "TeamLogo.tsx"
   ]
  },
  {
-  "id": 481,
+  "id": 484,
   "src": "Что это",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 482,
+  "id": 485,
   "src": "Pick'Em-хаб турниров CS2: прогнозы по этапам и сезонная гонка за призами.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 483,
+  "id": 486,
   "src": "Что делать",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 484,
+  "id": 487,
   "src": "Открой этап и разложи команды по слотам <0>3-0</0>, <1>3-1/3-2</1>, <2>0-3</2> (в плей-офф — победителей) до заморозки. Дальше следи за итогами.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 485,
+  "id": 488,
   "src": "Подписка · {price}/мес",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 486,
+  "id": 489,
   "src": "Игра за деньги во всех турнирах — <0>90% банка</0> идёт игрокам. Каждый месяц подряд растит стаж: <1>Contender → Veteran → Elite → Legend</1> — до <2>+{maxBonus}%</2> к очкам, с {shieldFrom} мес. <3>защита от 1 ошибки</3>. Отмена <4>сбрасывает</4> стаж.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 487,
+  "id": 490,
   "src": "Призы",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 488,
+  "id": 491,
   "src": "<0>Куш за 0 ошибок</0> — {v}% банка; если никто не угадал, он копится в следующий турнир. За 1–4 ошибки — {join}%. Очки идут в сезон: топ-{paidPlaces} делит фонд{v2}.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 489,
+  "id": 492,
   "src": ", чемпиону — {v}",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 490,
+  "id": 493,
   "src": "Раз в квартал — розыгрыш <0>$10 000</0> среди VIP-игроков, закрывших хотя бы один турнир на 0 или 1 ошибку.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 491,
+  "id": 494,
   "src": "{v}Добро пожаловать в Pick'Em Club",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 492,
+  "id": 495,
   "src": "Угадывай этапы CS2 — забирай призы",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 493,
+  "id": 496,
   "src": "Закрыть",
   "files": [
    "guide.tsx",
@@ -3574,56 +3599,56 @@
   ]
  },
  {
-  "id": 494,
+  "id": 497,
   "src": "Перейти к прогнозам",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 495,
+  "id": 498,
   "src": "Открыть «Как играть»",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 496,
+  "id": 499,
   "src": "{v}Больше не показывать при входе<0>правила всегда во вкладке «Как играть»</0>",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 497,
+  "id": 500,
   "src": "Что это за сайт",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 498,
+  "id": 501,
   "src": "Pick'Em-хаб турниров CS2 в духе Major: прогнозы по этапам, призы за точность и сезонная гонка.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 499,
+  "id": 502,
   "src": "Ставок на коэффициенты нет — побеждает тот, кто ошибся меньше всех.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 500,
+  "id": 503,
   "src": "Как собрать прогноз",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 501,
+  "id": 504,
   "src": "Прогноз",
   "files": [
    "guide.tsx",
@@ -3631,63 +3656,63 @@
   ]
  },
  {
-  "id": 502,
+  "id": 505,
   "src": "Турнир идёт по этапам: Этап I → II → III → Плей-офф. У каждого свой таймер заморозки.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 503,
+  "id": 506,
   "src": "В открытом этапе разложи команды: <0>3-0</0> (без поражений), <1>3-1 / 3-2</1> (прошли), <2>0-3</2> (без побед). В плей-офф — победителей каждой пары до чемпиона.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 504,
+  "id": 507,
   "src": "Нажми «Зафиксировать». Менять сетку можно до заморозки этапа.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 505,
+  "id": 508,
   "src": "Следующий этап открывается, когда известны его участники — после итогов предыдущего.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 506,
+  "id": 509,
   "src": "Пропустил этап — его слоты засчитаются ошибками, но в турнире ты остаёшься.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 507,
+  "id": 510,
   "src": "Ошибки и призы",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 508,
+  "id": 511,
   "src": "Ошибка — неверная или пустая команда в слоте. Ошибки всех этапов турнира складываются.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 509,
+  "id": 512,
   "src": "Банк турнира = взнос каждого игрока с подпиской, 90% идёт в призы.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 510,
+  "id": 513,
   "src": "2 ошибки",
   "files": [
    "guide.tsx",
@@ -3695,7 +3720,7 @@
   ]
  },
  {
-  "id": 511,
+  "id": 514,
   "src": "3 ошибки",
   "files": [
    "guide.tsx",
@@ -3703,7 +3728,7 @@
   ]
  },
  {
-  "id": 512,
+  "id": 515,
   "src": "4 ошибки",
   "files": [
    "guide.tsx",
@@ -3711,7 +3736,7 @@
   ]
  },
  {
-  "id": 513,
+  "id": 516,
   "src": "5 ошибок",
   "files": [
    "guide.tsx",
@@ -3719,77 +3744,77 @@
   ]
  },
  {
-  "id": 514,
+  "id": 517,
   "src": "очки",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 515,
+  "id": 518,
   "src": "Приз тира делится поровну между всеми, кто в нём оказался.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 516,
+  "id": 519,
   "src": "<0>Куш за 0 ошибок</0>: если никто не угадал всё, сумма копится и добавляется к кушу следующего турнира.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 517,
+  "id": 520,
   "src": "Пустой тир 1–3 ошибок передаёт деньги следующему тиру, пустой тир 4 ошибок — в куш следующего турнира.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 518,
+  "id": 521,
   "src": "За ровно 5 ошибок — бонус сезонных очков вместо денег.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 519,
+  "id": 522,
   "src": "Подписка и стаж · {price}/мес",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 520,
+  "id": 523,
   "src": "Подписка и стаж",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 521,
+  "id": 524,
   "src": "Подписка открывает игру за деньги во всех турнирах месяца, сезонный рейтинг и вывод призов.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 522,
+  "id": 525,
   "src": "Каждый оплаченный месяц подряд увеличивает стаж и ранг.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 523,
+  "id": 526,
   "src": "с {min_months} мес.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 524,
+  "id": 527,
   "src": "+{season_bonus_pct}% к очкам",
   "files": [
    "guide.tsx",
@@ -3797,98 +3822,98 @@
   ]
  },
  {
-  "id": 525,
+  "id": 528,
   "src": "базовые очки",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 526,
+  "id": 529,
   "src": "защита от 1 ошибки",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 527,
+  "id": 530,
   "src": "<0>Защита от 1 ошибки</0> (стаж {shieldFrom}+ мес.) в каждом турнире снимает одну ошибку — ты поднимаешься на тир выше.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 528,
+  "id": 531,
   "src": "Отмена или пропуск продления <0>сбрасывает стаж</0> до Contender. Продление без перерыва его сохраняет.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 529,
+  "id": 532,
   "src": "Очки всех турниров сезона складываются в одну таблицу; бонус стажа увеличивает очки.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 530,
+  "id": 533,
   "src": "В конце сезона топ-{paidPlaces} делит сезонный фонд{v}.{v2}",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 531,
+  "id": 534,
   "src": "(сейчас {v})",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 532,
+  "id": 535,
   "src": "Чемпиону сезона — {v}.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 533,
+  "id": 536,
   "src": "Каждые 3 месяца (квартал) платформа разыгрывает фонд $10 000 — сверх призов турниров и сезона.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 534,
+  "id": 537,
   "src": "Претендент — VIP-игрок с активной подпиской на финал квартала, закрывший хотя бы один турнир на <0>0</0> или <1>1</1> ошибку (после «Защиты от 1 ошибки»).",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 535,
+  "id": 538,
   "src": "Фонд делится по долям: 0 ошибок — 2 доли, 1 ошибка — 1 доля (настраивается администратором).",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 536,
+  "id": 539,
   "src": "Если претендентов нет, весь фонд переходит в следующий квартал. Выплаты никогда не превышают фонд.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 537,
+  "id": 540,
   "src": "Доли зачисляются на баланс один раз после финала квартала и видны в истории начислений.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 538,
+  "id": 541,
   "src": "Выплаты",
   "files": [
    "guide.tsx",
@@ -3896,105 +3921,105 @@
   ]
  },
  {
-  "id": 539,
+  "id": 542,
   "src": "Призы начисляются на баланс автоматически после расчёта турнира или сезона.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 540,
+  "id": 543,
   "src": "Для вывода привяжи Steam ID и кошелёк в профиле — это защита от мультиаккаунтов.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 541,
+  "id": 544,
   "src": "Создай заявку во «Выплатах»; её статус (Новая → В работе → Завершена) виден в истории.",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 542,
+  "id": 545,
   "src": "Частые вопросы",
   "files": [
    "guide.tsx"
   ]
  },
  {
-  "id": 543,
+  "id": 546,
   "src": "Тариф Pro",
   "files": [
    "pro.tsx"
   ]
  },
  {
-  "id": 544,
+  "id": 547,
   "src": "Выбрать тариф Pro",
   "files": [
    "pro.tsx"
   ]
  },
  {
-  "id": 545,
+  "id": 548,
   "src": "Открыть в Pro",
   "files": [
    "pro.tsx"
   ]
  },
  {
-  "id": 546,
+  "id": 549,
   "src": "Демо: тариф",
   "files": [
    "pro.tsx"
   ]
  },
  {
-  "id": 547,
+  "id": 550,
   "src": "Master Pool (до 0011)",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 548,
+  "id": 551,
   "src": "Тир ошибок 1–4",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 549,
+  "id": 552,
   "src": "Сезонный фонд",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 550,
+  "id": 553,
   "src": "Заявка на вывод",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 551,
+  "id": 554,
   "src": "Возврат по заявке",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 552,
+  "id": 555,
   "src": "Корректировка",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 553,
+  "id": 556,
   "src": "Черновик",
   "files": [
    "profile.tsx",
@@ -4002,7 +4027,7 @@
   ]
  },
  {
-  "id": 554,
+  "id": 557,
   "src": "Скоро",
   "files": [
    "profile.tsx",
@@ -4010,91 +4035,91 @@
   ]
  },
  {
-  "id": 555,
+  "id": 558,
   "src": "черновик",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 556,
+  "id": 559,
   "src": "открыт",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 557,
+  "id": 560,
   "src": "закрыт",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 558,
+  "id": 561,
   "src": "рассчитан",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 559,
+  "id": 562,
   "src": "Аккаунт проверен",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 560,
+  "id": 563,
   "src": "Steam подтверждён, реквизиты уникальны — заявки идут без задержек.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 561,
+  "id": 564,
   "src": "На проверке",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 562,
+  "id": 565,
   "src": "Steam привязан и ждёт подтверждения администратором.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 563,
+  "id": 566,
   "src": "Не завершена",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 564,
+  "id": 567,
   "src": "Привяжите Steam ID и добавьте реквизиты для вывода.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 565,
+  "id": 568,
   "src": "Требует проверки",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 566,
+  "id": 569,
   "src": "Найдено совпадение Steam или реквизитов с другим аккаунтом.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 567,
+  "id": 570,
   "src": "Плей-офф",
   "files": [
    "profile.tsx",
@@ -4103,7 +4128,7 @@
   ]
  },
  {
-  "id": 568,
+  "id": 571,
   "src": "Группы",
   "files": [
    "profile.tsx",
@@ -4111,7 +4136,7 @@
   ]
  },
  {
-  "id": 569,
+  "id": 572,
   "src": "Этап {v}",
   "files": [
    "profile.tsx",
@@ -4119,231 +4144,231 @@
   ]
  },
  {
-  "id": 570,
+  "id": 573,
   "src": "Прогнозов пока нет. {v}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 571,
+  "id": 574,
   "src": "Собрать первую сетку",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 572,
+  "id": 575,
   "src": "верно {v}/{v2} · {v3} очк.{v4}{v5}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 573,
+  "id": 576,
   "src": "· защита",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 574,
+  "id": 577,
   "src": "Верно",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 575,
+  "id": 578,
   "src": "Очки сезона",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 576,
+  "id": 579,
   "src": "Выигрыш",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 577,
+  "id": 580,
   "src": "верно {v}/{v2} · слотов {picks}/{slots}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 578,
+  "id": 581,
   "src": "прогноз не сделан",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 579,
+  "id": 582,
   "src": "Открыть прогноз →",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 580,
+  "id": 583,
   "src": "Бонусные вопросы: {v}/{answered} · {points} очк.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 581,
+  "id": 584,
   "src": "Ошибок {v}{v2} · тир {v3}{v4} · в сезон {v5} очк.{v6}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 582,
+  "id": 585,
   "src": "→ защита → {effective_mistakes}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 583,
+  "id": 586,
   "src": "без подписки",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 584,
+  "id": 587,
   "src": "(вкл. бонус за 5 ошибок)",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 585,
+  "id": 588,
   "src": "Турнир ещё не рассчитан — очки предварительные, без бонуса стажа.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 586,
+  "id": 589,
   "src": "К сетке турнира →",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 587,
+  "id": 590,
   "src": "Не удалось загрузить прогноз: {error}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 588,
+  "id": 591,
   "src": "Использован «Защита от 1 ошибки»",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 589,
+  "id": 592,
   "src": "{v}Защита",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 590,
+  "id": 593,
   "src": "вылет",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 591,
+  "id": 594,
   "src": "ждём",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 592,
+  "id": 595,
   "src": "✓ верно",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 593,
+  "id": 596,
   "src": "✕ мимо",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 594,
+  "id": 597,
   "src": "На этом этапе прогноза нет.",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 595,
+  "id": 598,
   "src": "Статус этапа: {v}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 596,
+  "id": 599,
   "src": "Верно: {v}/{v2} из {total}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 597,
+  "id": 600,
   "src": "Закрытие: {lock_at}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 598,
+  "id": 601,
   "src": "факт {v}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 599,
+  "id": 602,
   "src": "Р{round} · М{slot}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 600,
+  "id": 603,
   "src": "победил {winner}{v}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 601,
+  "id": 604,
   "src": "Заявки на вывод",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 602,
+  "id": 605,
   "src": "Заявок пока нет.",
   "files": [
    "profile.tsx",
@@ -4351,7 +4376,7 @@
   ]
  },
  {
-  "id": 603,
+  "id": 606,
   "src": "приоритет",
   "files": [
    "profile.tsx",
@@ -4359,28 +4384,28 @@
   ]
  },
  {
-  "id": 604,
+  "id": 607,
   "src": "Скопировать ID заявки",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 605,
+  "id": 608,
   "src": "Комментарий: {admin_note}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 606,
+  "id": 609,
   "src": "Начисления и движения баланса",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 607,
+  "id": 610,
   "src": "Движений по балансу пока нет.",
   "files": [
    "profile.tsx",
@@ -4388,21 +4413,21 @@
   ]
  },
  {
-  "id": 608,
+  "id": 611,
   "src": "заявка #{slice}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 609,
+  "id": 612,
   "src": "баланс {balance_after_cents}",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 610,
+  "id": 613,
   "src": "Активная Клубная подписка",
   "files": [
    "profile.tsx",
@@ -4410,14 +4435,14 @@
   ]
  },
  {
-  "id": 611,
+  "id": 614,
   "src": "Steam ID привязан",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 612,
+  "id": 615,
   "src": "Реквизиты для вывода",
   "files": [
    "profile.tsx",
@@ -4426,77 +4451,226 @@
   ]
  },
  {
-  "id": 613,
+  "id": 616,
   "src": "Нет совпадений с другими аккаунтами",
   "files": [
    "profile.tsx"
   ]
  },
  {
-  "id": 614,
+  "id": 617,
+  "src": "Ждёт ответа",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 618,
+  "src": "Есть ответ",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 619,
+  "src": "Закрыто",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 620,
+  "src": "Обращение отправлено — приоритетная поддержка Pro",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 621,
+  "src": "Обращение отправлено. Ответ появится здесь.",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 622,
+  "src": "Ждут ответа:",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 623,
+  "src": "приоритетные обращения Pro — первыми",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 624,
+  "src": "Новое обращение",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 625,
+  "src": "Тема",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 626,
+  "src": "Например: не пришла ссылка для входа",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 627,
+  "src": "Сообщение",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 628,
+  "src": "Отправить",
+  "files": [
+   "support.tsx",
+   "PayoutsPage.tsx"
+  ]
+ },
+ {
+  "id": 629,
+  "src": "Обращений пока нет.",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 630,
+  "src": "Здесь появится переписка с поддержкой.",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 631,
+  "src": "Сообщение отправлено",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 632,
+  "src": "Вы",
+  "files": [
+   "support.tsx",
+   "SeasonPage.tsx"
+  ]
+ },
+ {
+  "id": 633,
+  "src": "Ответ игроку",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 634,
+  "src": "Дополнить обращение",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 635,
+  "src": "Закрыть обращение",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 636,
+  "src": "Ответить",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 637,
+  "src": "Обращение закрыто. Если вопрос остался — создайте новое.",
+  "files": [
+   "support.tsx"
+  ]
+ },
+ {
+  "id": 638,
   "src": "Бонусных вопросов нет",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 615,
+  "id": 639,
   "src": "Администратор ещё не добавил вопросы к этому турниру.",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 616,
+  "id": 640,
   "src": "До {v} бонусных {total} в таблицу турнира и сезонный рейтинг.",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 617,
+  "id": 641,
   "src": "очка",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 618,
+  "id": 642,
   "src": "очков",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 619,
+  "id": 643,
   "src": "без коэффициентов",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 620,
+  "id": 644,
   "src": "+{points} очк.",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 621,
+  "id": 645,
   "src": "аннулирован",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 622,
+  "id": 646,
   "src": "Сохранить ответы",
   "files": [
    "BonusQuestions.tsx"
   ]
  },
  {
-  "id": 623,
+  "id": 647,
   "src": "Финал",
   "files": [
    "PlayoffBracket.tsx",
@@ -4504,182 +4678,182 @@
   ]
  },
  {
-  "id": 624,
+  "id": 648,
   "src": "Победитель переносится только в слот своей пары",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 625,
+  "id": 649,
   "src": "Пары первого раунда определятся после предыдущего этапа — пока участники отмечены как «? Неизвестно».",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 626,
+  "id": 650,
   "src": "Этап закрыт · рамка: зелёная — угадано, красная — мимо",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 627,
+  "id": 651,
   "src": "Тап по команде — она проходит дальше",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 628,
+  "id": 652,
   "src": "Перетащите команду в слот справа от пары или нажмите на неё · смена раннего раунда сбрасывает зависимые выборы",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 629,
+  "id": 653,
   "src": "— ваш выбор",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 630,
+  "id": 654,
   "src": "неизв.",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 631,
+  "id": 655,
   "src": "Неизвестно",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 632,
+  "id": 656,
   "src": "сбросить",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 633,
+  "id": 657,
   "src": "Неизвестно — перетащите победителя финала",
   "files": [
    "PlayoffBracket.tsx"
   ]
  },
  {
-  "id": 634,
+  "id": 658,
   "src": "Инструменты Pro",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 635,
+  "id": 659,
   "src": "{stage} · инструменты Pro",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 636,
+  "id": 660,
   "src": "Аналитика Pro",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 637,
+  "id": 661,
   "src": "Страховка пика",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 638,
+  "id": 662,
   "src": "Форма",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 639,
+  "id": 663,
   "src": "Пики: комьюнити / топ-100",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 640,
+  "id": 664,
   "src": "Состав этапа ещё не сформирован.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 641,
+  "id": 665,
   "src": "Форма команд по последним матчам и распределение пиков: всё комьюнити против топ-100 сезонного рейтинга.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 642,
+  "id": 666,
   "src": "Форма — последние 5 матчей команды на платформе. Пики — доля игроков, поставивших команду в корзину: всё комьюнити ({n}) и топ-100 сезона ({top}).",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 643,
+  "id": 667,
   "src": "нет матчей",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 644,
+  "id": 668,
   "src": "{w}% побед · {n} матч.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 645,
+  "id": 669,
   "src": "ещё нет прогнозов",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 646,
+  "id": 670,
   "src": "победа",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 647,
+  "id": 671,
   "src": "Доступно в Pro — 1 замена неудачного пика за сезон, пока команда ещё не решила свою судьбу.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 648,
+  "id": 672,
   "src": "Страховок в сезоне:",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 649,
+  "id": 673,
   "src": "Страховка применена: {t} · {s}, {d}",
   "files": [
    "ProTools.tsx",
@@ -4687,273 +4861,273 @@
   ]
  },
  {
-  "id": 650,
+  "id": 674,
   "src": "Страховка применена на этом этапе.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 651,
+  "id": 675,
   "src": "Пока приём прогнозов открыт, пик меняется бесплатно. Страховка понадобится после закрытия этапа (lock).",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 652,
+  "id": 676,
   "src": "Этап завершён — страховка больше недоступна.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 653,
+  "id": 677,
   "src": "Этап ещё не начался.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 654,
+  "id": 678,
   "src": "Страховка этого сезона уже использована. Новая появится в следующем сезоне.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 655,
+  "id": 679,
   "src": "Страховка применена",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 656,
+  "id": 680,
   "src": "Нет команд, которые ещё можно поменять: у остальных судьба уже решена.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 657,
+  "id": 681,
   "src": "Поменяйте местами корзины двух команд своего прогноза. Обе команды ещё не должны решить свою судьбу.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 658,
+  "id": 682,
   "src": "Вторая команда",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 659,
+  "id": 683,
   "src": "Первая команда",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 660,
+  "id": 684,
   "src": "Нет несыгранных матчей с вашим пиком.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 661,
+  "id": 685,
   "src": "Смените победителя матча, который ещё не сыгран.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 662,
+  "id": 686,
   "src": "Матч",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 663,
+  "id": 687,
   "src": "ваш пик: {t}",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 664,
+  "id": 688,
   "src": "Новый пик: {t}",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 665,
+  "id": 689,
   "src": "Использовать страховку",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 666,
+  "id": 690,
   "src": "Использовать страховку?",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 667,
+  "id": 691,
   "src": "Использовать {n} из {limit} страховку сезона? После этого замена будет недоступна до следующего сезона.",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 668,
+  "id": 692,
   "src": "Применить",
   "files": [
    "ProTools.tsx"
   ]
  },
  {
-  "id": 669,
+  "id": 693,
   "src": "3:0 — прошли",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 670,
+  "id": 694,
   "src": "3:1 3:2 — прошли",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 671,
+  "id": 695,
   "src": "0:3 — выбыли",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 672,
+  "id": 696,
   "src": "Проходят дальше",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 673,
+  "id": 697,
   "src": "{record} — выбыли",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 674,
+  "id": 698,
   "src": "Этап закрыт — сетка только для просмотра.",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 675,
+  "id": 699,
   "src": "Тапни команду, затем корзину — или перетащи эмблему в слот.",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 676,
+  "id": 700,
   "src": "Матчи групп появятся после жеребьёвки",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 677,
+  "id": 701,
   "src": "Выбыли",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 678,
+  "id": 702,
   "src": "Куда поставить?",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 679,
+  "id": 703,
   "src": "Проходит",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 680,
+  "id": 704,
   "src": "Убрать",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 681,
+  "id": 705,
   "src": "Отменить выбор",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 682,
+  "id": 706,
   "src": "Команды этапа",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 683,
+  "id": 707,
   "src": "Команды · {length}",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 684,
+  "id": 708,
   "src": "тащите в корзину",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 685,
+  "id": 709,
   "src": ", уже в прогнозе",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 686,
+  "id": 710,
   "src": "— двойной клик, чтобы убрать",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 687,
+  "id": 711,
   "src": "Пустой слот",
   "files": [
    "SwissBoard.tsx"
   ]
  },
  {
-  "id": 688,
+  "id": 712,
   "src": "Войдите, чтобы сохранить прогноз на сервере",
   "files": [
    "TournamentPage.tsx",
@@ -4961,168 +5135,168 @@
   ]
  },
  {
-  "id": 689,
+  "id": 713,
   "src": "{name}: прогноз сохранён",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 690,
+  "id": 714,
   "src": "Войдите, чтобы сохранить ответы",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 691,
+  "id": 715,
   "src": "Ответы на бонусные вопросы сохранены",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 692,
+  "id": 716,
   "src": "Данные обновлены",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 693,
+  "id": 717,
   "src": "Зафиксировать",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 694,
+  "id": 718,
   "src": "✓ Сохранено",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 695,
+  "id": 719,
   "src": "Сетка раундов",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 696,
+  "id": 720,
   "src": "{v}Результаты",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 697,
+  "id": 721,
   "src": "{name} · фонд и правила",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 698,
+  "id": 722,
   "src": "{name} · призы и правила",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 699,
+  "id": 723,
   "src": "Попаданий {v}<0> / {total}</0>{v2}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 700,
+  "id": 724,
   "src": "· промахов {v}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 701,
+  "id": 725,
   "src": "Зелёный — угадано, красный — ошибка",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 702,
+  "id": 726,
   "src": "Корзина «{l}» заполнена — уберите команду или бросьте на занятый слот для замены",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 703,
+  "id": 727,
   "src": "Состав этапа ещё не определён",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 704,
+  "id": 728,
   "src": "Команды появятся, когда администратор зафиксирует участников.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 705,
+  "id": 729,
   "src": "● не сохранено",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 706,
+  "id": 730,
   "src": "✓ сохранено",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 707,
+  "id": 731,
   "src": "на сетку · {winners} побед.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 708,
+  "id": 732,
   "src": "делится поровну",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 709,
+  "id": 733,
   "src": "Игроков в банке",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 710,
+  "id": 734,
   "src": "с подпиской",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 711,
+  "id": 735,
   "src": "{num}% — игрокам",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 712,
+  "id": 736,
   "src": "+ перенос {carryover_cents}",
   "files": [
    "TournamentPage.tsx",
@@ -5130,105 +5304,105 @@
   ]
  },
  {
-  "id": 713,
+  "id": 737,
   "src": "За 1 ошибку",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 714,
+  "id": 738,
   "src": "Турнир",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 715,
+  "id": 739,
   "src": "только просмотр",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 716,
+  "id": 740,
   "src": "● играете за приз",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 717,
+  "id": 741,
   "src": "○ без подписки — вне пула",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 718,
+  "id": 742,
   "src": "Стаж подписки",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 719,
+  "id": 743,
   "src": "{streak_months} мес.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 720,
+  "id": 744,
   "src": "Lock этапа",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 721,
+  "id": 745,
   "src": "Стадии турнира",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 722,
+  "id": 746,
   "src": "Бонусы",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 723,
+  "id": 747,
   "src": "не сохранено",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 724,
+  "id": 748,
   "src": "Обновить",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 725,
+  "id": 749,
   "src": "Обновить данные",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 726,
+  "id": 750,
   "src": "Прогнозы закрыты",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 727,
+  "id": 751,
   "src": "Прогнозы открыты",
   "files": [
    "TournamentPage.tsx",
@@ -5236,98 +5410,98 @@
   ]
  },
  {
-  "id": 728,
+  "id": 752,
   "src": "<0>i</0>Призы и правила",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 729,
+  "id": 753,
   "src": "{v}Показать результаты",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 730,
+  "id": 754,
   "src": "<0>Тестовая сборка.</0> Соберите сетку прямо сейчас; чтобы зафиксировать прогноз и бороться за призовой пул — <1>войдите</1> и оформите Клубную подписку.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 731,
+  "id": 755,
   "src": "<0>Закрытый VIP-турнир.</0> Доступен рангу Major Legend (7+ месяцев непрерывной подписки). Смотреть сетку можно, участвовать — нет.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 732,
+  "id": 756,
   "src": "Прогноз сохранится, но <0>в борьбу за приз и сезонный зачёт</0> идут только участники с активной <1>Клубной подпиской</1>.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 733,
+  "id": 757,
   "src": "Вы играете за приз.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 734,
+  "id": 758,
   "src": "+{season_bonus_pct}% к сезонным очкам",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 735,
+  "id": 759,
   "src": "· «Защита от 1 ошибки» включена",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 736,
+  "id": 760,
   "src": "· VIP-доступ",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 737,
+  "id": 761,
   "src": "Итог турнира",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 738,
+  "id": 762,
   "src": "В сезон (×{multiplier})",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 739,
+  "id": 763,
   "src": "Ошибок",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 740,
+  "id": 764,
   "src": "защита ✓",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 741,
+  "id": 765,
   "src": "Приз",
   "files": [
    "TournamentPage.tsx",
@@ -5335,126 +5509,126 @@
   ]
  },
  {
-  "id": 742,
+  "id": 766,
   "src": "{pts_swiss_30} / {pts_swiss_03} очк.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 743,
+  "id": 767,
   "src": "{pts_swiss_advance} очк.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 744,
+  "id": 768,
   "src": "QF · SF · Чемпион",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 745,
+  "id": 769,
   "src": "Множители этапов",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 746,
+  "id": 770,
   "src": "Очки за угаданный слот · {name}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 747,
+  "id": 771,
   "src": "Ошибка — неверная или пустая команда в слоте. Меньше ошибок за турнир — больше приз; очки идут в сезонный рейтинг.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 748,
+  "id": 772,
   "src": "Куш 0 ошибок",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 749,
+  "id": 773,
   "src": "Ждёт итогов этапа",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 750,
+  "id": 774,
   "src": "Этап завершён",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 751,
+  "id": 775,
   "src": "Вы играете за приз",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 752,
+  "id": 776,
   "src": "Без подписки — без приза",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 753,
+  "id": 777,
   "src": "играете за приз",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 754,
+  "id": 778,
   "src": "без приза",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 755,
+  "id": 779,
   "src": "Призовой фонд и правила",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 756,
+  "id": 780,
   "src": "этап",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 757,
+  "id": 781,
   "src": "lock (план)",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 758,
+  "id": 782,
   "src": "lock через",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 759,
+  "id": 783,
   "src": "{days}д",
   "files": [
    "TournamentPage.tsx",
@@ -5462,7 +5636,7 @@
   ]
  },
  {
-  "id": 760,
+  "id": 784,
   "src": "Ожидает итогов предыдущего этапа",
   "files": [
    "TournamentPage.tsx",
@@ -5470,35 +5644,35 @@
   ]
  },
  {
-  "id": 761,
+  "id": 785,
   "src": "Состав сформируется после завершения «{prev}»: прошедшие команды + приглашённые на этап. Тогда приём откроется до своего дедлайна.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 762,
+  "id": 786,
   "src": "Администратор ещё не опубликовал состав этапа.",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 763,
+  "id": 787,
   "src": "Дедлайн этапа (план): {toLocaleString}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 764,
+  "id": 788,
   "src": "команду",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 765,
+  "id": 789,
   "src": "команды",
   "files": [
    "TournamentPage.tsx",
@@ -5506,7 +5680,7 @@
   ]
  },
  {
-  "id": 766,
+  "id": 790,
   "src": "команд",
   "files": [
    "TournamentPage.tsx",
@@ -5514,294 +5688,266 @@
   ]
  },
  {
-  "id": 767,
+  "id": 791,
   "src": "Турнир только для Major Legend (стаж 7+ мес.)",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 768,
+  "id": 792,
   "src": "Только для Legend",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 769,
+  "id": 793,
   "src": "Ответь на бонусные вопросы — осталось {left}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 770,
+  "id": 794,
   "src": "Бонусы: осталось {left}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 771,
+  "id": 795,
   "src": "Бонусные вопросы отвечены ✓",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 772,
+  "id": 796,
   "src": "Бонусы готовы ✓",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 773,
+  "id": 797,
   "src": "Этап откроется после итогов предыдущего",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 774,
+  "id": 798,
   "src": "Откроется после итогов",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 775,
+  "id": 799,
   "src": "Этап закрыт — ждём итоги матчей",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 776,
+  "id": 800,
   "src": "Этап закрыт — ждём итоги",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 777,
+  "id": 801,
   "src": "Этап завершён — смотри, что угадал",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 778,
+  "id": 802,
   "src": "Собери сетку этапа — осталось выбрать {left}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 779,
+  "id": 803,
   "src": "Собери сетку · ещё {left}",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 780,
+  "id": 804,
   "src": "Сетка готова — войди, чтобы сохранить",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 781,
+  "id": 805,
   "src": "Готово — войди и сохрани",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 782,
+  "id": 806,
   "src": "Сетка готова — нажми «Зафиксировать»",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 783,
+  "id": 807,
   "src": "Готово — зафиксируй",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 784,
+  "id": 808,
   "src": "Сетка сохранена ✓ — менять можно до заморозки",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 785,
+  "id": 809,
   "src": "Сетка сохранена ✓",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 786,
+  "id": 810,
   "src": "{name} — мой прогноз CS2 Pick'Em",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 787,
+  "id": 811,
   "src": "Ссылка на турнир скопирована",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 788,
+  "id": 812,
   "src": "Поделиться прогнозом",
   "files": [
    "TournamentPage.tsx"
   ]
  },
  {
-  "id": 789,
+  "id": 813,
   "src": "Автопродление отключено. Доступ сохранится до {d}.",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 790,
-  "src": "Обращение в поддержку",
-  "files": [
-   "MySubscription.tsx"
-  ]
- },
- {
-  "id": 791,
-  "src": "Опишите вопрос:",
-  "files": [
-   "MySubscription.tsx"
-  ]
- },
- {
-  "id": 792,
+  "id": 814,
   "src": "подписка не подключена",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 793,
+  "id": 815,
   "src": "без автопродления · доступ до {d}",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 794,
+  "id": 816,
   "src": "следующий период с {d}",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 795,
+  "id": 817,
   "src": "Перейти на Pro",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 796,
+  "id": 818,
   "src": "Подключить Base",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 797,
+  "id": 819,
   "src": "Отключить автопродление",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 798,
+  "id": 820,
   "src": "Подробнее о тарифах",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 799,
+  "id": 821,
   "src": "Страховка пика в этом сезоне:",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 800,
+  "id": 822,
   "src": "Используйте её в турнире: кнопка «Pro» → «Страховка пика», когда этап уже закрыт.",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 801,
+  "id": 823,
   "src": "Что даёт Pro",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 802,
-  "src": "Поддержка",
-  "files": [
-   "MySubscription.tsx"
-  ]
- },
- {
-  "id": 803,
+  "id": 824,
   "src": "Приоритетная поддержка",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 804,
+  "id": 825,
   "src": "Написать в поддержку",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 805,
-  "src": "Адрес поддержки задаётся в VITE_CONTACT_EMAIL",
-  "files": [
-   "MySubscription.tsx"
-  ]
- },
- {
-  "id": 806,
+  "id": 826,
   "src": "Отключить автопродление?",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 807,
+  "id": 827,
   "src": "Новых списаний не будет. Тариф и стаж сохранятся до {d}; продлите до этой даты (или в льготный срок), чтобы стаж не сбросился.",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 808,
+  "id": 828,
   "src": "Оставить",
   "files": [
    "MySubscription.tsx",
@@ -5809,35 +5955,35 @@
   ]
  },
  {
-  "id": 809,
+  "id": 829,
   "src": "Отключить",
   "files": [
    "MySubscription.tsx"
   ]
  },
  {
-  "id": 810,
+  "id": 830,
   "src": "Общий рейтинг",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 811,
+  "id": 831,
   "src": "Лидерборд Pro",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 812,
+  "id": 832,
   "src": "Мои лиги",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 813,
+  "id": 833,
   "src": "Прогнозист",
   "files": [
    "SeasonPro.tsx",
@@ -5845,399 +5991,399 @@
   ]
  },
  {
-  "id": 814,
+  "id": 834,
   "src": "Игроки Pro появятся в таблице после расчёта турниров сезона.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 815,
+  "id": 835,
   "src": "Закрытая таблица сезона только для игроков Pro. Ниже — текущий топ-3; подключите Pro, чтобы попасть в таблицу и видеть её целиком.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 816,
+  "id": 836,
   "src": "Ваше место:",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 817,
+  "id": 837,
   "src": "{p} очк.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 818,
+  "id": 838,
   "src": "Вы появитесь в таблице после расчёта первого турнира сезона.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 819,
+  "id": 839,
   "src": "Награды Pro: {note}",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 820,
+  "id": 840,
   "src": "Отдельные награды Pro на этот сезон администратор ещё не объявил.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 821,
+  "id": 841,
   "src": "по очкам сезона",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 822,
+  "id": 842,
   "src": "по точности",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 823,
+  "id": 843,
   "src": "по идеальным сеткам",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 824,
+  "id": 844,
   "src": "Войдите",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 825,
+  "id": 845,
   "src": "чтобы создавать приватные лиги и вступать в них по коду.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 826,
+  "id": 846,
   "src": "Вы вступили в лигу «{name}»",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 827,
+  "id": 847,
   "src": "Приватные лиги",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 828,
+  "id": 848,
   "src": "Создавать лиги можно с Клубной подпиской: Base — 1 лига, Pro — без лимита и со своими правилами.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 829,
+  "id": 849,
   "src": "Лимит лиг на тарифе Base",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 830,
+  "id": 850,
   "src": "На тарифе Base доступна {n} приватная лига. Перейдите на Pro для безлимитного числа лиг и кастомных правил.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 831,
+  "id": 851,
   "src": "+ Создать лигу",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 832,
+  "id": 852,
   "src": "создано {n} · без лимита",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 833,
+  "id": 853,
   "src": "создано {n} из {max}",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 834,
+  "id": 854,
   "src": "Вступить по коду",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 835,
+  "id": 855,
   "src": "Код приглашения",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 836,
+  "id": 856,
   "src": "Вступить",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 837,
+  "id": 857,
   "src": "Вы пока не состоите ни в одной лиге.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 838,
+  "id": 858,
   "src": "приватная",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 839,
+  "id": 859,
   "src": "открытая",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 840,
+  "id": 860,
   "src": "{n} участн.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 841,
+  "id": 861,
   "src": "код:",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 842,
+  "id": 862,
   "src": "Лига удалена",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 843,
+  "id": 863,
   "src": "Вы вышли из лиги",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 844,
+  "id": 864,
   "src": "Удалить лигу",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 845,
+  "id": 865,
   "src": "Выйти из лиги",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 846,
+  "id": 866,
   "src": "Лига создана · код приглашения {code}",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 847,
+  "id": 867,
   "src": "Новая лига",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 848,
+  "id": 868,
   "src": "Приватная — вступление только по коду",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 849,
+  "id": 869,
   "src": "Система очков",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 850,
+  "id": 870,
   "src": "Открытые лиги и своя система очков — на тарифе Pro.",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 851,
+  "id": 871,
   "src": "Создать",
   "files": [
    "SeasonPro.tsx"
   ]
  },
  {
-  "id": 852,
+  "id": 872,
   "src": "MVP турнира",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 853,
+  "id": 873,
   "src": "Другой игрок",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 854,
+  "id": 874,
   "src": "Карта с наибольшим числом раундов",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 855,
+  "id": 875,
   "src": "Будут ли овертаймы в финале?",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 856,
+  "id": 876,
   "src": "Да",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 857,
+  "id": 877,
   "src": "Нет",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 858,
+  "id": 878,
   "src": "Команда с лучшим K/D на турнире",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 859,
+  "id": 879,
   "src": "Другая команда",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 860,
+  "id": 880,
   "src": "Сезон 1 · Зима 2026/27",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 861,
+  "id": 881,
   "src": "Чемпион сезона получает 35% фонда и золотую рамку профиля. Призы топ-10 зачисляются на баланс сразу после расчёта сезона.",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 862,
+  "id": 882,
   "src": "Клубная подписка · месяц",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 863,
+  "id": 883,
   "src": "Проверка Steam",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 864,
+  "id": 884,
   "src": "Pro · месяц",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 865,
+  "id": 885,
   "src": "Команда с таким именем или тегом уже есть",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 866,
+  "id": 886,
   "src": "Команда участвует в турнире",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 867,
+  "id": 887,
   "src": "Вариант",
   "files": [
    "api.demo.ts"
   ]
  },
  {
-  "id": 868,
+  "id": 888,
   "src": "useApp вне AppProvider",
   "files": [
    "app-context.tsx"
   ]
  },
  {
-  "id": 869,
+  "id": 889,
   "src": "{period_months} мес.",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 870,
+  "id": 890,
   "src": "мес.",
   "files": [
    "billing.ts",
@@ -6245,49 +6391,49 @@
   ]
  },
  {
-  "id": 871,
+  "id": 891,
   "src": "каждые {n} мес.",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 872,
+  "id": 892,
   "src": "каждый месяц",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 873,
+  "id": 893,
   "src": "Продлевается автоматически · Отмена в любой момент",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 874,
+  "id": 894,
   "src": "Разовая оплата · Без автоматических списаний",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 875,
+  "id": 895,
   "src": "Нажимая «Оплатить», вы соглашаетесь на регулярное продление: {sum} {every}, пока вы не отмените подписку, и принимаете {terms}.",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 876,
+  "id": 896,
   "src": "Разовый платёж {sum} — без автоматических списаний. Нажимая «Оплатить», вы принимаете {terms}.",
   "files": [
    "billing.ts"
   ]
  },
  {
-  "id": 877,
+  "id": 897,
   "src": "Турниры",
   "files": [
    "constants.ts",
@@ -6295,707 +6441,721 @@
   ]
  },
  {
-  "id": 878,
+  "id": 898,
   "src": "Рейтинг",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 879,
+  "id": 899,
   "src": "Клуб",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 880,
+  "id": 900,
   "src": "Правила",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 881,
+  "id": 901,
   "src": "Без поражений",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 882,
+  "id": 902,
   "src": "Проход дальше",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 883,
+  "id": 903,
   "src": "Вылет без побед",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 884,
+  "id": 904,
   "src": "Вылет 1-3 / 2-3",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 885,
+  "id": 905,
   "src": "Полуфиналы",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 886,
+  "id": 906,
   "src": "Четвертьфиналы",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 887,
+  "id": 907,
   "src": "1/8 финала",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 888,
+  "id": 908,
   "src": "Раунд {round}",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 889,
+  "id": 909,
   "src": "Группы + Playoffs",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 890,
+  "id": 910,
   "src": "1-й месяц",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 891,
+  "id": 911,
   "src": "2–3 месяца",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 892,
+  "id": 912,
   "src": "4–6 месяцев",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 893,
+  "id": 913,
   "src": "7+ месяцев",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 894,
+  "id": 914,
   "src": "Новые",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 895,
+  "id": 915,
   "src": "Новая",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 896,
+  "id": 916,
   "src": "В обработке",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 897,
+  "id": 917,
   "src": "В работе",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 898,
+  "id": 918,
   "src": "Завершенные",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 899,
+  "id": 919,
   "src": "Завершена",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 900,
+  "id": 920,
   "src": "С ошибкой",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 901,
+  "id": 921,
   "src": "Отклоненные",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 902,
+  "id": 922,
   "src": "Отклонена",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 903,
+  "id": 923,
   "src": "T…  (34 символа)",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 904,
+  "id": 924,
   "src": "Даты пересекаются с другим кварталом",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 905,
+  "id": 925,
   "src": "Квартал уже разыгран — изменить нельзя",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 906,
+  "id": 926,
   "src": "Квартал ещё идёт — розыгрыш после его окончания",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 907,
+  "id": 927,
   "src": "Квартал не найден",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 908,
+  "id": 928,
   "src": "Выплаты превысили бы фонд — розыгрыш остановлен",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 909,
+  "id": 929,
   "src": "Этап ожидает итогов предыдущего — состав ещё не сформирован",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 910,
+  "id": 930,
   "src": "Этап ещё принимает прогнозы — дождитесь дедлайна",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 911,
+  "id": 931,
   "src": "Итоги этапа внесены не полностью",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 912,
+  "id": 932,
   "src": "Число прошедших и приглашённых команд не совпадает с размером следующего этапа",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 913,
+  "id": 933,
   "src": "В следующем этапе уже есть прогнозы — состав менять нельзя",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 914,
+  "id": 934,
   "src": "Приглашённая команда уже прошла из этого этапа",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 915,
+  "id": 935,
   "src": "Дедлайн этапа должен быть в будущем, чтобы открыть приём",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 916,
+  "id": 936,
   "src": "Плей-офф — последний этап, проталкивать некуда",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 917,
+  "id": 937,
   "src": "Файл эмблемы больше 150 КБ — сожмите или используйте SVG",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 918,
+  "id": 938,
   "src": "Поддерживаются SVG, PNG, WebP, AVIF и JPEG",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 919,
+  "id": 939,
   "src": "Не удалось прочитать файл эмблемы",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 920,
+  "id": 940,
   "src": "Аккаунт заблокирован",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 921,
+  "id": 941,
   "src": "Некорректные данные запроса",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 922,
+  "id": 942,
   "src": "Этап не найден",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 923,
+  "id": 943,
   "src": "Этап заблокирован — дедлайн прошёл",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 924,
+  "id": 944,
   "src": "Турнир закрыт для прогнозов",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 925,
+  "id": 945,
   "src": "VIP-турнир доступен только рангу Major Legend",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 926,
+  "id": 946,
   "src": "Недопустимая секция",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 927,
+  "id": 947,
   "src": "Команда выбрана дважды",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 928,
+  "id": 948,
   "src": "Секция переполнена",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 929,
+  "id": 949,
   "src": "Команда не участвует в этом этапе",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 930,
+  "id": 950,
   "src": "Матч указан дважды",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 931,
+  "id": 951,
   "src": "Сетка несогласована: победитель должен пройти из предыдущего раунда",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 932,
+  "id": 952,
   "src": "Пары плей-офф ещё не определены",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 933,
+  "id": 953,
   "src": "Матч не относится к этапу",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 934,
+  "id": 954,
   "src": "Вопрос заблокирован",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 935,
+  "id": 955,
   "src": "Вопрос не найден",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 936,
+  "id": 956,
   "src": "Вариант не относится к вопросу",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 937,
+  "id": 957,
   "src": "Вопрос указан дважды",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 938,
+  "id": 958,
   "src": "Недостаточно прав",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 939,
+  "id": 959,
   "src": "Турнир уже рассчитан — результаты заблокированы",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 940,
+  "id": 960,
   "src": "На команду уже есть прогнозы — удалить нельзя",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 941,
+  "id": 961,
   "src": "Не все этапы заблокированы",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 942,
+  "id": 962,
   "src": "Итоги этапа неполные: число команд в корзинах не совпадает с настройкой этапа",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 943,
+  "id": 963,
   "src": "Не все матчи плей-офф имеют победителя",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 944,
+  "id": 964,
   "src": "Не у всех бонусных вопросов отмечен ответ",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 945,
+  "id": 965,
   "src": "Турнир не привязан к сезону",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 946,
+  "id": 966,
   "src": "Сезон ещё не завершён",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 947,
+  "id": 967,
   "src": "В сезоне есть нерассчитанные турниры",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 948,
+  "id": 968,
   "src": "Неверный SteamID64 (17 цифр, начинается с 7656119)",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 949,
+  "id": 969,
   "src": "Этот Steam уже привязан к другому аккаунту",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 950,
+  "id": 970,
   "src": "Steam уже подтверждён — смена через поддержку",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 951,
+  "id": 971,
   "src": "Неверный формат реквизитов",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 952,
+  "id": 972,
   "src": "Реквизиты уже привязаны к другому аккаунту",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 953,
+  "id": 973,
   "src": "Эти реквизиты уже добавлены",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 954,
+  "id": 974,
   "src": "Не более 3 реквизитов на аккаунт",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 955,
+  "id": 975,
   "src": "Реквизиты используются в заявках",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 956,
+  "id": 976,
   "src": "Вывод доступен только при активной Клубной подписке",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 957,
+  "id": 977,
   "src": "Привяжите Steam перед выводом",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 958,
+  "id": 978,
   "src": "Выберите реквизиты",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 959,
+  "id": 979,
   "src": "Сумма меньше минимальной",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 960,
+  "id": 980,
   "src": "Недостаточно средств",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 961,
+  "id": 981,
   "src": "Уже есть открытая заявка",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 962,
+  "id": 982,
   "src": "Недопустимая смена статуса",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 963,
+  "id": 983,
   "src": "Нет активной подписки",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 964,
+  "id": 984,
   "src": "Тариф не найден",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 965,
+  "id": 985,
   "src": "Доступно на тарифе Pro",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 966,
+  "id": 986,
   "src": "Страховка этого сезона уже использована",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 967,
+  "id": 987,
   "src": "Приём прогнозов ещё открыт — пик можно поменять бесплатно",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 968,
+  "id": 988,
   "src": "Этап завершён — страховка больше недоступна",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 969,
+  "id": 989,
   "src": "Судьба команды уже решена — её пик менять нельзя",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 970,
+  "id": 990,
   "src": "Выберите две команды из разных корзин своего прогноза",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 971,
+  "id": 991,
   "src": "В этом турнире у вас нет прогноза",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 972,
+  "id": 992,
   "src": "Создавать лиги можно с Клубной подпиской (Base или Pro)",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 973,
+  "id": 993,
   "src": "На тарифе Base доступна 1 приватная лига",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 974,
+  "id": 994,
   "src": "Лига не найдена — проверьте код приглашения",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 975,
+  "id": 995,
+  "src": "Слишком много открытых обращений — дождитесь ответа на текущие",
+  "files": [
+   "constants.ts"
+  ]
+ },
+ {
+  "id": 996,
+  "src": "Обращение не найдено",
+  "files": [
+   "constants.ts"
+  ]
+ },
+ {
+  "id": 997,
   "src": "В лиге уже максимум участников",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 976,
+  "id": 998,
   "src": "Этот способ оплаты пока недоступен",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 977,
+  "id": 999,
   "src": "Слишком много попыток оплаты — попробуйте через час",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 978,
+  "id": 1000,
   "src": "Платёж не найден",
   "files": [
    "constants.ts",
@@ -7003,154 +7163,154 @@
   ]
  },
  {
-  "id": 979,
+  "id": 1001,
   "src": "Корзины по матчам считаются только для швейцарки",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 980,
+  "id": 1002,
   "src": "Операция выполняется только на сервере (RPC). Подключите Supabase.",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 981,
+  "id": 1003,
   "src": "Неизвестная ошибка",
   "files": [
    "constants.ts"
   ]
  },
  {
-  "id": 982,
+  "id": 1004,
   "src": "LAN · Арена",
   "files": [
    "demo-catalog.ts"
   ]
  },
  {
-  "id": 983,
+  "id": 1005,
   "src": "Online · Лига",
   "files": [
    "demo-catalog.ts"
   ]
  },
  {
-  "id": 984,
+  "id": 1006,
   "src": "Online · Кубок",
   "files": [
    "demo-catalog.ts"
   ]
  },
  {
-  "id": 985,
+  "id": 1007,
   "src": "VIP · Закрытый",
   "files": [
    "demo-catalog.ts"
   ]
  },
  {
-  "id": 986,
+  "id": 1008,
   "src": "Без подписки",
   "files": [
    "plans.ts"
   ]
  },
  {
-  "id": 987,
+  "id": 1009,
   "src": "Страховка пика: 1 замена неудачного пика за сезон",
   "files": [
    "plans.ts"
   ]
  },
  {
-  "id": 988,
+  "id": 1010,
   "src": "Аналитика Pro: форма команд и пики комьюнити vs топ-100",
   "files": [
    "plans.ts"
   ]
  },
  {
-  "id": 989,
+  "id": 1011,
   "src": "Приватные лиги без лимита и со своими правилами",
   "files": [
    "plans.ts"
   ]
  },
  {
-  "id": 990,
+  "id": 1012,
   "src": "Закрытый лидерборд Pro",
   "files": [
    "plans.ts"
   ]
  },
  {
-  "id": 991,
+  "id": 1013,
   "src": "Бейдж PRO и приоритетная поддержка",
   "files": [
    "plans.ts"
   ]
  },
  {
-  "id": 992,
+  "id": 1014,
   "src": "Приём прогнозов открыт",
   "files": [
    "stage-phase.ts"
   ]
  },
  {
-  "id": 993,
+  "id": 1015,
   "src": "Прогнозы заморожены, идут матчи",
   "files": [
    "stage-phase.ts"
   ]
  },
  {
-  "id": 994,
+  "id": 1016,
   "src": "{d}д {h}:{m}",
   "files": [
    "stage-phase.ts"
   ]
  },
  {
-  "id": 995,
+  "id": 1017,
   "src": "{errors} ошибок",
   "files": [
    "tiers.ts"
   ]
  },
  {
-  "id": 996,
+  "id": 1018,
   "src": "Тир 0 ошибок",
   "files": [
    "tiers.ts"
   ]
  },
  {
-  "id": 997,
+  "id": 1019,
   "src": "Тир 1 ошибка",
   "files": [
    "tiers.ts"
   ]
  },
  {
-  "id": 998,
+  "id": 1020,
   "src": "Тир {v}",
   "files": [
    "tiers.ts"
   ]
  },
  {
-  "id": 999,
+  "id": 1021,
   "src": "История прогнозов, выплаты, подписка и привязки в одном месте",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1000,
+  "id": 1022,
   "src": "Выйти",
   "files": [
    "AccountPage.tsx",
@@ -7158,133 +7318,133 @@
   ]
  },
  {
-  "id": 1001,
+  "id": 1023,
   "src": "Привязки и безопасность",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1002,
+  "id": 1024,
   "src": "Моя подписка",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1003,
+  "id": 1025,
   "src": "ID заявки {slice}… скопирован",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1004,
+  "id": 1026,
   "src": "не подключена",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1005,
+  "id": 1027,
   "src": "отменена · доступ до {period_end}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1006,
+  "id": 1028,
   "src": "следующий период с {period_end}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1007,
+  "id": 1029,
   "src": "активна до {period_end}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1008,
+  "id": 1030,
   "src": "Точность Pick’Em",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1009,
+  "id": 1031,
   "src": "Всего выиграно",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1010,
+  "id": 1032,
   "src": "{num} очк. · из {players}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1011,
+  "id": 1033,
   "src": "нет очков",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1012,
+  "id": 1034,
   "src": "Турниров / идеальных",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1013,
+  "id": 1035,
   "src": "защита: {shields_used}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1014,
+  "id": 1036,
   "src": "Сводка профиля",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1015,
+  "id": 1037,
   "src": "· в клубе с {created_at}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1016,
+  "id": 1038,
   "src": "Подписка",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1017,
+  "id": 1039,
   "src": "Управлять подпиской",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1018,
+  "id": 1040,
   "src": "Подключить",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1019,
+  "id": 1041,
   "src": "Доступно к выводу",
   "files": [
    "AccountPage.tsx",
@@ -7292,42 +7452,42 @@
   ]
  },
  {
-  "id": 1020,
+  "id": 1042,
   "src": "в заявках {held_cents}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1021,
+  "id": 1043,
   "src": "Проверка аккаунта",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1022,
+  "id": 1044,
   "src": "Один Steam — один аккаунт. После подтверждения администратором поле блокируется.",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1023,
+  "id": 1045,
   "src": "Привязать",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1024,
+  "id": 1046,
   "src": "Реквизиты ещё не добавлены.",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1025,
+  "id": 1047,
   "src": "Реквизиты удалены",
   "files": [
    "AccountPage.tsx",
@@ -7335,7 +7495,7 @@
   ]
  },
  {
-  "id": 1026,
+  "id": 1048,
   "src": "удалить",
   "files": [
    "AccountPage.tsx",
@@ -7343,7 +7503,7 @@
   ]
  },
  {
-  "id": 1027,
+  "id": 1049,
   "src": "Способ вывода",
   "files": [
    "AccountPage.tsx",
@@ -7351,7 +7511,7 @@
   ]
  },
  {
-  "id": 1028,
+  "id": 1050,
   "src": "Реквизиты добавлены",
   "files": [
    "AccountPage.tsx",
@@ -7359,119 +7519,119 @@
   ]
  },
  {
-  "id": 1029,
+  "id": 1051,
   "src": "Добавить реквизиты",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1030,
+  "id": 1052,
   "src": "Полный адрес видите только вы и администратор при проверке заявки. Уникальность проверяется по хешу: один кошелёк нельзя привязать к нескольким аккаунтам.",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1031,
+  "id": 1053,
   "src": "Зачем нужен профиль",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1032,
+  "id": 1054,
   "src": "{v}к выводу {v2}",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1033,
+  "id": 1055,
   "src": "#{rank} в сезоне ·",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1034,
+  "id": 1056,
   "src": "Вся ваша карьера прогнозиста: каждая сетка по этапам, верные слоты, очки, «Защита от ошибки» и выигрыш.",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1035,
+  "id": 1057,
   "src": "По истории видно, где теряются очки и как растёт место в сезонной таблице.",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1036,
+  "id": 1058,
   "src": "Финансовая история и привязки — прозрачный путь от начисления приза до вывода на кошелёк.",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1037,
+  "id": 1059,
   "src": "Привилегии аккаунта",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1038,
+  "id": 1060,
   "src": "{v} мес. стажа",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1039,
+  "id": 1061,
   "src": "Призовые турниры",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1040,
+  "id": 1062,
   "src": "открыты · 90% — игрокам",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1041,
+  "id": 1063,
   "src": "нужна подписка",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1042,
+  "id": 1064,
   "src": "Бонус к сезонным очкам",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1043,
+  "id": 1065,
   "src": "Выиграно за сезон",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1044,
+  "id": 1066,
   "src": "Проверка для вывода",
   "files": [
    "AccountPage.tsx"
   ]
  },
  {
-  "id": 1045,
+  "id": 1067,
   "src": "{length} из {length2}",
   "files": [
    "AccountPage.tsx",
@@ -7479,7 +7639,7 @@
   ]
  },
  {
-  "id": 1046,
+  "id": 1068,
   "src": "Подключить Major Club Pass",
   "files": [
    "AccountPage.tsx",
@@ -7487,28 +7647,28 @@
   ]
  },
  {
-  "id": 1047,
+  "id": 1069,
   "src": "Блог CS2 Pick'Em: гайды и разборы",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1048,
+  "id": 1070,
   "src": "Стратегии Pick'Em для турниров Counter-Strike 2, разборы правил и призов.",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1049,
+  "id": 1071,
   "src": "Читать →",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1050,
+  "id": 1072,
   "src": "Редакция CS2 Pick'Em Club",
   "files": [
    "BlogPage.tsx",
@@ -7516,315 +7676,315 @@
   ]
  },
  {
-  "id": 1051,
+  "id": 1073,
   "src": "{n} мин чтения",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1052,
+  "id": 1074,
   "src": "Проверьте стратегию на деле",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1053,
+  "id": 1075,
   "src": "Соберите Pick'Em на ближайший турнир Counter-Strike 2 — сетку можно менять до дедлайна этапа.",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1054,
+  "id": 1076,
   "src": "Собрать прогноз: {name}",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1055,
+  "id": 1077,
   "src": "Все турниры",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1056,
+  "id": 1078,
   "src": "Навигация",
   "files": [
    "BlogPage.tsx"
   ]
  },
  {
-  "id": 1057,
+  "id": 1079,
   "src": "Сначала войдите в аккаунт",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1058,
+  "id": 1080,
   "src": "Подписка отменена. Доступ сохранится до конца оплаченного периода.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1059,
+  "id": 1081,
   "src": "Зачем нужна подписка",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1060,
+  "id": 1082,
   "src": "Все призовые турниры + до <0>+{maxBonus}%</0> к очкам",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1061,
+  "id": 1083,
   "src": "Играешь за деньги во всех турнирах месяца.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1062,
+  "id": 1084,
   "src": "Каждый месяц подряд повышает ранг: <0>Contender → Veteran → Elite → Legend</0>.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1063,
+  "id": 1085,
   "src": "Отмена <0>сбрасывает</0> стаж — продлевай без перерыва.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1064,
+  "id": 1086,
   "src": "к сезонным очкам на максимуме",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1065,
+  "id": 1087,
   "src": "Призовые турниры месяца",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1066,
+  "id": 1088,
   "src": "все · 90% — игрокам",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1067,
+  "id": 1089,
   "src": "Veteran · {v}+ мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1068,
+  "id": 1090,
   "src": "Elite · {v}+ мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1069,
+  "id": 1091,
   "src": "+{v}% · защита",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1070,
+  "id": 1092,
   "src": "Major Legend · {v}+ мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1071,
+  "id": 1093,
   "src": "+{v}% · VIP-турниры",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1072,
+  "id": 1094,
   "src": "<0>«Защита от 1 ошибки»</0> прощает одну ошибку в каждом турнире (с ранга Elite); закрытые VIP-турниры — для Legend.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1073,
+  "id": 1095,
   "src": "Отменить Клубную подписку?",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1074,
+  "id": 1096,
   "src": "Текущий стаж — {v} ({v2}). После отмены счётчик сбросится до нуля, бонус к очкам и защита от ошибки пропадут. Доступ к пулам сохранится до конца оплаченного периода.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1075,
+  "id": 1097,
   "src": "месяц",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1076,
+  "id": 1098,
   "src": "месяца",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1077,
+  "id": 1099,
   "src": "месяцев",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1078,
+  "id": 1100,
   "src": "Отменить и сбросить стаж",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1079,
+  "id": 1101,
   "src": "Войдите, чтобы оформить пропуск и копить стаж.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1080,
+  "id": 1102,
   "src": "Активен до {period_end}{v}",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1081,
+  "id": 1103,
   "src": "· до {title} {v} мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1082,
+  "id": 1104,
   "src": "· максимальный ранг",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1083,
+  "id": 1105,
   "src": "Отменён — стаж сброшен · доступ до {period_end}",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1084,
+  "id": 1106,
   "src": "Без пропуска призы, сезонный рейтинг и вывод недоступны.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1085,
+  "id": 1107,
   "src": "Все призовые турниры месяца — 90% банка игрокам",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1086,
+  "id": 1108,
   "src": "Продление в течение {grace} дн. сохраняет стаж, бонус и защиту от ошибки",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1087,
+  "id": 1109,
   "src": "Отмена или пропуск продления — сброс стажа до Contender",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1088,
+  "id": 1110,
   "src": "Шкала стажа",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1089,
+  "id": 1111,
   "src": "{min_months}+ мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1090,
+  "id": 1112,
   "src": "Защита от 1 ошибки",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1091,
+  "id": 1113,
   "src": "VIP-пулы",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1092,
+  "id": 1114,
   "src": "Продлить без потери стажа",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1093,
+  "id": 1115,
   "src": "Подключить пропуск",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1094,
+  "id": 1116,
   "src": "Страховка пика, аналитика, лиги без лимита",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1095,
+  "id": 1117,
   "src": "Тарифы не настроены.",
   "files": [
    "ClubPage.tsx",
@@ -7832,553 +7992,553 @@
   ]
  },
  {
-  "id": 1096,
+  "id": 1118,
   "src": "Отменить подписку (стаж сбросится)",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1097,
+  "id": 1119,
   "src": "Клубная подписка · непрерывный стаж",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1098,
+  "id": 1120,
   "src": "{streak} подряд",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1099,
+  "id": 1121,
   "src": "Активен до {v}{v2}",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1100,
+  "id": 1122,
   "src": "· до {v} осталось <0>{v2} мес.</0>",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1101,
+  "id": 1123,
   "src": "Отменён — стаж сброшен. Играть за призы можно до {v}.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1102,
+  "id": 1124,
   "src": "Без пропуска сетку собрать можно, но призовые пулы, сезонный зачёт и вывод недоступны.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1103,
+  "id": 1125,
   "src": "{min_months} мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1104,
+  "id": 1126,
   "src": "{min_months}–{v} мес.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1105,
+  "id": 1127,
   "src": "сейчас",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1106,
+  "id": 1128,
   "src": "далее",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1107,
+  "id": 1129,
   "src": "{range} подряд",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1108,
+  "id": 1130,
   "src": "Все призовые турниры",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1109,
+  "id": 1131,
   "src": "«Защита от 1 ошибки» в каждом турнире",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1110,
+  "id": 1132,
   "src": "Закрытые VIP-пулы",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1111,
+  "id": 1133,
   "src": "Продление пропуска",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1112,
+  "id": 1134,
   "src": "Подключение",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1113,
+  "id": 1135,
   "src": "Оплата через провайдера",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1114,
+  "id": 1136,
   "src": "Отменить",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1115,
+  "id": 1137,
   "src": "Все призовые турниры · 90% игрокам",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1116,
+  "id": 1138,
   "src": "С подпиской вы играете за деньги в каждом турнире: 90% банка делится между игроками с наименьшим числом ошибок.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1117,
+  "id": 1139,
   "src": "Прогресс защищён при продлении",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1118,
+  "id": 1140,
   "src": "Продлите в течение {grace} дн. после окончания периода — стаж, бонус к очкам и защита от ошибки сохранятся.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1119,
+  "id": 1141,
   "src": "Отмена = сброс стажа",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1120,
+  "id": 1142,
   "src": "При отмене или пропуске продления счётчик месяцев обнуляется — ранг придётся набирать с Contender.",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1121,
+  "id": 1143,
   "src": "Перейти",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1122,
+  "id": 1144,
   "src": "Выбрать",
   "files": [
    "ClubPage.tsx"
   ]
  },
  {
-  "id": 1123,
+  "id": 1145,
   "src": "Кубок ещё не объявлен",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1124,
+  "id": 1146,
   "src": "Администратор скоро откроет квартальный розыгрыш.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1125,
+  "id": 1147,
   "src": "Зачем играть за Кубок",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1126,
+  "id": 1148,
   "src": "Фонд {v} · 0–1 ошибка за квартал",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1127,
+  "id": 1149,
   "src": "Раз в 3 месяца платформа разыгрывает $10 000 среди VIP-игроков — сверх призов турниров и сезона.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1128,
+  "id": 1150,
   "src": "Хватит <0>одного</0> турнира за квартал на 0 или 1 ошибку.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1129,
+  "id": 1151,
   "src": "<0>«Защита от 1 ошибки»</0> (стаж 4+ мес.) помогает попасть в претенденты.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1130,
+  "id": 1152,
   "src": "Фонд квартала",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1131,
+  "id": 1153,
   "src": "0 ошибок · {w} доли",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1132,
+  "id": 1154,
   "src": "1 ошибка · {w} доля",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1133,
+  "id": 1155,
   "src": "Нет претендентов",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1134,
+  "id": 1156,
   "src": "→ следующий квартал",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1135,
+  "id": 1157,
   "src": "Кубок $10 000 · {title}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1136,
+  "id": 1158,
   "src": "вкл. перенос {v}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1137,
+  "id": 1159,
   "src": "Квартальный фонд для VIP-игроков с <0>0</0> или <1>1</1> ошибкой · {from} — {to}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1138,
+  "id": 1160,
   "src": "До старта квартала",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1139,
+  "id": 1161,
   "src": "До финала квартала",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1140,
+  "id": 1162,
   "src": "Квартал завершён — идёт розыгрыш",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1141,
+  "id": 1163,
   "src": "Разыгран {date}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1142,
+  "id": 1164,
   "src": "Месяц {n}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1143,
+  "id": 1165,
   "src": "Вы в розыгрыше",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1144,
+  "id": 1166,
   "src": "Всего",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1145,
+  "id": 1167,
   "src": "Претендентов",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1146,
+  "id": 1168,
   "src": "VIP-подписка весь квартал",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1147,
+  "id": 1169,
   "src": "Активируй Клубную подписку и продлевай без перерыва — в розыгрыш попадают только VIP на момент финала квартала.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1148,
+  "id": 1170,
   "src": "Подключить подписку →",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1149,
+  "id": 1171,
   "src": "Войти →",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1150,
+  "id": 1172,
   "src": "Фиксируй Pick'Em до lock",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1151,
+  "id": 1173,
   "src": "Собирай сетку каждого этапа и жми «Зафиксировать» до дедлайна. Засчитываются турниры, рассчитанные в течение квартала.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1152,
+  "id": 1174,
   "src": "К турнирам →",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1153,
+  "id": 1175,
   "src": "0 или 1 ошибка за турнир",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1154,
+  "id": 1176,
   "src": "Достаточно одного такого турнира. <0>«Защита от 1 ошибки»</0> (стаж 4+ мес.) снимает ошибку до подсчёта.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1155,
+  "id": 1177,
   "src": "Ваш лучший результат квартала: {n} ош.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1156,
+  "id": 1178,
   "src": "Как выиграть {v}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1157,
+  "id": 1179,
   "src": "Вы в претендентах: сейчас ваша доля ≈ <0>{v}</0>. Итог зафиксируется после финала квартала.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1158,
+  "id": 1180,
   "src": "<0>Делёж:</0> 0 ошибок — {w0} доли, 1 ошибка — {w1} доля. Доля игрока = фонд × его доли / все доли претендентов.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1159,
+  "id": 1181,
   "src": "<0>Учёт:</0> лучший результат за квартал после «Защиты от 1 ошибки», только турниры с активной подпиской.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1160,
+  "id": 1182,
   "src": "<0>Нет претендентов:</0> весь фонд переходит в следующий квартал, остаток от округления — туда же. Выплаты никогда не превышают фонд.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1161,
+  "id": 1183,
   "src": "<0>Нет претендентов:</0> фонд квартала не разыгрывается. Выплаты никогда не превышают фонд.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1162,
+  "id": 1184,
   "src": "<0>Выплата:</0> доли зачисляются на баланс сервером один раз после финала — видно в истории начислений.",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1163,
+  "id": 1185,
   "src": "Правила розыгрыша",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1164,
+  "id": 1186,
   "src": "Прошлый розыгрыш · {title}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1165,
+  "id": 1187,
   "src": "{winners} победителей · выплачено {paid}",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1166,
+  "id": 1188,
   "src": "Победителей не было — {v} перенесено в этот квартал",
   "files": [
    "CupPage.tsx"
   ]
  },
  {
-  "id": 1167,
+  "id": 1189,
   "src": "Коротко о главном",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1168,
+  "id": 1190,
   "src": "Подписка {price}/мес · 90% банка — игрокам",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1169,
+  "id": 1191,
   "src": "Угадай этапы турнира — меньше ошибок, больше приз.",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1170,
+  "id": 1192,
   "src": "Стаж подписки даёт бонус к очкам и защиту от ошибки.",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1171,
+  "id": 1193,
   "src": "Очки копятся в сезон — топ делит фонд.",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1172,
+  "id": 1194,
   "src": "{v}% банка + перенос",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1173,
+  "id": 1195,
   "src": "1–4 ошибки",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1174,
+  "id": 1196,
   "src": "Бонус стажа",
   "files": [
    "GuidePage.tsx",
@@ -8386,49 +8546,56 @@
   ]
  },
  {
-  "id": 1175,
+  "id": 1197,
   "src": "до +{maxBonus}%",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1176,
+  "id": 1198,
   "src": "Чемпион сезона",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1177,
+  "id": 1199,
   "src": "Показать приветствие",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1178,
+  "id": 1200,
   "src": "К прогнозам →",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1179,
+  "id": 1201,
   "src": "Главы гида",
   "files": [
    "GuidePage.tsx"
   ]
  },
  {
-  "id": 1180,
+  "id": 1202,
   "src": "e-mail поддержки (укажите VITE_CONTACT_EMAIL)",
   "files": [
    "LegalPage.tsx"
   ]
  },
  {
-  "id": 1181,
+  "id": 1203,
+  "src": "техподдержку сайта",
+  "files": [
+   "LegalPage.tsx"
+  ]
+ },
+ {
+  "id": 1204,
   "src": "Условия использования",
   "files": [
    "LegalPage.tsx",
@@ -8437,7 +8604,7 @@
   ]
  },
  {
-  "id": 1182,
+  "id": 1205,
   "src": "Политика конфиденциальности",
   "files": [
    "LegalPage.tsx",
@@ -8445,63 +8612,63 @@
   ]
  },
  {
-  "id": 1183,
+  "id": 1206,
   "src": "Демо-вход выполнен",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1184,
+  "id": 1207,
   "src": "Вход в клуб",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1185,
+  "id": 1208,
   "src": "Вы вошли как {v}",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1186,
+  "id": 1209,
   "src": "Ссылка для входа отправлена на {v}. Откройте письмо на этом устройстве.",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1187,
+  "id": 1210,
   "src": "Без пароля: отправим одноразовую ссылку на e-mail. Steam и реквизиты привязываются в профиле игрока.",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1188,
+  "id": 1211,
   "src": "Войти (демо)",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1189,
+  "id": 1212,
   "src": "Получить ссылку",
   "files": [
    "LoginPage.tsx"
   ]
  },
  {
-  "id": 1190,
+  "id": 1213,
   "src": "Страница не найдена",
   "files": [
    "NotFoundPage.tsx"
   ]
  },
  {
-  "id": 1191,
+  "id": 1214,
   "src": "Такой страницы нет или турнир удалён. Вернитесь к списку турниров Counter-Strike 2.",
   "files": [
    "NotFoundPage.tsx",
@@ -8509,1505 +8676,1491 @@
   ]
  },
  {
-  "id": 1192,
+  "id": 1215,
   "src": "На главную",
   "files": [
    "NotFoundPage.tsx"
   ]
  },
  {
-  "id": 1193,
+  "id": 1216,
   "src": "Карта",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1194,
+  "id": 1217,
   "src": "Крипто",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1195,
+  "id": 1218,
   "src": "Кошельки",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1196,
+  "id": 1219,
   "src": "Локальные",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1197,
+  "id": 1220,
   "src": "Банк",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1198,
+  "id": 1221,
   "src": "Оплата прошла",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1199,
+  "id": 1222,
   "src": "Как проходит оплата",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1200,
+  "id": 1223,
   "src": "К оплате <0>{sum}</0> · {period}",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1201,
+  "id": 1224,
   "src": "Выберите способ: карта, криптовалюта, кошелёк, локальный метод или перевод.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1202,
+  "id": 1225,
   "src": "Сумму считает <0>сервер</0> по тарифу — у платёжной системы будет та же сумма.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1203,
+  "id": 1226,
   "src": "Подписка включается сама, как только платёжная система подтвердит оплату.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1204,
+  "id": 1227,
   "src": "К оплате",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1205,
+  "id": 1228,
   "src": "Стаж",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1206,
+  "id": 1229,
   "src": "продлится без сброса",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1207,
+  "id": 1230,
   "src": "+{n} мес.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1208,
+  "id": 1231,
   "src": "Новый период — после",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1209,
+  "id": 1232,
   "src": "Популярно",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1210,
+  "id": 1233,
   "src": "Оплата подписки",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1211,
+  "id": 1234,
   "src": "Приём платежей подключается. Все способы ниже станут доступны сразу после подключения платёжной системы.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1212,
+  "id": 1235,
   "src": "Способ не выбран",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1213,
+  "id": 1236,
   "src": "Оплатить",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1214,
+  "id": 1237,
   "src": "Войти и оплатить",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1215,
+  "id": 1238,
   "src": "Мы не храним данные карт и кошельков: оплата проходит на стороне платёжной системы. Сумма и статус платежа проверяются на сервере.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1216,
+  "id": 1239,
   "src": "Проверьте ссылку или начните оплату заново.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1217,
+  "id": 1240,
   "src": "Клубная подписка активна. Спасибо!",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1218,
+  "id": 1241,
   "src": "Ждём подтверждение",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1219,
+  "id": 1242,
   "src": "Платёжная система ещё не подтвердила оплату. Статус обновится сам — загляните позже.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1220,
+  "id": 1243,
   "src": "Платёжная система подтверждает оплату. Обычно это занимает до минуты.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1221,
+  "id": 1244,
   "src": "Платёж не прошёл",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1222,
+  "id": 1245,
   "src": "Деньги не списаны или будут возвращены платёжной системой. Попробуйте другой способ.",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1223,
+  "id": 1246,
   "src": "К подписке",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1224,
+  "id": 1247,
   "src": "К способам оплаты",
   "files": [
    "PaymentPage.tsx"
   ]
  },
  {
-  "id": 1225,
+  "id": 1248,
   "src": "Привязан Steam",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1226,
+  "id": 1249,
   "src": "Добавлены реквизиты",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1227,
+  "id": 1250,
   "src": "Баланс от {min}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1228,
+  "id": 1251,
   "src": "Как устроены начисления и вывод",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1229,
+  "id": 1252,
   "src": "Доступно к выводу {v} · минимум {min}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1230,
+  "id": 1253,
   "src": "Сюда сервер зачисляет призовые за точные турнирные сетки и призовые места в сезонном рейтинге.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1231,
+  "id": 1254,
   "src": "Каждое начисление — запись в леджере с защитой от повторов: дважды одну награду не получить.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1232,
+  "id": 1255,
   "src": "Вывод — по заявке: проверка аккаунта и условий, затем статусы Новая → В работе → Завершена.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1233,
+  "id": 1256,
   "src": "Можно вывести сейчас",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1234,
+  "id": 1257,
   "src": "Минимальная сумма заявки",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1235,
+  "id": 1258,
   "src": "Условий выполнено",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1236,
+  "id": 1259,
   "src": "приоритетная",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1237,
+  "id": 1260,
   "src": "обычная",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1238,
+  "id": 1261,
   "src": "Все условия выполнены — заявку можно отправить прямо сейчас.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1239,
+  "id": 1262,
   "src": "Осталось: {join}.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1240,
+  "id": 1263,
   "src": "Войдите, чтобы увидеть баланс",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1241,
+  "id": 1264,
   "src": "Заявка уже создана",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1242,
+  "id": 1265,
   "src": "Заявка создана и поставлена в очередь",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1243,
+  "id": 1266,
   "src": "Привязки →",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1244,
+  "id": 1267,
   "src": "Призовой баланс",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1245,
+  "id": 1268,
   "src": "К выводу",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1246,
+  "id": 1269,
   "src": "Сезон и Кубок",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1247,
+  "id": 1270,
   "src": "Вывод",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1248,
+  "id": 1271,
   "src": "История · {v}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1249,
+  "id": 1272,
   "src": "Новая заявка на вывод",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1250,
+  "id": 1273,
   "src": "— реквизиты —",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1251,
+  "id": 1274,
   "src": "Сумма, от {min}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1252,
+  "id": 1275,
   "src": "Сумма, USD",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1253,
-  "src": "Отправить",
-  "files": [
-   "PayoutsPage.tsx"
-  ]
- },
- {
-  "id": 1254,
+  "id": 1276,
   "src": "Одна открытая заявка · {v}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1255,
+  "id": 1277,
   "src": "приоритетная очередь",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1256,
+  "id": 1278,
   "src": "приоритет — с ранга Veteran",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1257,
+  "id": 1279,
   "src": "Добавьте Steam ID и кошелёк в профиле → Привязки и безопасность",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1258,
+  "id": 1280,
   "src": "Заявки",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1259,
+  "id": 1281,
   "src": "Начисления",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1260,
+  "id": 1282,
   "src": "{v}Все начисления проводятся сервером · леджер с защитой от повторов",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1261,
+  "id": 1283,
   "src": "Всего выиграно: {v}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1262,
+  "id": 1284,
   "src": "Верификация и условия",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1263,
+  "id": 1285,
   "src": "Одна открытая заявка · {v}{v2}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1264,
+  "id": 1286,
   "src": "приоритетная очередь по рангу",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1265,
+  "id": 1287,
   "src": "на проверке",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1266,
+  "id": 1288,
   "src": "— выберите —",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1267,
+  "id": 1289,
   "src": "Минимум {min}",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1268,
+  "id": 1290,
   "src": "Ваш ранг даёт приоритет: заявка встанет в начало очереди.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1269,
+  "id": 1291,
   "src": "Отправить заявку",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1270,
+  "id": 1292,
   "src": "Привязки аккаунта",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1271,
+  "id": 1293,
   "src": "Подтверждён администратором",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1272,
+  "id": 1294,
   "src": "Ожидает проверки",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1273,
+  "id": 1295,
   "src": "Один Steam — один аккаунт",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1274,
+  "id": 1296,
   "src": "Добавить",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1275,
+  "id": 1297,
   "src": "Реквизиты уникальны: один кошелёк нельзя привязать к нескольким аккаунтам.",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1276,
+  "id": 1298,
   "src": "Мои заявки",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1277,
+  "id": 1299,
   "src": "История начислений",
   "files": [
    "PayoutsPage.tsx"
   ]
  },
  {
-  "id": 1278,
+  "id": 1300,
   "src": "Сезон ещё не начался",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1279,
+  "id": 1301,
   "src": "Сезонная лига прогнозистов",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1280,
+  "id": 1302,
   "src": "Фонд {v} · чемпиону {money}",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1281,
+  "id": 1303,
   "src": "Очки за все Pick'Em-сетки турниров и бонусные вопросы складываются в одну таблицу сезона.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1282,
+  "id": 1304,
   "src": "Непрерывная VIP-подписка повышает множитель очков: <0>+10%</0> · <1>+20%</1> · <2>+30%</2>.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1283,
+  "id": 1305,
   "src": "В конце сезона топ-{length} делит сезонный призовой фонд.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1284,
+  "id": 1306,
   "src": "Сезонный призовой фонд",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1285,
+  "id": 1307,
   "src": "1-е место · Чемпион сезона",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1286,
+  "id": 1308,
   "src": "{v}% фонда",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1287,
+  "id": 1309,
   "src": "2-е место",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1288,
+  "id": 1310,
   "src": "3-е место",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1289,
+  "id": 1311,
   "src": "Топ-3 вместе",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1290,
+  "id": 1312,
   "src": "4–{length} места",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1291,
+  "id": 1313,
   "src": "Топ-{length} всего",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1292,
-  "src": "Вы",
-  "files": [
-   "SeasonPage.tsx"
-  ]
- },
- {
-  "id": 1293,
+  "id": 1314,
   "src": "{points} очк.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1294,
+  "id": 1315,
   "src": "приз {money}",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1295,
+  "id": 1316,
   "src": "зона призов — топ-{length}",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1296,
+  "id": 1317,
   "src": "очки появятся после расчёта турнира",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1297,
+  "id": 1318,
   "src": "войдите, чтобы видеть позицию",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1298,
+  "id": 1319,
   "src": "Очки появятся после расчёта первого турнира сезона.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1299,
+  "id": 1320,
   "src": "вы",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1300,
+  "id": 1321,
   "src": "Ваша позиция",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1301,
+  "id": 1322,
   "src": "в призах · {money}",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1302,
+  "id": 1323,
   "src": "призовая зона — топ-{length}",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1303,
+  "id": 1324,
   "src": "Очки появятся после расчёта турнира с активной подпиской.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1304,
+  "id": 1325,
   "src": "Войдите, чтобы видеть свою позицию.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1305,
+  "id": 1326,
   "src": "Фонд сезона",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1306,
+  "id": 1327,
   "src": "Подключите Major Club Pass, чтобы очки шли в зачёт →",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1307,
+  "id": 1328,
   "src": "Таблица пуста",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1308,
+  "id": 1329,
   "src": "Турниров",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1309,
+  "id": 1330,
   "src": "Идеальных",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1310,
+  "id": 1331,
   "src": "Призовые",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1311,
+  "id": 1332,
   "src": "Очки: 3:0 / 0:3 — {pts_swiss_30}, 3:1·3:2 — {pts_swiss_advance}, плей-офф {pts_playoff_qf}·{pts_playoff_sf}·{pts_playoff_final}; множители этапов ×{join}. Топ-{length} делит фонд: {join2}.",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1312,
+  "id": 1333,
   "src": "точность {v}",
   "files": [
    "SeasonPage.tsx"
   ]
  },
  {
-  "id": 1313,
+  "id": 1334,
   "src": "Турниры Counter-Strike 2 · Pick'Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1314,
+  "id": 1335,
   "src": "Пока нет турниров",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1315,
+  "id": 1336,
   "src": "Администратор скоро опубликует ближайший турнир.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1316,
+  "id": 1337,
   "src": "Завершённые",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1317,
+  "id": 1338,
   "src": "Другие турниры",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1318,
+  "id": 1339,
   "src": "Как играть в Pick'Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1319,
+  "id": 1340,
   "src": "Куш за 0 ошибок {v}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1320,
+  "id": 1341,
   "src": "Угадай, кто пройдёт дальше",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1321,
+  "id": 1342,
   "src": "Угадай, кто пройдёт этап: раздели команды по корзинам до таймера.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1322,
+  "id": 1343,
   "src": "Чем меньше ошибок за турнир — тем больше приз. {rtp}% банка — игрокам.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1323,
+  "id": 1344,
   "src": "Стаж подписки 4+ мес. даёт <0>защиту от 1 ошибки</0>.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1324,
+  "id": 1345,
   "src": "Банк · {name}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1325,
+  "id": 1346,
   "src": "{vip_entrants} игроков × {entry_contribution_cents} · {rtp}% — игрокам{v}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1326,
+  "id": 1347,
   "src": "· перенос {carryover_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1327,
+  "id": 1348,
   "src": "{num}% банка{v} · не выиграли — копится",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1328,
+  "id": 1349,
   "src": "+{five_error_bonus_points} очк.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1329,
+  "id": 1350,
   "src": "Собрать сетку",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1330,
+  "id": 1351,
   "src": "Фонд появится, когда администратор опубликует турнир.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1331,
+  "id": 1352,
   "src": "{name}: открыть Pick'Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1332,
+  "id": 1353,
   "src": "куш {grand_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1333,
+  "id": 1354,
   "src": "Участники: {length} команд",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1334,
+  "id": 1355,
   "src": "команда",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1335,
+  "id": 1356,
   "src": "Итоги подведены — смотри, кто угадал",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1336,
+  "id": 1357,
   "src": "Приём закрыт — следи за своей сеткой по ходу матчей",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1337,
+  "id": 1358,
   "src": "Угадай чемпиона и всех победителей плей-офф",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1338,
+  "id": 1359,
   "src": "Угадай {slots_adv} команд, которые выйдут из групп",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1339,
+  "id": 1360,
   "src": "Угадай, кто пройдёт этап — 3:0, 3:1/3:2 и 0:3",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1340,
+  "id": 1361,
   "src": "Собрать Pick’Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1341,
+  "id": 1362,
   "src": "Открыть сетку",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1342,
+  "id": 1363,
   "src": "Войти<0>▸</0>",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1343,
+  "id": 1364,
   "src": "Участники",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1344,
+  "id": 1365,
   "src": "{v}наведите на эмблему",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1345,
+  "id": 1366,
   "src": "состав после жеребьёвки",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1346,
+  "id": 1367,
   "src": "{v} игроков · {num}% — игрокам",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1347,
+  "id": 1368,
   "src": "Невыигранный банк прошлых турниров",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1348,
+  "id": 1369,
   "src": "перенос +{carryover_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1349,
+  "id": 1370,
   "src": "за 1 ошибку — {master_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1350,
+  "id": 1371,
   "src": "Очки всех турниров сезона в одной таблице — топ делит фонд",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1351,
+  "id": 1372,
   "src": "фонд сезона",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1352,
+  "id": 1373,
   "src": "Не прерывай подписку — стаж даёт бонус к очкам и защиту от ошибки",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1353,
+  "id": 1374,
   "src": "Качай стаж подписки и забирай бонус в сезоне",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1354,
+  "id": 1375,
   "src": "{streak_months} мес. подряд",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1355,
+  "id": 1376,
   "src": "бонус Major Legend",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1356,
+  "id": 1377,
   "src": "Призы турниров и сезона — вывод на свой кошелёк",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1357,
+  "id": 1378,
   "src": "Выигрыши зачисляются на баланс и выводятся заявкой",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1358,
+  "id": 1379,
   "src": "доступно",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1359,
+  "id": 1380,
   "src": "Что такое CS2 Pick'Em Club?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1360,
+  "id": 1381,
   "src": "Платформа Pick'Em по турнирам Counter-Strike 2: вы угадываете, кто пройдёт этапы и выиграет плей-офф, получаете очки в сезонный рейтинг и разыгрываете призы за точность. Ставок с коэффициентами нет.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1361,
+  "id": 1382,
   "src": "Как собрать прогноз Pick'Em?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1362,
+  "id": 1383,
   "src": "Откройте этап турнира и разложите команды по слотам 3-0 (без поражений), 3-1/3-2 (выход дальше) и 0-3 (без побед). В плей-офф выберите победителя каждой пары до чемпиона и нажмите «Зафиксировать».",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1363,
+  "id": 1384,
   "src": "Когда закрываются прогнозы?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1364,
+  "id": 1385,
   "src": "У каждого этапа свой дедлайн (lock): до него сетку можно менять, после — она замораживается. Следующий этап открывается, когда известны его участники.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1365,
+  "id": 1386,
   "src": "Как считаются очки и ошибки?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1366,
+  "id": 1387,
   "src": "Ошибка — неверная или пустая команда в слоте; ошибки всех этапов турнира суммируются. Чем меньше ошибок, тем выше приз: 90% банка турнира делится по ступеням 0–4 ошибок, за ровно 5 ошибок начисляются очки сезона.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1367,
+  "id": 1388,
   "src": "Кто играет на призы?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1368,
+  "id": 1389,
   "src": "Игроки с Клубной подпиской за $19,99 в месяц. Стаж подписки даёт до +30% к очкам сезона и «Защиту от 1 ошибки»; отмена подписки сбрасывает стаж.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1369,
+  "id": 1390,
   "src": "Что такое Кубок $10 000?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1370,
+  "id": 1391,
   "src": "Квартальный розыгрыш: раз в 3 месяца $10 000 делят VIP-игроки, закрывшие хотя бы один турнир на 0 или 1 ошибку. Если претендентов нет, фонд переходит в следующий квартал.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1371,
+  "id": 1392,
   "src": "формат Major: 3 этапа + плей-офф",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1372,
+  "id": 1393,
   "src": "группы + плей-офф",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1373,
+  "id": 1394,
   "src": "плей-офф на {n} команд",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1374,
+  "id": 1395,
   "src": "Итоги подведены",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1375,
+  "id": 1396,
   "src": "Идут матчи",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1376,
+  "id": 1397,
   "src": "CS2 Pick'Em — турниры Counter-Strike 2 и прогнозы",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1377,
+  "id": 1398,
   "src": "Pick'Em по турнирам Counter-Strike 2: собирайте сетки 3-0, 3-1/3-2 и 0-3, следите за плей-офф, сезонным рейтингом и призами — с телефона и ПК.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1378,
+  "id": 1399,
   "src": "Сезонный рейтинг CS2 Pick'Em — таблица прогнозистов",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1379,
+  "id": 1400,
   "src": "Таблица сезона CS2 Pick'Em: очки за все турниры Counter-Strike 2, бонус за стаж подписки и призы для лучших. Место обновляется после каждого турнира.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1380,
+  "id": 1401,
   "src": "Кубок $10 000 — квартальный розыгрыш CS2 Pick'Em",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1381,
+  "id": 1402,
   "src": "Раз в 3 месяца $10 000 делят VIP-игроки, закрывшие турнир Counter-Strike 2 в Pick'Em на 0 или 1 ошибку. Условия, таймер квартала и претенденты.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1382,
+  "id": 1403,
   "src": "Клубная подписка CS2 Pick'Em — $19,99 в месяц",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1383,
+  "id": 1404,
   "src": "Major Club Pass: игра на призы во всех турнирах CS2, 90% банка игрокам, бонус к очкам за стаж до +30% и «Защита от 1 ошибки».",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1384,
+  "id": 1405,
   "src": "Оплата подписки — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1385,
+  "id": 1406,
   "src": "Способы оплаты Клубной подписки CS2 Pick'Em: банковская карта, Apple Pay и Google Pay, криптовалюта USDT, BTC, ETH, TON, кошельки PayPal и Skrill, PIX, BLIK, Alipay и SEPA.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1386,
+  "id": 1407,
   "src": "Оплата",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1387,
+  "id": 1408,
   "src": "Выплаты и баланс — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1388,
+  "id": 1409,
   "src": "Как начисляются призы за турниры Counter-Strike 2 и сезон, минимальная сумма вывода, проверка аккаунта и статусы заявок на выплату.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1389,
+  "id": 1410,
   "src": "Как играть в CS2 Pick'Em — правила и очки",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1390,
+  "id": 1411,
   "src": "Правила Pick'Em по Counter-Strike 2: слоты 3-0, 3-1/3-2 и 0-3, дедлайны этапов, ошибки и призы, подписка, Кубок $10 000 и выплаты.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1391,
+  "id": 1412,
   "src": "Блог CS2 Pick'Em — гайды и разборы турниров",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1392,
+  "id": 1413,
   "src": "Гайды и разборы по Pick'Em Counter-Strike 2: стратегия швейцарской системы, слоты 3-0 и 0-3, Кубок $10 000 и советы для сезонного рейтинга.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1393,
+  "id": 1414,
   "src": "Политика конфиденциальности — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1394,
+  "id": 1415,
   "src": "Какие данные обрабатывает CS2 Pick'Em Club, cookie и Google Consent Mode v2, аналитика только с согласия и ваши права по GDPR.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1395,
+  "id": 1416,
   "src": "Условия использования — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1396,
+  "id": 1417,
   "src": "Правила участия в CS2 Pick'Em: дедлайны, подсчёт очков, подписка, призы и выплаты. Независимый проект, не связан с Valve.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1397,
+  "id": 1418,
   "src": "Аккаунт игрока — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1398,
+  "id": 1419,
   "src": "История прогнозов, выплат и подписки игрока CS2 Pick'Em Club.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1399,
+  "id": 1420,
   "src": "Вход — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1400,
+  "id": 1421,
   "src": "Вход в CS2 Pick'Em Club по одноразовой ссылке на e-mail.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1401,
+  "id": 1422,
   "src": "Админ-панель — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1402,
+  "id": 1423,
   "src": "Служебный раздел CS2 Pick'Em Club.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1403,
+  "id": 1424,
   "src": "Страница не найдена — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1404,
+  "id": 1425,
   "src": "{name} — прогнозы CS2 Pick'Em",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1405,
+  "id": 1426,
   "src": "{name}{loc}: Pick'Em по Counter-Strike 2 — {format}, {teams} команд. {status}. Сетку можно менять до дедлайна этапа.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1406,
+  "id": 1427,
   "src": "CS2 Pick'Em Club — турниры Counter-Strike 2 и прогнозы",
   "files": [
    "meta.ts"

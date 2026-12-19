@@ -8,7 +8,7 @@ const pt: LegalContent = {
     intro:
       'Esta política explica quais dados {entity} ("nós") trata no site {site}, para quê, com que base legal e como você pode controlar seus dados. Seguimos o Regulamento Geral de Proteção de Dados da UE (GDPR) e a LGPD, e coletamos apenas o necessário para o serviço funcionar.',
     sections: [
-      { h: 'Quem é responsável pelos dados', p: ['O controlador dos dados é {entity}. Para qualquer dúvida sobre dados, escreva para {email}.'] },
+      { h: 'Quem é responsável pelos dados', p: ['O controlador dos dados é {entity}. Para qualquer dúvida sobre dados, escreva para o {support}.'] },
       {
         h: 'Quais dados tratamos',
         list: [
@@ -62,7 +62,7 @@ const pt: LegalContent = {
           'Retirar o consentimento para análise e publicidade — isso não afeta o tratamento feito antes.',
           'Apresentar reclamação à autoridade de proteção de dados do seu país (no Brasil, a ANPD).',
         ],
-        p: ['Para exercer seus direitos, escreva para {email}. Respondemos em até 30 dias.'],
+        p: ['Para exercer seus direitos, escreva para o {support}. Respondemos em até 30 dias.'],
       },
       {
         h: 'Segurança',
@@ -134,9 +134,9 @@ const pt: LegalContent = {
           'O serviço é fornecido "no estado em que se encontra". Não respondemos por adiamento, cancelamento ou alteração de resultados pelos organizadores dos torneios, nem por falhas de serviços de terceiros (hospedagem, pagamentos, e-mail). Nossa responsabilidade se limita ao valor pago pela assinatura nos últimos 12 meses, salvo disposição legal em contrário.',
         ],
       },
-      { h: 'Encerramento do acesso', p: ['Você pode excluir sua conta escrevendo para {email}. O saldo restante é pago pelas regras normais de saque, se a conta não tiver violado estes termos.'] },
+      { h: 'Encerramento do acesso', p: ['Você pode excluir sua conta escrevendo para o {support}. O saldo restante é pago pelas regras normais de saque, se a conta não tiver violado estes termos.'] },
       { h: 'Alterações dos termos', p: ['Podemos atualizar estes termos. A data no topo indica a versão atual; ao continuar usando o serviço após as mudanças, você as aceita.'] },
-      { h: 'Contato', p: ['Dúvidas sobre os termos, prêmios e saques — {email}.'] },
+      { h: 'Contato', p: ['Dúvidas sobre os termos, prêmios e saques — escreva para o {support}.'] },
     ],
   },
 };

@@ -1,5 +1,5 @@
 /** Юридические тексты: по файлу на язык, грузятся только при открытии страницы.
- * Подстановки: {entity} — оператор (VITE_LEGAL_ENTITY), {email} — контакт (VITE_CONTACT_EMAIL), {site} — адрес сайта. */
+ * Подстановки: {entity} — оператор (VITE_LEGAL_ENTITY), {support} — ссылка на техподдержку сайта (Профиль → «Поддержка»), {site} — адрес сайта. */
 export interface LegalSection {
   h: string;
   p?: string[];

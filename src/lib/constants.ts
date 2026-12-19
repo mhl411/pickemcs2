@@ -151,6 +151,8 @@ export const ERROR_TEXT: Record<string, string> = {
   get LEAGUES_NEED_SUBSCRIPTION() { return tt('Создавать лиги можно с Клубной подпиской (Base или Pro)'); },
   get LEAGUE_LIMIT_BASE() { return tt('На тарифе Base доступна 1 приватная лига'); },
   get LEAGUE_NOT_FOUND() { return tt('Лига не найдена — проверьте код приглашения'); },
+  get SUPPORT_LIMIT() { return tt('Слишком много открытых обращений — дождитесь ответа на текущие'); },
+  get SUPPORT_NOT_FOUND() { return tt('Обращение не найдено'); },
   get LEAGUE_FULL() { return tt('В лиге уже максимум участников'); },
   get PAYMENT_METHOD_UNAVAILABLE() { return tt('Этот способ оплаты пока недоступен'); },
   get TOO_MANY_PAYMENT_ATTEMPTS() { return tt('Слишком много попыток оплаты — попробуйте через час'); },

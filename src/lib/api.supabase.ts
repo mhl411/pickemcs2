@@ -24,6 +24,7 @@ import type {
   PickDistribution,
   ProLeaderboard,
   SubscriptionState,
+  SupportTicket,
   TeamForm,
   PaymentIntent,
   PaymentMethod,
@@ -292,6 +293,18 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     async leagueStandings(id) {
       const r = await rpc<LeagueStandings>('league_standings', { p_id: id });
       return { ...r, rows: r.rows.map((x: any) => nums(x, ['points', 'accuracy_pct'])) as any };
+    },
+    async listSupportTickets(all = false) {
+      return rpc<SupportTicket[]>('support_tickets_list', { p_all: all });
+    },
+    async createSupportTicket(subject, body) {
+      return rpc<{ id: string; priority: boolean }>('create_support_ticket', { p_subject: subject, p_body: body });
+    },
+    async replySupportTicket(id, body) {
+      await rpc('reply_support_ticket', { p_ticket: id, p_body: body });
+    },
+    async closeSupportTicket(id) {
+      await rpc('close_support_ticket', { p_ticket: id });
     },
     async getMyPickemHistory() {
       return rpc<PickemHistoryRow[]>('get_my_pickem_history');

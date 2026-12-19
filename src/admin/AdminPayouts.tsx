@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
+import { SupportDesk } from '../components/support';
 import { Badge, Button, Empty, Loader, Modal, Panel, SectionTitle, Tabs } from '../components/ui';
 import { TierBadge } from '../components/club';
 import { StatusPill } from '../components/profile';
@@ -105,6 +106,12 @@ export function AdminPayouts() {
           }}
         />
       )}
+
+      {/* техподдержка: обращения игроков с сайта (приоритетные Pro — первыми) */}
+      <Panel className="p-4">
+        <SectionTitle kicker={tt('Заявки игроков')} title={tt('Обращения в поддержку')} />
+        <SupportDesk staff />
+      </Panel>
     </div>
   );
 }

@@ -8,7 +8,7 @@ const en: LegalContent = {
     intro:
       'This policy explains what data {entity} ("we") processes on {site}, why, on what legal basis, and how you can control your data. We follow the EU General Data Protection Regulation (GDPR) and collect only what the service needs to work.',
     sections: [
-      { h: 'Who is responsible for your data', p: ['The data controller is {entity}. For any data questions, write to {email}.'] },
+      { h: 'Who is responsible for your data', p: ['The data controller is {entity}. For any data questions, write to {support}.'] },
       {
         h: 'What data we process',
         list: [
@@ -62,7 +62,7 @@ const en: LegalContent = {
           'Withdraw consent to analytics and advertising — this does not affect processing carried out before.',
           'Lodge a complaint with your national data protection authority.',
         ],
-        p: ['To exercise your rights, write to {email}. We reply within 30 days.'],
+        p: ['To exercise your rights, write to {support}. We reply within 30 days.'],
       },
       {
         h: 'Security',
@@ -134,9 +134,9 @@ const en: LegalContent = {
           'The service is provided "as is". We are not responsible for tournament organisers postponing, cancelling or changing results, or for outages of third-party services (hosting, payments, e-mail). Our liability is limited to the amount you paid for the subscription in the last 12 months, unless the law provides otherwise.',
         ],
       },
-      { h: 'Ending access', p: ['You can delete your account by writing to {email}. Any remaining balance is paid out under the standard withdrawal rules, provided the account did not breach these terms.'] },
+      { h: 'Ending access', p: ['You can delete your account by writing to {support}. Any remaining balance is paid out under the standard withdrawal rules, provided the account did not breach these terms.'] },
       { h: 'Changes to these terms', p: ['We may update these terms. The date at the top shows the current version; by continuing to use the service after changes, you accept them.'] },
-      { h: 'Contact', p: ['Questions about these terms, prizes and payouts — {email}.'] },
+      { h: 'Contact', p: ['Questions about these terms, prizes and payouts — write to {support}.'] },
     ],
   },
 };

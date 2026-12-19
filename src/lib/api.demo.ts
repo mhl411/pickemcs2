@@ -20,6 +20,7 @@ import type {
   LeagueRow,
   PlanLevel,
   SubscriptionState,
+  SupportTicket,
   TeamForm,
   PaymentIntent,
   PaymentMethod,
@@ -80,6 +81,8 @@ interface DemoDB {
   planLevel?: PlanLevel;
   insurance?: { id: string; season_id: string; tournament: string; stage: string; kind: 'swiss' | 'playoffs'; detail: Record<string, string>; used_at: string }[];
   leagues?: (Omit<League, 'is_owner' | 'owner' | 'members'> & { owner_id: string; members: string[] })[];
+  /** техподдержка (демо) */
+  tickets?: SupportTicket[];
 }
 
 const KEY = 'pickem-demo-db';
@@ -889,6 +892,45 @@ export function createDemoApi(): Api {
       const key = (r: LeagueRow) => (l.scoring === 'accuracy' ? r.accuracy_pct ?? 0 : l.scoring === 'perfect' ? r.perfect : r.points);
       rows.sort((a, b) => key(b) - key(a) || b.points - a.points).forEach((r, i) => (r.rank = i + 1));
       return delay({ league: { id: l.id, name: l.name, scoring: l.scoring, is_private: l.is_private }, rows });
+    },
+    async listSupportTickets(all = false) {
+      if (!db.session) return delay([]);
+      const rows = (db.tickets ?? []).filter((t) => all || t.user_id === db.session!.userId);
+      return delay([...rows].sort((a, b) => (all ? Number(a.status === 'closed') - Number(b.status === 'closed') || Number(b.priority) - Number(a.priority) : 0) || (b.updated_at > a.updated_at ? 1 : -1)));
+    },
+    async createSupportTicket(subject, body) {
+      needSession();
+      if (subject.trim().length < 3 || !body.trim()) throw new Error('BAD_PAYLOAD');
+      const mine = (db.tickets ?? []).filter((t) => t.user_id === db.session!.userId);
+      if (mine.filter((t) => t.status !== 'closed').length >= 5) throw new Error('SUPPORT_LIMIT');
+      const now = new Date().toISOString();
+      const priority = demoLevel() === 'pro';
+      const t: SupportTicket = {
+        id: uuid(), subject: subject.trim().slice(0, 120), status: 'open', priority, plan: demoLevel(), created_at: now, updated_at: now,
+        user_id: db.session!.userId, username: 'demo_player', messages: [{ id: uuid(), is_staff: false, body: body.trim().slice(0, 4000), created_at: now }],
+      };
+      (db.tickets ??= []).unshift(t);
+      commit();
+      return delay({ id: t.id, priority });
+    },
+    async replySupportTicket(id, body, asStaff) {
+      needSession();
+      const t = (db.tickets ?? []).find((x) => x.id === id);
+      if (!t || !body.trim()) throw new Error('SUPPORT_NOT_FOUND');
+      // демо-игрок одновременно админ: ответ из админки помечается как ответ поддержки
+      const staff = !!asStaff;
+      const now = new Date().toISOString();
+      t.messages.push({ id: uuid(), is_staff: staff, body: body.trim().slice(0, 4000), created_at: now });
+      t.status = staff ? 'answered' : 'open';
+      t.updated_at = now;
+      commit();
+    },
+    async closeSupportTicket(id) {
+      const t = (db.tickets ?? []).find((x) => x.id === id);
+      if (!t) throw new Error('SUPPORT_NOT_FOUND');
+      t.status = 'closed';
+      t.updated_at = new Date().toISOString();
+      commit();
     },
     async devSetPlan(level) {
       needSession();

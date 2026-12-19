@@ -23,6 +23,7 @@ import type {
   PlanLevel,
   ProLeaderboard,
   SubscriptionState,
+  SupportTicket,
   TeamForm,
   PaymentIntent,
   PaymentMethod,
@@ -172,6 +173,13 @@ export interface Api {
   joinLeague(code: string): Promise<{ id: string; name: string }>;
   leaveLeague(id: string): Promise<void>;
   leagueStandings(id: string): Promise<LeagueStandings>;
+  // --- техподдержка (переписка на сайте; админ отвечает в «Выплаты и заявки»)
+  /** all — очередь всех обращений (только админ) */
+  listSupportTickets(all?: boolean): Promise<SupportTicket[]>;
+  createSupportTicket(subject: string, body: string): Promise<{ id: string; priority: boolean }>;
+  /** asStaff — только для демо (в реальной базе роль определяет сервер по is_admin) */
+  replySupportTicket(id: string, body: string, asStaff?: boolean): Promise<void>;
+  closeSupportTicket(id: string): Promise<void>;
   /** только демо: переключатель тарифа для проверки сценариев */
   devSetPlan?(level: PlanLevel): Promise<void>;
   // --- аккаунт / профиль (только чтение, все цифры — с сервера)

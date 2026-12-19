@@ -14,6 +14,7 @@ export function SiteFooter({ base = '' }: { base?: string }) {
     [`${base}/blog`, tt('Блог')],
     [`${base}/privacy`, tt('Конфиденциальность')],
     [`${base}/terms`, tt('Условия')],
+    [`${base}/account?tab=support`, tt('Поддержка')],
   ];
   return (
     <footer className="safe-x shrink-0 border-t border-line bg-[#0b0f17]">

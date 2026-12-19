@@ -29,11 +29,13 @@ function Fill({ text }: { text: string }) {
   const { entity, email, site } = fills();
   return (
     <>
-      {text.split(/(\{entity\}|\{email\}|\{site\})/).map((part, i) =>
+      {text.split(/(\{entity\}|\{email\}|\{support\}|\{site\})/).map((part, i) =>
         part === '{entity}' ? (
           <b key={i} className="font-semibold text-white">{entity}</b>
         ) : part === '{email}' ? (
           email ? <a key={i} href={`mailto:${email}`} className="text-gold hover:underline">{email}</a> : <span key={i} className="text-gold">{tt('e-mail поддержки (укажите VITE_CONTACT_EMAIL)')}</span>
+        ) : part === '{support}' ? (
+          <Link key={i} to="/account?tab=support" className="text-gold hover:underline">{tt('техподдержку сайта')}</Link>
         ) : part === '{site}' ? (
           <span key={i} className="text-white">{site}</span>
         ) : (

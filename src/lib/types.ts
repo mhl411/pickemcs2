@@ -316,6 +316,21 @@ export interface Plan {
   level?: 'base' | 'pro';
 }
 
+/** Обращение в техподдержку (переписка на сайте) */
+export interface SupportTicket {
+  id: string;
+  subject: string;
+  status: 'open' | 'answered' | 'closed';
+  /** обращение игрока Pro — приоритетное */
+  priority: boolean;
+  plan: string;
+  created_at: string;
+  updated_at: string;
+  user_id: string;
+  username: string | null;
+  messages: { id: string; is_staff: boolean; body: string; created_at: string }[];
+}
+
 /** Уровень тарифа игрока: free — без подписки */
 export type PlanLevel = 'free' | 'base' | 'pro';
 

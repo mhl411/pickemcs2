@@ -769,6 +769,28 @@ select 1 / (case when :'levels_ok'::boolean and :ins_used = 1 and :'swapped'::bo
                   and :'base_preview'::boolean then 1 else 0 end) as pro_check;
 rollback;
 
+
+-- =====================================================================
+-- Техподдержка: обращение, ответ админа, чужие не видны, очередь админа
+-- =====================================================================
+set role authenticated;
+select tests.as_user(:'u2');
+select public.create_support_ticket('Не приходит письмо', 'Здравствуйте, не приходит ссылка для входа') ->> 'id' as tk \gset
+select tests.as_user(:'u3');
+select jsonb_array_length(public.support_tickets_list(false)) = 0 as foreign_hidden \gset
+select tests.expect_error(format($$select public.reply_support_ticket(%L, 'чужое')$$, :'tk'), 'SUPPORT_NOT_FOUND');
+select tests.expect_error($$select public.support_tickets_list(true)$$, 'FORBIDDEN');
+select tests.as_user(:'admin');
+select public.reply_support_ticket(:'tk', 'Проверьте папку «Спам»') ->> 'ok' as replied \gset
+select jsonb_array_length(public.support_tickets_list(true)) >= 1 as queue_ok \gset
+select tests.as_user(:'u2');
+select (public.support_tickets_list(false) -> 0 ->> 'status') = 'answered'
+   and jsonb_array_length(public.support_tickets_list(false) -> 0 -> 'messages') = 2 as thread_ok \gset
+select tests.expect_error(format($$insert into public.support_messages (ticket_id, body) values (%L, 'x')$$, :'tk'), 'permission denied');
+reset role;
+\echo support: hidden=:foreign_hidden replied=:replied queue=:queue_ok thread=:thread_ok
+select 1 / (case when :'foreign_hidden'::boolean and :'replied'::boolean and :'queue_ok'::boolean and :'thread_ok'::boolean then 1 else 0 end) as support_check;
+
 \echo '=============================='
 \echo 'ALL SERVER TESTS PASSED'
 \echo '=============================='

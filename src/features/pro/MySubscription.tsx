@@ -9,7 +9,7 @@ import { PLAN_LABEL, proFeatures } from '../../lib/plans';
 import { t as tt } from '../../i18n';
 
 /** Блок «Моя подписка» в профиле: тариф, следующий период, страховка, управление продлением, поддержка */
-export function MySubscriptionPanel({ userId, username }: { userId: string; username: string }) {
+export function MySubscriptionPanel() {
   const sub = useSubscription();
   const { toast, fail } = useApp();
   const [confirm, setConfirm] = useState(false);
@@ -28,13 +28,6 @@ export function MySubscriptionPanel({ userId, username }: { userId: string; user
       setBusy(false);
     }
   };
-
-  // приоритетная поддержка: метка уходит в тему и тело обращения
-  const email = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || '';
-  const payload = { user_id: userId, username, plan: sub.plan, priority: sub.hasProAccess };
-  const subject = `${sub.hasProAccess ? '[PRO · priority] ' : ''}${tt('Обращение в поддержку')} · ${username}`;
-  const body = `${tt('Опишите вопрос:')}\n\n\n---\n${JSON.stringify(payload)}`;
-  const mailto = email ? `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : null;
 
   return (
     <div className="space-y-3">
@@ -106,13 +99,9 @@ export function MySubscriptionPanel({ userId, username }: { userId: string; user
         {sub.hasProAccess && (
           <span className="rounded-sm border border-[#10B981]/60 px-1.5 py-px text-[11px] font-semibold text-[#10B981]">{tt('Приоритетная поддержка')}</span>
         )}
-        {mailto ? (
-          <a href={mailto} className="ms-auto text-[12px] text-gold underline-offset-2 hover:underline">
-            {tt('Написать в поддержку')}
-          </a>
-        ) : (
-          <span className="ms-auto text-[12px] text-mute">{tt('Адрес поддержки задаётся в VITE_CONTACT_EMAIL')}</span>
-        )}
+        <Link to="/account?tab=support" className="ms-auto text-[12px] text-gold underline-offset-2 hover:underline">
+          {tt('Написать в поддержку')}
+        </Link>
       </div>
 
       <DevPlanSwitch />
