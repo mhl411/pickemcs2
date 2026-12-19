@@ -7,7 +7,7 @@ export type SeasonStatus = 'draft' | 'active' | 'finished' | 'settled';
 export type WithdrawalStatus = 'new' | 'processing' | 'completed' | 'failed' | 'rejected';
 export type PayoutMethod = 'usdt_trc20' | 'usdt_ton' | 'btc' | 'skrill_email';
 export type MembershipStatus = 'none' | 'active' | 'canceled' | 'expired';
-export type TournamentFormat = 'major' | 'groups_playoffs' | 'single_elim';
+export type TournamentFormat = 'major' | 'swiss_playoffs' | 'groups_playoffs' | 'single_elim';
 export type Region = 'EU' | 'CIS' | 'NA' | 'SA' | 'ASIA' | 'OCE' | 'MENA';
 
 export interface Team {

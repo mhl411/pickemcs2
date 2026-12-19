@@ -10,7 +10,7 @@ export interface TournamentSeo {
   slug: string;
   name: string;
   location: string | null;
-  format: 'major' | 'groups_playoffs' | 'single_elim' | string;
+  format: 'major' | 'swiss_playoffs' | 'groups_playoffs' | 'single_elim' | string;
   playoff_size: number;
   starts_at: string;
   ends_at: string;
@@ -84,6 +84,7 @@ export function faqItems(): { q: string; a: string }[] {
 
 function formatLabel(t: TournamentSeo): string {
   if (t.format === 'major') return tt('формат Major: 3 этапа + плей-офф');
+  if (t.format === 'swiss_playoffs') return tt('швейцарская система + плей-офф');
   if (t.format === 'groups_playoffs') return tt('группы + плей-офф');
   return tt('плей-офф на {n} команд', { n: t.playoff_size });
 }

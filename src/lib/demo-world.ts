@@ -20,6 +20,8 @@ export function createStructure(t: Tournament, status: StageStatus): { stages: S
     for (let i = 0; i < 3; i++) {
       stages.push({ ...base, id: uuid(), ord: i + 1, kind: 'swiss', variant: 'swiss', name: `Stage ${i + 1}`, lock_at: new Date(start + i * 3 * DAY).toISOString() });
     }
+  } else if (t.format === 'swiss_playoffs') {
+    stages.push({ ...base, id: uuid(), ord: 1, kind: 'swiss', variant: 'swiss', name: 'Swiss Stage', lock_at: t.starts_at });
   } else if (t.format === 'groups_playoffs') {
     stages.push({ ...base, id: uuid(), ord: 1, kind: 'swiss', variant: 'groups', name: 'Group Stage', lock_at: t.starts_at, slots_30: 0, slots_adv: t.playoff_size, slots_03: 0 });
   }

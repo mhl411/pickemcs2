@@ -54,6 +54,10 @@ const ALIASES: Record<string, string[]> = {
   tyl: ['tyloo'],
   wc: ['wildcard'],
   fly: ['flyquest'],
+  fut: ['fut-esports'],
+  nem: ['nemiga', 'nemiga-gaming'],
+  bbl: ['bbl-esports'],
+  bca: ['betclic', 'betclic-apogee', 'apogee'],
 };
 
 export function localLogo(team: { tag: string; name: string }): string | null {

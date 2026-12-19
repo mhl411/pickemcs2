@@ -15,7 +15,11 @@ export interface DemoTournamentInfo {
   vip?: boolean;
 }
 
+/** PGL Bucharest 2027 — реальный ближайший Tier-1: 17–24 января 2027, старт Swiss 08:00 UTC */
+export const PGL_BUCHAREST_2027_START = Date.parse('2027-01-17T08:00:00Z');
+
 export const DEMO_TOURNAMENTS: DemoTournamentInfo[] = [
+  { slug: 'pgl-bucharest-2027', name: 'PGL Bucharest 2027', startsIn: PGL_BUCHAREST_2027_START - Date.now(), base: 1000000, location: 'Bucharest · LAN', format: 'swiss_playoffs', size: 8 },
   { slug: 'autumn-major-2026', name: 'Autumn Major 2026', startsIn: -11 * DAY_MS, base: 1000000, location: 'LAN · Арена', format: 'major', size: 8 },
   { slug: 'winter-clash-2026', name: 'Winter Clash 2026', startsIn: 3 * DAY_MS + 5 * 3_600_000, base: 500000, location: 'LAN · Арена', format: 'major', size: 8 },
   { slug: 'spring-league-2027', name: 'Spring League 2027', startsIn: 9 * DAY_MS, base: 200000, location: 'Online · Лига', format: 'groups_playoffs', size: 8 },

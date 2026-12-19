@@ -37,8 +37,9 @@ export function roundLabel(round: number, totalRounds: number): string {
   return [tt('Финал'), tt('Полуфиналы'), tt('Четвертьфиналы'), tt('1/8 финала')][toFinal] ?? tt('Раунд {round}', { round });
 }
 
-export const FORMAT_LABEL: Record<'major' | 'groups_playoffs' | 'single_elim', string> = {
+export const FORMAT_LABEL: Record<'major' | 'swiss_playoffs' | 'groups_playoffs' | 'single_elim', string> = {
   major: 'Major: 3 × Swiss + Playoffs',
+  swiss_playoffs: 'Swiss + Playoffs',
   get groups_playoffs() { return tt('Группы + Playoffs'); },
   single_elim: 'Single Elimination',
 };

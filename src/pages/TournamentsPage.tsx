@@ -197,6 +197,7 @@ function PhoneTournamentRow({ t, featured, teamMap }: { t: Tournament; featured?
 function formatTag(t: Tournament, b: TournamentBundle | null | undefined, current?: Stage): string {
   if (current?.kind === 'playoffs' || t.format === 'single_elim') return `Playoffs • ${t.playoff_size} teams • Bo3`;
   if (current?.variant === 'groups' || t.format === 'groups_playoffs') return `Groups • ${current?.team_count ?? 16} teams`;
+  if (t.format === 'swiss_playoffs') return `Swiss • ${current?.team_count ?? 16} teams • Bo3`;
   const n = b?.stages.filter((s) => s.kind === 'swiss').length ?? 3;
   return `Swiss ×${n} • ${current?.team_count ?? 16} teams`;
 }

@@ -68,7 +68,7 @@ export function stageLabels(stages: PickemStageHistory[], format: string): Map<s
   const out = new Map<string, string>();
   for (const s of [...stages].sort((a, b) => a.ord - b.ord)) {
     if (s.kind === 'playoffs') out.set(s.stage_id, tt('Плей-офф'));
-    else out.set(s.stage_id, format === 'groups_playoffs' ? tt('Группы') : tt('Этап {v}', { v: roman[i++] ?? i }));
+    else out.set(s.stage_id, format === 'groups_playoffs' ? tt('Группы') : format === 'swiss_playoffs' ? 'Swiss' : tt('Этап {v}', { v: roman[i++] ?? i }));
   }
   return out;
 }

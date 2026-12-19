@@ -54,7 +54,7 @@ type QuestionRow = Omit<BonusQuestion, 'options'>;
 type DemoQuarter = Omit<QuarterDraw, 'phase' | 'pool_cents' | 'zero_count' | 'one_count' | 'total_weight'> & { awards: QuarterQualifier[] | null };
 
 interface DemoDB {
-  v: 11;
+  v: 12;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -103,7 +103,12 @@ const TEAMS: [string, string, Region, string][] = [
   ['NRG', 'NRG', 'NA', '#FB923C'], ['B8', 'B8', 'CIS', '#84CC16'], ['Wildcard', 'WC', 'NA', '#14B8A6'],
   ['M80', 'M80', 'NA', '#F472B6'], ['Imperial', 'IMP', 'SA', '#A3A3A3'], ['FlyQuest', 'FLY', 'OCE', '#16A34A'],
   ['OG', 'OG', 'EU', '#38BDF8'], ['SAW', 'SAW', 'EU', '#E879F9'],
+  ['FUT Esports', 'FUT', 'EU', '#E11D48'], ['BetBoom Team', 'BB', 'CIS', '#FB3B57'], ['Nemiga', 'NEM', 'CIS', '#DC2626'],
+  ['BBL Esports', 'BBL', 'EU', '#7C3AED'], ['Betclic Apogee', 'BCA', 'EU', '#E30613'],
 ];
+
+/** PGL Bucharest 2027: посев по VRS от 5 октября 2026, квалификанты — 15 и 16 */
+const PGL_BUCHAREST_2027 = ['TS', 'LGC', 'VIT', 'MOUZ', 'G2', 'FLC', 'FUR', 'FUT', 'AUR', 'AST', 'BB', 'MIBR', 'B8', 'NEM', 'BBL', 'BCA'];
 
 const QUESTIONS: [string, number, string[]][] = [
   ['MVP турнира', 5, ['ZywOo', 'donk', 'm0NESY', 'sh1ro', 'ropz', 'Другой игрок']],
@@ -116,7 +121,7 @@ function addTournament(
   db: DemoDB,
   o: {
     slug: string; name: string; startsIn: number; base: number; location: string; format: TournamentFormat; size: 4 | 8 | 16;
-    vip?: boolean; rosters?: string[][]; firstRound?: [string, string][]; questions?: boolean; played?: boolean;
+    vip?: boolean; rosters?: string[][]; firstRound?: [string, string][]; questions?: boolean; played?: boolean; days?: number; playoffsIn?: number;
   },
 ) {
   const byTag = (tag: string) => db.teams.find((t) => t.tag === tag)!.id;
@@ -124,7 +129,7 @@ function addTournament(
   const starts = Date.now() + o.startsIn;
   const t: Tournament = {
     id: uuid(), season_id: db.seasons[0].id, slug: o.slug, name: o.name, logo_url: null, location: o.location,
-    status: o.played ? 'live' : 'upcoming', starts_at: new Date(starts).toISOString(), ends_at: new Date(starts + 12 * DAY).toISOString(),
+    status: o.played ? 'live' : 'upcoming', starts_at: new Date(starts).toISOString(), ends_at: new Date(starts + (o.days ?? 12) * DAY).toISOString(),
     base_prize_cents: 0, grand_pool_pct: 40, master_pool_pct: 25, tier_pcts: [...DEFAULT_TIER_PCTS], five_error_bonus_points: 250, is_vip: !!o.vip, settled_at: null, format: o.format, playoff_size: o.size,
     vip_entry_contribution_cents: o.vip ? 1000 : 400, rtp_bps: 9000, carryover_enabled: true, carryover_in_cents: Math.round(o.base / 10), carryover_out_cents: 0,
   };
@@ -132,6 +137,7 @@ function addTournament(
   const { stages, matches } = createStructure(t, o.played ? 'locked' : 'open');
   // поэтапный цикл: открыт только первый стейдж, следующие — UPCOMING до итогов предыдущего
   if (!o.played) stages.forEach((st, i) => i > 0 && (st.status = 'draft'));
+  if (o.playoffsIn != null) stages.filter((st) => st.kind === 'playoffs').forEach((st) => (st.lock_at = new Date(starts + o.playoffsIn!).toISOString()));
   db.stages.push(...stages);
   db.matches.push(...matches);
   const bucketStages = stages.filter((s) => s.kind === 'swiss');
@@ -180,7 +186,7 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 11,
+    v: 12,
     teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
@@ -235,6 +241,9 @@ function seed(): DemoDB {
 
   addTournament(db, {
     ...demoInfo('autumn-major-2026'), played: true,
+  });
+  addTournament(db, {
+    ...demoInfo('pgl-bucharest-2027'), rosters: [PGL_BUCHAREST_2027], days: 7 + 10 / 24, playoffsIn: 4 * DAY,
   });
   addTournament(db, {
     ...demoInfo('winter-clash-2026'), rosters: [S1], questions: true,
@@ -301,7 +310,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 11) return db;
+      if (db.v === 12) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
