@@ -6,6 +6,7 @@ import { useSubscription } from '../hooks/useSubscription';
 import { ProBadge } from '../components/pro';
 import { MySubscriptionPanel } from '../features/pro/MySubscription';
 import { SupportDesk } from '../components/support';
+import { rememberNext } from '../lib/next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -42,7 +43,10 @@ export function AccountPage() {
   const finance = useAsync(() => (session ? api.getMyFinanceHistory() : Promise.resolve({ withdrawals: [], ledger: [] })), [session?.userId]);
 
   if (!ready) return <Loader />;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) {
+    rememberNext(`/account${params.get('tab') ? `?tab=${params.get('tab')}` : ''}`);
+    return <Navigate to="/login" replace />;
+  }
   if (account.loading && !account.data) return <Loader />;
   const a = account.data;
   if (!a) return <Loader />;

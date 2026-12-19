@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useSeo } from '../seo/useSeo';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { takeNext } from '../lib/next';
 import { useApp } from '../lib/app-context';
 import { Button, Field, Panel } from '../components/ui';
 import { Logo } from '../components/Layout';
@@ -24,7 +25,7 @@ export function LoginPage() {
       if (api.mode === 'demo') {
         track('login', { method: 'demo' });
         toast(tt('Демо-вход выполнен'), 'success');
-        nav('/tournaments');
+        nav(takeNext() ?? '/tournaments');
       } else setSent(true);
     } catch (err) {
       fail(err);

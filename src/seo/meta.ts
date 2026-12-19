@@ -29,7 +29,7 @@ export interface PostSeo {
 }
 
 export type SeoRoute =
-  | { kind: 'home' | 'tournaments' | 'season' | 'cup' | 'club' | 'payment' | 'payouts' | 'guide' | 'account' | 'login' | 'notfound' | 'admin' | 'blog' | 'privacy' | 'terms' }
+  | { kind: 'home' | 'tournaments' | 'season' | 'cup' | 'club' | 'payment' | 'support' | 'payouts' | 'guide' | 'account' | 'login' | 'notfound' | 'admin' | 'blog' | 'privacy' | 'terms' }
   | { kind: 'tournament'; t: TournamentSeo }
   | { kind: 'post'; post: PostSeo };
 
@@ -161,6 +161,8 @@ function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament' | 'post'>): Om
         description: tt("Правила участия в CS2 Pick'Em: дедлайны, подсчёт очков, подписка, призы и выплаты. Независимый проект, не связан с Valve."),
         path: 'terms/', canonicalPath: 'terms/', noindex: false, crumb: tt('Условия использования'),
       };
+    case 'support':
+      return { title: tt("Поддержка — CS2 Pick'Em Club"), description: tt("Техподдержка CS2 Pick'Em Club: напишите вопрос на сайте и получите ответ в переписке."), path: 'support/', canonicalPath: 'support/', noindex: true, crumb: null };
     case 'account':
       return { title: tt("Аккаунт игрока — CS2 Pick'Em Club"), description: tt("История прогнозов, выплат и подписки игрока CS2 Pick'Em Club."), path: 'account/', canonicalPath: 'account/', noindex: true, crumb: null };
     case 'login':

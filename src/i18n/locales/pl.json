@@ -1425,5 +1425,10 @@
  "Обращение закрыто. Если вопрос остался — создайте новое.": "Zgłoszenie zamknięte. Jeśli masz dalsze pytania, utwórz nowe.",
  "Слишком много открытых обращений — дождитесь ответа на текущие": "Zbyt wiele otwartych zgłoszeń — poczekaj na odpowiedź na obecne",
  "Обращение не найдено": "Nie znaleziono zgłoszenia",
- "техподдержку сайта": "wsparcia serwisu"
+ "техподдержку сайта": "wsparcia serwisu",
+ "Напишите нам здесь — ответ придёт в эту же переписку. Обычно отвечаем в течение суток.": "Napisz do nas tutaj — odpowiedź pojawi się w tej samej rozmowie. Zwykle odpowiadamy w ciągu doby.",
+ "Чтобы написать в поддержку и получить ответ, войдите в аккаунт — это займёт минуту.": "Aby napisać do wsparcia i otrzymać odpowiedź, zaloguj się — to zajmie minutę.",
+ "Войти и написать": "Zaloguj się i napisz",
+ "Поддержка — CS2 Pick'Em Club": "Wsparcie — CS2 Pick'Em Club",
+ "Техподдержка CS2 Pick'Em Club: напишите вопрос на сайте и получите ответ в переписке.": "Wsparcie CS2 Pick'Em Club: zadaj pytanie na stronie i otrzymaj odpowiedź w rozmowie."
 }

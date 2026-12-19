@@ -13,6 +13,7 @@ import { SeasonPage } from './pages/SeasonPage';
 import { ClubPage } from './pages/ClubPage';
 import { PayoutsPage } from './pages/PayoutsPage';
 import { PaymentPage } from './pages/PaymentPage';
+import { SupportPage } from './pages/SupportPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { GuidePage } from './pages/GuidePage';
@@ -52,6 +53,7 @@ export function App() {
               <Route path="account" element={<AccountPage />} />
               <Route path="guide" element={<GuidePage />} />
               <Route path="login" element={<LoginPage />} />
+              <Route path="support" element={<SupportPage />} />
               <Route path="blog" element={lazyEl(<BlogPage />)} />
               <Route path="blog/:slug" element={lazyEl(<BlogPostPage />)} />
               <Route path="privacy" element={lazyEl(<LegalPage doc="privacy" />)} />

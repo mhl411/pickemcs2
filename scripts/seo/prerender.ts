@@ -111,6 +111,7 @@ async function main() {
     { route: { kind: 'guide' }, h1: () => tt('Как играть') },
     { route: { kind: 'account' }, h1: () => tt('Аккаунт игрока') },
     { route: { kind: 'login' }, h1: () => tt('Вход в клуб') },
+    { route: { kind: 'support' }, h1: () => tt('Поддержка') },
     ...tournaments.map((t): Entry => ({ route: { kind: 'tournament', t }, h1: () => t.name })),
     { route: { kind: 'blog' }, h1: () => tt("Блог CS2 Pick'Em: гайды и разборы") },
     ...POSTS.map(

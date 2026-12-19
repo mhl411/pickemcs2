@@ -3447,7 +3447,8 @@
    "SiteFooter.tsx",
    "support.tsx",
    "MySubscription.tsx",
-   "AccountPage.tsx"
+   "AccountPage.tsx",
+   "SupportPage.tsx"
   ]
  },
  {
@@ -5922,7 +5923,8 @@
   "id": 824,
   "src": "Приоритетная поддержка",
   "files": [
-   "MySubscription.tsx"
+   "MySubscription.tsx",
+   "SupportPage.tsx"
   ]
  },
  {
@@ -9510,657 +9512,692 @@
  },
  {
   "id": 1334,
+  "src": "Напишите нам здесь — ответ придёт в эту же переписку. Обычно отвечаем в течение суток.",
+  "files": [
+   "SupportPage.tsx"
+  ]
+ },
+ {
+  "id": 1335,
+  "src": "Чтобы написать в поддержку и получить ответ, войдите в аккаунт — это займёт минуту.",
+  "files": [
+   "SupportPage.tsx"
+  ]
+ },
+ {
+  "id": 1336,
+  "src": "Войти и написать",
+  "files": [
+   "SupportPage.tsx"
+  ]
+ },
+ {
+  "id": 1337,
   "src": "Турниры Counter-Strike 2 · Pick'Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1335,
+  "id": 1338,
   "src": "Пока нет турниров",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1336,
+  "id": 1339,
   "src": "Администратор скоро опубликует ближайший турнир.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1337,
+  "id": 1340,
   "src": "Завершённые",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1338,
+  "id": 1341,
   "src": "Другие турниры",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1339,
+  "id": 1342,
   "src": "Как играть в Pick'Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1340,
+  "id": 1343,
   "src": "Куш за 0 ошибок {v}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1341,
+  "id": 1344,
   "src": "Угадай, кто пройдёт дальше",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1342,
+  "id": 1345,
   "src": "Угадай, кто пройдёт этап: раздели команды по корзинам до таймера.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1343,
+  "id": 1346,
   "src": "Чем меньше ошибок за турнир — тем больше приз. {rtp}% банка — игрокам.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1344,
+  "id": 1347,
   "src": "Стаж подписки 4+ мес. даёт <0>защиту от 1 ошибки</0>.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1345,
+  "id": 1348,
   "src": "Банк · {name}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1346,
+  "id": 1349,
   "src": "{vip_entrants} игроков × {entry_contribution_cents} · {rtp}% — игрокам{v}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1347,
+  "id": 1350,
   "src": "· перенос {carryover_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1348,
+  "id": 1351,
   "src": "{num}% банка{v} · не выиграли — копится",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1349,
+  "id": 1352,
   "src": "+{five_error_bonus_points} очк.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1350,
+  "id": 1353,
   "src": "Собрать сетку",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1351,
+  "id": 1354,
   "src": "Фонд появится, когда администратор опубликует турнир.",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1352,
+  "id": 1355,
   "src": "{name}: открыть Pick'Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1353,
+  "id": 1356,
   "src": "куш {grand_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1354,
+  "id": 1357,
   "src": "Участники: {length} команд",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1355,
+  "id": 1358,
   "src": "команда",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1356,
+  "id": 1359,
   "src": "Итоги подведены — смотри, кто угадал",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1357,
+  "id": 1360,
   "src": "Приём закрыт — следи за своей сеткой по ходу матчей",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1358,
+  "id": 1361,
   "src": "Угадай чемпиона и всех победителей плей-офф",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1359,
+  "id": 1362,
   "src": "Угадай {slots_adv} команд, которые выйдут из групп",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1360,
+  "id": 1363,
   "src": "Угадай, кто пройдёт этап — 3:0, 3:1/3:2 и 0:3",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1361,
+  "id": 1364,
   "src": "Собрать Pick’Em",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1362,
+  "id": 1365,
   "src": "Открыть сетку",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1363,
+  "id": 1366,
   "src": "Войти<0>▸</0>",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1364,
+  "id": 1367,
   "src": "Участники",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1365,
+  "id": 1368,
   "src": "{v}наведите на эмблему",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1366,
+  "id": 1369,
   "src": "состав после жеребьёвки",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1367,
+  "id": 1370,
   "src": "{v} игроков · {num}% — игрокам",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1368,
+  "id": 1371,
   "src": "Невыигранный банк прошлых турниров",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1369,
+  "id": 1372,
   "src": "перенос +{carryover_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1370,
+  "id": 1373,
   "src": "за 1 ошибку — {master_cents}",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1371,
+  "id": 1374,
   "src": "Очки всех турниров сезона в одной таблице — топ делит фонд",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1372,
+  "id": 1375,
   "src": "фонд сезона",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1373,
+  "id": 1376,
   "src": "Не прерывай подписку — стаж даёт бонус к очкам и защиту от ошибки",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1374,
+  "id": 1377,
   "src": "Качай стаж подписки и забирай бонус в сезоне",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1375,
+  "id": 1378,
   "src": "{streak_months} мес. подряд",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1376,
+  "id": 1379,
   "src": "бонус Major Legend",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1377,
+  "id": 1380,
   "src": "Призы турниров и сезона — вывод на свой кошелёк",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1378,
+  "id": 1381,
   "src": "Выигрыши зачисляются на баланс и выводятся заявкой",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1379,
+  "id": 1382,
   "src": "доступно",
   "files": [
    "TournamentsPage.tsx"
   ]
  },
  {
-  "id": 1380,
+  "id": 1383,
   "src": "Что такое CS2 Pick'Em Club?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1381,
+  "id": 1384,
   "src": "Платформа Pick'Em по турнирам Counter-Strike 2: вы угадываете, кто пройдёт этапы и выиграет плей-офф, получаете очки в сезонный рейтинг и разыгрываете призы за точность. Ставок с коэффициентами нет.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1382,
+  "id": 1385,
   "src": "Как собрать прогноз Pick'Em?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1383,
+  "id": 1386,
   "src": "Откройте этап турнира и разложите команды по слотам 3-0 (без поражений), 3-1/3-2 (выход дальше) и 0-3 (без побед). В плей-офф выберите победителя каждой пары до чемпиона и нажмите «Зафиксировать».",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1384,
+  "id": 1387,
   "src": "Когда закрываются прогнозы?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1385,
+  "id": 1388,
   "src": "У каждого этапа свой дедлайн (lock): до него сетку можно менять, после — она замораживается. Следующий этап открывается, когда известны его участники.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1386,
+  "id": 1389,
   "src": "Как считаются очки и ошибки?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1387,
+  "id": 1390,
   "src": "Ошибка — неверная или пустая команда в слоте; ошибки всех этапов турнира суммируются. Чем меньше ошибок, тем выше приз: 90% банка турнира делится по ступеням 0–4 ошибок, за ровно 5 ошибок начисляются очки сезона.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1388,
+  "id": 1391,
   "src": "Кто играет на призы?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1389,
+  "id": 1392,
   "src": "Игроки с Клубной подпиской за $19,99 в месяц. Стаж подписки даёт до +30% к очкам сезона и «Защиту от 1 ошибки»; отмена подписки сбрасывает стаж.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1390,
+  "id": 1393,
   "src": "Что такое Кубок $10 000?",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1391,
+  "id": 1394,
   "src": "Квартальный розыгрыш: раз в 3 месяца $10 000 делят VIP-игроки, закрывшие хотя бы один турнир на 0 или 1 ошибку. Если претендентов нет, фонд переходит в следующий квартал.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1392,
+  "id": 1395,
   "src": "формат Major: 3 этапа + плей-офф",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1393,
+  "id": 1396,
   "src": "группы + плей-офф",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1394,
+  "id": 1397,
   "src": "плей-офф на {n} команд",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1395,
+  "id": 1398,
   "src": "Итоги подведены",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1396,
+  "id": 1399,
   "src": "Идут матчи",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1397,
+  "id": 1400,
   "src": "CS2 Pick'Em — турниры Counter-Strike 2 и прогнозы",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1398,
+  "id": 1401,
   "src": "Pick'Em по турнирам Counter-Strike 2: собирайте сетки 3-0, 3-1/3-2 и 0-3, следите за плей-офф, сезонным рейтингом и призами — с телефона и ПК.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1399,
+  "id": 1402,
   "src": "Сезонный рейтинг CS2 Pick'Em — таблица прогнозистов",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1400,
+  "id": 1403,
   "src": "Таблица сезона CS2 Pick'Em: очки за все турниры Counter-Strike 2, бонус за стаж подписки и призы для лучших. Место обновляется после каждого турнира.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1401,
+  "id": 1404,
   "src": "Кубок $10 000 — квартальный розыгрыш CS2 Pick'Em",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1402,
+  "id": 1405,
   "src": "Раз в 3 месяца $10 000 делят VIP-игроки, закрывшие турнир Counter-Strike 2 в Pick'Em на 0 или 1 ошибку. Условия, таймер квартала и претенденты.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1403,
+  "id": 1406,
   "src": "Клубная подписка CS2 Pick'Em — $19,99 в месяц",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1404,
+  "id": 1407,
   "src": "Major Club Pass: игра на призы во всех турнирах CS2, 90% банка игрокам, бонус к очкам за стаж до +30% и «Защита от 1 ошибки».",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1405,
+  "id": 1408,
   "src": "Оплата подписки — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1406,
+  "id": 1409,
   "src": "Способы оплаты Клубной подписки CS2 Pick'Em: банковская карта, Apple Pay и Google Pay, криптовалюта USDT, BTC, ETH, TON, кошельки PayPal и Skrill, PIX, BLIK, Alipay и SEPA.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1407,
+  "id": 1410,
   "src": "Оплата",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1408,
+  "id": 1411,
   "src": "Выплаты и баланс — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1409,
+  "id": 1412,
   "src": "Как начисляются призы за турниры Counter-Strike 2 и сезон, минимальная сумма вывода, проверка аккаунта и статусы заявок на выплату.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1410,
+  "id": 1413,
   "src": "Как играть в CS2 Pick'Em — правила и очки",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1411,
+  "id": 1414,
   "src": "Правила Pick'Em по Counter-Strike 2: слоты 3-0, 3-1/3-2 и 0-3, дедлайны этапов, ошибки и призы, подписка, Кубок $10 000 и выплаты.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1412,
+  "id": 1415,
   "src": "Блог CS2 Pick'Em — гайды и разборы турниров",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1413,
+  "id": 1416,
   "src": "Гайды и разборы по Pick'Em Counter-Strike 2: стратегия швейцарской системы, слоты 3-0 и 0-3, Кубок $10 000 и советы для сезонного рейтинга.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1414,
+  "id": 1417,
   "src": "Политика конфиденциальности — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1415,
+  "id": 1418,
   "src": "Какие данные обрабатывает CS2 Pick'Em Club, cookie и Google Consent Mode v2, аналитика только с согласия и ваши права по GDPR.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1416,
+  "id": 1419,
   "src": "Условия использования — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1417,
+  "id": 1420,
   "src": "Правила участия в CS2 Pick'Em: дедлайны, подсчёт очков, подписка, призы и выплаты. Независимый проект, не связан с Valve.",
   "files": [
    "meta.ts"
   ]
  },
  {
-  "id": 1418,
-  "src": "Аккаунт игрока — CS2 Pick'Em Club",
-  "files": [
-   "meta.ts"
-  ]
- },
- {
-  "id": 1419,
-  "src": "История прогнозов, выплат и подписки игрока CS2 Pick'Em Club.",
-  "files": [
-   "meta.ts"
-  ]
- },
- {
-  "id": 1420,
-  "src": "Вход — CS2 Pick'Em Club",
-  "files": [
-   "meta.ts"
-  ]
- },
- {
   "id": 1421,
-  "src": "Вход в CS2 Pick'Em Club по одноразовой ссылке на e-mail.",
+  "src": "Поддержка — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
   "id": 1422,
-  "src": "Админ-панель — CS2 Pick'Em Club",
+  "src": "Техподдержка CS2 Pick'Em Club: напишите вопрос на сайте и получите ответ в переписке.",
   "files": [
    "meta.ts"
   ]
  },
  {
   "id": 1423,
-  "src": "Служебный раздел CS2 Pick'Em Club.",
+  "src": "Аккаунт игрока — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
   "id": 1424,
-  "src": "Страница не найдена — CS2 Pick'Em Club",
+  "src": "История прогнозов, выплат и подписки игрока CS2 Pick'Em Club.",
   "files": [
    "meta.ts"
   ]
  },
  {
   "id": 1425,
-  "src": "{name} — прогнозы CS2 Pick'Em",
+  "src": "Вход — CS2 Pick'Em Club",
   "files": [
    "meta.ts"
   ]
  },
  {
   "id": 1426,
-  "src": "{name}{loc}: Pick'Em по Counter-Strike 2 — {format}, {teams} команд. {status}. Сетку можно менять до дедлайна этапа.",
+  "src": "Вход в CS2 Pick'Em Club по одноразовой ссылке на e-mail.",
   "files": [
    "meta.ts"
   ]
  },
  {
   "id": 1427,
+  "src": "Админ-панель — CS2 Pick'Em Club",
+  "files": [
+   "meta.ts"
+  ]
+ },
+ {
+  "id": 1428,
+  "src": "Служебный раздел CS2 Pick'Em Club.",
+  "files": [
+   "meta.ts"
+  ]
+ },
+ {
+  "id": 1429,
+  "src": "Страница не найдена — CS2 Pick'Em Club",
+  "files": [
+   "meta.ts"
+  ]
+ },
+ {
+  "id": 1430,
+  "src": "{name} — прогнозы CS2 Pick'Em",
+  "files": [
+   "meta.ts"
+  ]
+ },
+ {
+  "id": 1431,
+  "src": "{name}{loc}: Pick'Em по Counter-Strike 2 — {format}, {teams} команд. {status}. Сетку можно менять до дедлайна этапа.",
+  "files": [
+   "meta.ts"
+  ]
+ },
+ {
+  "id": 1432,
   "src": "CS2 Pick'Em Club — турниры Counter-Strike 2 и прогнозы",
   "files": [
    "meta.ts"

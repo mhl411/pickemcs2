@@ -99,7 +99,7 @@ export function MySubscriptionPanel() {
         {sub.hasProAccess && (
           <span className="rounded-sm border border-[#10B981]/60 px-1.5 py-px text-[11px] font-semibold text-[#10B981]">{tt('Приоритетная поддержка')}</span>
         )}
-        <Link to="/account?tab=support" className="ms-auto text-[12px] text-gold underline-offset-2 hover:underline">
+        <Link to="/support" className="ms-auto text-[12px] text-gold underline-offset-2 hover:underline">
           {tt('Написать в поддержку')}
         </Link>
       </div>

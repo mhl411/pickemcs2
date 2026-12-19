@@ -4,7 +4,8 @@ import { LangSwitcher } from './LangSwitcher';
 import { CookieBanner, SiteFooter } from './SiteFooter';
 import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { takeNext } from '../lib/next';
 import { SECTIONS } from '../lib/constants';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
@@ -202,6 +203,20 @@ function HeaderClub() {
   );
 }
 
+/** После входа по ссылке из письма — вернуть игрока туда, откуда он ушёл на вход (например, в поддержку) */
+function PostLoginReturn() {
+  const { session } = useApp();
+  const nav = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // на странице входа возврат делает сама страница (демо-вход); здесь — вход по ссылке из письма
+    if (!session || pathname.endsWith('/login')) return;
+    const next = takeNext();
+    if (next) nav(next, { replace: true });
+  }, [session, nav]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export function SiteLayout() {
   const loc = useLocation();
   return (
@@ -209,6 +224,7 @@ export function SiteLayout() {
       {api.mode === 'demo' && <DemoBanner />}
       <header className="z-40 shrink-0 border-b border-line bg-[#0b0f17]">
         <ScrollReset />
+        <PostLoginReturn />
         <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-4 py-1.5 sm:py-2">
           <Logo />
           <div className="ml-auto flex items-center gap-1.5">
