@@ -76,3 +76,63 @@ export function DevPlanSwitch() {
     </div>
   );
 }
+
+/** Иконки механик Pro (тонкая линия, как иконки разделов) */
+export function ProFeatureIcon({ name, className }: { name: import('../lib/plans').ProFeatureKey; className?: string }) {
+  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'square' as const, strokeLinejoin: 'miter' as const };
+  return (
+    <svg viewBox="0 0 24 24" className={className ?? 'h-5 w-5'} aria-hidden>
+      {name === 'insurance' && (
+        <>
+          <path {...p} d="M12 3 19 6v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6Z" />
+          <path {...p} d="m8.8 12.2 2.3 2.3 4.2-4.6" />
+        </>
+      )}
+      {name === 'analytics' && (
+        <>
+          <path {...p} d="M4 20V4M4 20h16" />
+          <path {...p} d="m7.5 15 3.5-4 3 2.5 5-6.5" />
+          <path {...p} d="M16.5 7h2.5v2.5" strokeWidth={1.4} />
+        </>
+      )}
+      {name === 'leagues' && (
+        <>
+          <circle {...p} cx="9" cy="9" r="3" />
+          <path {...p} d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" />
+          <circle {...p} cx="16.5" cy="8" r="2.3" strokeWidth={1.4} />
+          <path {...p} d="M16 13.2c2.3 0 4 1.3 4.6 3.8" strokeWidth={1.4} />
+        </>
+      )}
+      {name === 'leaderboard' && (
+        <>
+          <path {...p} d="m5 8 3.5 3L12 5l3.5 6L19 8l-1.5 9h-11Z" />
+          <path {...p} d="M6.5 20h11" />
+        </>
+      )}
+      {name === 'support' && (
+        <>
+          <path {...p} d="M5 14v-2a7 7 0 0 1 14 0v2" />
+          <path {...p} d="M5 13h2.5v5H5zM16.5 13H19v5h-2.5z" />
+          <path {...p} d="M19 18c0 1.5-1.5 2.5-4 2.5h-2" strokeWidth={1.4} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Эмблема Pro: огранённый щит с шевроном */
+export function ProCrest({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className ?? 'h-12 w-12'} aria-hidden>
+      <defs>
+        <linearGradient id="pro-crest" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#34D399" />
+          <stop offset="1" stopColor="#047857" />
+        </linearGradient>
+      </defs>
+      <path d="M24 3 41 9v12.5c0 10-7 18.6-17 23.5C14 40.1 7 31.5 7 21.5V9Z" fill="#0B1512" stroke="url(#pro-crest)" strokeWidth="1.6" />
+      <path d="M24 8.5 36 13v8.7c0 7.6-5 14.2-12 17.9-7-3.7-12-10.3-12-17.9V13Z" fill="none" stroke="#10B981" strokeOpacity="0.35" strokeWidth="1" />
+      <path d="m15.5 21.5 8.5 6 8.5-6M15.5 15.5l8.5 6 8.5-6" fill="none" stroke="url(#pro-crest)" strokeWidth="2.4" strokeLinecap="square" />
+    </svg>
+  );
+}

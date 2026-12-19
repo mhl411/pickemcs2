@@ -4,8 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { billingType, periodShort, renewalNote } from '../lib/billing';
 import { track } from '../analytics';
-import { ProBadge } from '../components/pro';
-import { proFeatures } from '../lib/plans';
+import { ProShowcase } from '../features/pro/ProShowcase';
+import { useSubscription } from '../hooks/useSubscription';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -22,6 +22,7 @@ export function ClubPage() {
   useSeo({ kind: 'club' });
   const { session, club, refreshClub, toast, fail } = useApp();
   const nav = useNavigate();
+  const sub = useSubscription();
   const plans = useAsync(() => api.listPlans(), []);
   const tiers = useAsync(() => api.listTiers(), []);
   const phone = useMediaQuery('(max-width: 1023px)');
@@ -166,6 +167,13 @@ export function ClubPage() {
               {b.t}
             </li>
           ))}
+          {activePlans
+            .filter((p) => p.level === 'pro')
+            .map((p) => (
+              <li key={p.id} className="pt-1">
+                <ProShowcase plan={p} current={sub.plan === 'pro'} onSelect={() => subscribe(p.code)} compact />
+              </li>
+            ))}
           {club?.club_active && (
             <li className="flex flex-wrap gap-1 pt-0.5 text-[11px]">
               <Perk on>{tr('+{season_bonus_pct}% к очкам', { season_bonus_pct: num(club.season_bonus_pct) })}</Perk>
@@ -191,13 +199,7 @@ export function ClubPage() {
             </div>
           ) : null}
           {mainPlan && <p className="renew-note mt-1.5">{renewalNote(mainPlan)}</p>}
-          {activePlans.filter((p) => p.level === 'pro').map((p) => (
-            <button key={p.id} type="button" onClick={() => subscribe(p.code)} className="mt-2 flex w-full items-center gap-2 rounded-sm border border-[#10B981]/40 px-2.5 py-1.5 text-start text-[12px]">
-              <ProBadge />
-              <span className="min-w-0 flex-1 truncate text-fog">{tt('Страховка пика, аналитика, лиги без лимита')}</span>
-              <span className="num shrink-0 font-bold text-[#10B981]">{money(p.price_cents, p.currency)}</span>
-            </button>
-          ))}
+
           {!mainPlan && (
             <div className="text-[12px] text-mute">{tt('Тарифы не настроены.')}</div>
           )}
@@ -361,46 +363,36 @@ export function ClubPage() {
             warn: true,
           },
         ].map((b) => (
-          <div key={b.title} className={clsx('flex gap-3 rounded-md border bg-[#121824] p-3.5', b.tone)}>
+          <div key={b.title} className={clsx('flex gap-3 rounded-md border bg-[#121824] px-3.5 py-2.5', b.tone)}>
             <SectionIcon name={b.icon} className={clsx('mt-0.5 h-5 w-5 shrink-0', b.warn ? 'text-ruby' : 'text-gold')} />
             <div>
               <div className={clsx('font-display text-sm', b.warn ? 'text-red-300' : 'text-white')}>{b.title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-mute">{b.text}</p>
+              <p className="mt-0.5 text-xs leading-snug text-mute">{b.text}</p>
             </div>
           </div>
         ))}
       </div>
 
-      {activePlans.length > 1 && (
+      {activePlans
+        .filter((p) => p.level === 'pro')
+        .map((p) => (
+          <ProShowcase key={p.id} plan={p} current={sub.plan === 'pro'} onSelect={() => subscribe(p.code)} />
+        ))}
+      {activePlans.slice(1).filter((p) => p.level !== 'pro').length > 0 && (
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
-          {activePlans.slice(1).map((p) => (
-            <Panel key={p.id} className={clsx('flex flex-col gap-2.5 p-3.5', p.level === 'pro' && 'border-[#10B981]/40')}>
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 truncate text-sm font-semibold text-white">
-                    {p.title}
-                    {p.level === 'pro' && <ProBadge />}
-                  </div>
-                  <div className={clsx('num text-2xl font-bold', p.level === 'pro' ? 'text-[#10B981]' : 'text-gold')}>
-                    {money(p.price_cents, p.currency)}
-                    <span className="ms-1 font-sans text-xs font-normal text-mute">/ {periodShort(p)}</span>
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <Button size="sm" variant="outline" onClick={() => subscribe(p.code)}>{club?.status === 'active' ? tt('Перейти') : tt('Выбрать')}</Button>
-                  <span className="renew-note max-w-[150px]">{renewalNote(p)}</span>
+          {activePlans.slice(1).filter((p) => p.level !== 'pro').map((p) => (
+            <Panel key={p.id} className="flex items-center gap-3 p-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-white">{p.title}</div>
+                <div className="num text-2xl font-bold text-gold">
+                  {money(p.price_cents, p.currency)}
+                  <span className="ms-1 font-sans text-xs font-normal text-mute">/ {periodShort(p)}</span>
                 </div>
               </div>
-              {p.level === 'pro' && (
-                <ul className="grid gap-1 text-[12px] leading-snug text-fog sm:grid-cols-2">
-                  {proFeatures().map((f) => (
-                    <li key={f} className="flex gap-1.5">
-                      <span className="mt-[6px] h-1 w-1 shrink-0 bg-[#10B981]" aria-hidden />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="flex shrink-0 flex-col items-center gap-1">
+                <Button size="sm" variant="outline" onClick={() => subscribe(p.code)}>{tt('Выбрать')}</Button>
+                <span className="renew-note max-w-[150px]">{renewalNote(p)}</span>
+              </div>
             </Panel>
           ))}
         </div>

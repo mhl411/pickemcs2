@@ -23,6 +23,19 @@ export const PLAN_LABEL: Record<PlanLevel, () => string> = {
   pro: () => 'Pro',
 };
 
+export type ProFeatureKey = 'insurance' | 'analytics' | 'leagues' | 'leaderboard' | 'support';
+
+/** Пять механик Pro с деталями для витрины тарифа: что даёт Base и что даёт Pro */
+export function proFeatureCards(): { key: ProFeatureKey; title: string; detail: string; base: string; pro: string }[] {
+  return [
+    { key: 'insurance', title: tt('Страховка пика'), detail: tt('Замените неудачный пик после lock, пока судьба команды не решена.'), base: '—', pro: tt('{n} / сезон', { n: PLAN_LIMITS.insuranceLimit }) },
+    { key: 'analytics', title: tt('Аналитика Pro'), detail: tt('Форма команд и куда ставят комьюнити и топ-100 сезона.'), base: '—', pro: tt('Топ-100') },
+    { key: 'leagues', title: tt('Приватные лиги'), detail: tt('Свои лиги с друзьями: открытые или по коду, своя система очков.'), base: String(PLAN_LIMITS.baseMaxLeagues), pro: '∞' },
+    { key: 'leaderboard', title: tt('Лидерборд Pro'), detail: tt('Закрытая таблица сезона только для игроков Pro.'), base: tt('топ-3'), pro: tt('вся таблица') },
+    { key: 'support', title: tt('Статус и поддержка'), detail: tt('Бейдж PRO в рейтингах и лигах, ответы поддержки — первыми.'), base: '—', pro: tt('приоритет') },
+  ];
+}
+
 /** Пять механик Pro — для карточки тарифа и тизеров */
 export function proFeatures(): string[] {
   return [
