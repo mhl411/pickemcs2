@@ -6,3 +6,11 @@ dist
 .DS_Store
 supabase/.temp
 artifact
+
+# design-setup
+.claude/settings.local.json
+.claude/skills/design-taste-frontend/
+.impeccable/config.local.json
+.impeccable/hook.*
+.playwright-mcp/
+.taste-skill/
