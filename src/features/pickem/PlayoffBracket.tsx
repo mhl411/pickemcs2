@@ -83,7 +83,10 @@ export function PlayoffBracket({
   lockedNote,
   onReject,
   compact,
+  results,
 }: {
+  /** турнирная таблица: вместо прогноза показываем настоящих победителей, без подсказок по выбору */
+  results?: boolean;
   /** телефон: сетка ужимается по ширине экрана */
   compact?: boolean;
   matches: PlayoffMatch[];
@@ -133,6 +136,7 @@ export function PlayoffBracket({
       actual={match.winner && teamId && picks[match.id] === teamId ? (match.winner === teamId ? 'win' : 'loss') : null}
       realWinner={!!match.winner && match.winner === teamId}
       locked={locked}
+      results={results}
       dragging={drag?.teamId === teamId && drag?.matchId === match.id}
       onPick={() => teamId && choose(match.id, teamId)}
     />
@@ -190,7 +194,7 @@ export function PlayoffBracket({
           </Column>
         </div>
       </div>
-      {(firstReady || !locked) && <p className={clsx('text-mute', compact ? 'mt-1.5 shrink-0 truncate text-[12px]' : 'mt-4 text-[13px]')}>
+      {!results && (firstReady || !locked) && <p className={clsx('text-mute', compact ? 'mt-1.5 shrink-0 truncate text-[12px]' : 'mt-4 text-[13px]')}>
         {locked && lockedNote ? lockedNote : compact ? (locked ? tt('Этап закрыт · рамка: зелёная — угадано, красная — мимо') : tt('Тап по команде — она проходит дальше')) : locked ? tt('Этап закрыт — сетка только для просмотра.') : tt('Нажми на победителя пары или перетащи его вправо. Смена раннего раунда сбрасывает зависимые выборы.')}
       </p>}
       </div>
@@ -274,6 +278,7 @@ function TeamRow({
   actual,
   realWinner,
   locked,
+  results,
   dragging,
   dropId,
   onPick,
@@ -286,6 +291,7 @@ function TeamRow({
   actual: 'win' | 'loss' | null;
   realWinner: boolean;
   locked: boolean;
+  results?: boolean;
   dragging: boolean;
   dropId?: string;
   onPick: () => void;
@@ -312,8 +318,9 @@ function TeamRow({
             actual === 'win' && '!border-emerald !bg-emerald/10',
             actual === 'loss' && '!border-ruby !bg-ruby/10',
           )}
-          aria-pressed={picked}
-          aria-label={`${team.name}${picked ? tt(' — ваш выбор') : ''}`}
+          tabIndex={results ? -1 : undefined}
+          aria-pressed={results ? undefined : picked}
+          aria-label={`${team.name}${picked && !results ? tt(' — ваш выбор') : ''}`}
         >
           {logo && <TeamLogo team={team} size={compact ? 18 : 24} />}
           {compact ? (

@@ -17,9 +17,10 @@ import { PHASE_META, shortCountdown, stageClosed, stagePhase, type StagePhase } 
 import { TierBadge } from '../../components/club';
 import { dateShort, money, num, plural } from '../../lib/format';
 import { rememberNext } from '../../lib/next';
-import { stageTabLabel } from '../../lib/constants';
+import { stageLabel } from '../../lib/constants';
 import { clearDraft, readPlayoffDraft, readSwissDraft, writePlayoffDraft, writeSwissDraft } from './draft';
-import { RoundsTree, SwissBoard } from './SwissBoard';
+import { SwissBoard } from './SwissBoard';
+import { EventTable } from './EventTable';
 import { PlayoffBracket } from './PlayoffBracket';
 import { ProToolsButton } from './ProTools';
 import { BonusQuestions } from './BonusQuestions';
@@ -37,7 +38,7 @@ import {
 } from './model';
 import { getLocale, t as tt, tr } from '../../i18n';
 
-type TabKey = string; // `stage-<ord>` | 'bonus'
+type TabKey = string; // 'table' | `stage-<ord>` | 'bonus'
 
 /** Крупные цифры верхней панели — без центов, чтобы читались на телефоне */
 const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
@@ -90,7 +91,6 @@ export function TournamentPage() {
   const phone = useMediaQuery('(max-width: 1023px)');
   // ≥1280px справа от доски стоит колонка действия; уже — та же информация полосой под доской
   const wide = useMediaQuery('(min-width: 1280px)');
-  const [swissView, setSwissView] = useState<'picks' | 'tree'>('picks');
   const [infoOpen, setInfoOpen] = useState(false);
 
   // перерисовка раз в 30 с, чтобы статус lock на вкладках обновлялся сам
@@ -132,7 +132,7 @@ export function TournamentPage() {
 
   // по умолчанию — первый открытый этап (или последний, если всё закрыто)
   useEffect(() => {
-    if (!b || (tab && (tab === 'bonus' || b.stages.some((s) => `stage-${s.ord}` === tab)))) return;
+    if (!b || (tab && (tab === 'bonus' || tab === 'table' || b.stages.some((s) => `stage-${s.ord}` === tab)))) return;
     // текущий этап: открытый → последний с составом → первый
     const open =
       b.stages.find((s) => stagePhase(s) === 'open') ??
@@ -192,7 +192,9 @@ export function TournamentPage() {
     }
   };
 
+  const isTable = tab === 'table';
   const tabs: { key: TabKey; stage?: Stage }[] = [
+    { key: 'table' },
     ...b.stages.map((s) => ({ key: `stage-${s.ord}` as TabKey, stage: s })),
     ...(b.questions.length ? [{ key: 'bonus' as TabKey }] : []),
   ];
@@ -242,7 +244,6 @@ export function TournamentPage() {
 
   const phase = stage ? stagePhase(stage) : undefined;
   const season = seasons.data?.find((x) => x.id === t.season_id) ?? null;
-  const rounds = stage?.kind === 'swiss' && stage.variant !== 'groups' && phase !== 'upcoming';
   const proTools = stage && phase !== 'upcoming' ? <ProToolsButton bundle={b} stage={stage} teamMap={teamMap} entry={entry.data ?? null} onChanged={reload} /> : null;
   const action: ActionProps = {
     lockAt,
@@ -270,7 +271,7 @@ export function TournamentPage() {
             {t.location ? ` · ${t.location}` : ''}
           </p>
         </div>
-        {!wide && !phone && <PrizeStrip pool={pool.data ?? null} onInfo={() => setInfoOpen(true)} />}
+        {!phone && (!wide || isTable) && <PrizeStrip pool={pool.data ?? null} onInfo={() => setInfoOpen(true)} />}
         <div className="flex shrink-0 gap-1.5">
           {!wide && proTools}
           <ShareButton name={t.name} slug={t.slug} />
@@ -282,35 +283,20 @@ export function TournamentPage() {
 
       <div className={clsx('flex shrink-0 gap-x-4 border-b border-line', phone && 'flex-col sm:flex-row')}>
         <StageTabs bundle={b} tabs={tabs} active={tab} onSelect={setTab} progress={progressOf} dirty={(st) => !!st && !isLocked(st) && dirtyOf(st)} />
-        {(rounds || hasResults) && (
+        {hasResults && (
           <div className={clsx('flex shrink-0 items-center gap-3', phone ? 'pb-2 pt-1.5 sm:ml-auto sm:pb-1.5 sm:pt-0' : 'ml-auto pb-1.5')}>
-            {rounds && (
-              <div className="flex rounded-sm border border-line bg-carbon p-0.5">
-                {(['picks', 'tree'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={swissView === v}
-                    onClick={() => setSwissView(v)}
-                    className={clsx('press h-8 whitespace-nowrap rounded-sm px-3 text-[12px] font-semibold', swissView === v ? 'bg-steel text-white' : 'text-mute hover:text-fog')}
-                  >
-                    {v === 'picks' ? tt('Прогноз') : tt('Сетка раундов')}
-                  </button>
-                ))}
-              </div>
-            )}
-            {hasResults && (
-              <label className="ml-auto flex min-h-8 cursor-pointer items-center gap-2 whitespace-nowrap text-[13px] text-fog">
-                {tr('{v}Результаты', { v: <input type="checkbox" className="h-4 w-4 accent-[#10B981]" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} /> })}
-              </label>
-            )}
+            <label className="ml-auto flex min-h-8 cursor-pointer items-center gap-2 whitespace-nowrap text-[13px] text-fog">
+              {tr('{v}Результаты', { v: <input type="checkbox" className="h-4 w-4 accent-[#10B981]" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} /> })}
+            </label>
           </div>
         )}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 xl:flex-row xl:gap-5">
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-          {stage ? (
+          {isTable ? (
+            <EventTable bundle={b} teamMap={teamMap} phone={phone} />
+          ) : stage ? (
             <StageView
               bundle={b}
               stage={stage}
@@ -321,14 +307,13 @@ export function TournamentPage() {
               playoff={playoff}
               setPlayoff={(p) => editPlayoff(stage, p)}
               locked={isLocked(stage) || vipBlocked}
-              view={rounds ? swissView : 'picks'}
               phone={phone}
             />
           ) : (
             <BonusQuestions questions={b.questions} answers={entry.data?.bonus ?? []} onSave={saveBonus} saving={saving} canSave={!vipBlocked} />
           )}
         </div>
-        {wide ? (
+        {isTable ? null : wide ? (
           <Rail
             action={action}
             pool={pool.data ?? null}
@@ -366,7 +351,6 @@ function StageView({
   setPlayoff,
   locked,
   showResults,
-  view,
   phone,
 }: {
   bundle: TournamentBundle;
@@ -378,7 +362,6 @@ function StageView({
   setPlayoff: (p: PlayoffPicks) => void;
   locked: boolean;
   showResults: boolean;
-  view: 'picks' | 'tree';
   phone: boolean;
 }) {
   const { toast } = useApp();
@@ -440,10 +423,6 @@ function StageView({
         </div>
       ) : !stageTeams.length ? (
         <Empty title={tt('Состав этапа ещё не определён')}>{tt('Команды появятся, когда администратор зафиксирует участников.')}</Empty>
-      ) : view === 'tree' ? (
-        <div className="board no-scrollbar overflow-x-auto p-2 sm:p-4">
-          <RoundsTree teams={stageTeams} matches={matches} />
-        </div>
       ) : (
         <SwissBoard
           stage={stage}
@@ -691,7 +670,6 @@ function StageTabs({
       }}
     >
       {tabs.map(({ key, stage: st }) => {
-        const bucketIndex = st ? bundle.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length : 0;
         const on = active === key;
         const ph = st ? stagePhase(st) : undefined;
         return (
@@ -708,7 +686,7 @@ function StageTabs({
               on ? 'border-gold text-white' : 'border-transparent text-mute hover:text-fog',
             )}
           >
-            <span className="font-display text-[14px] font-medium lg:text-[15px]">{st ? stageTabLabel(st, bucketIndex) : tt('Бонусы')}</span>
+            <span className="font-display text-[14px] font-medium lg:text-[15px]">{st ? stageLabel(bundle.stages, st) : key === 'table' ? tt('Таблица') : tt('Бонусы')}</span>
             {ph === 'open' && <span className="num text-[12px] text-fog">{progress(st)}</span>}
             {ph === 'open' && !on && <StageClock lockAt={st!.lock_at} />}
             {(ph === 'locked' || ph === 'finished') && (
@@ -822,13 +800,12 @@ function RulesCard({ season }: { season: Season | null }) {
 /** Стейдж ещё не сформирован: чего ждём и когда откроется приём */
 function UpcomingStage({ bundle, stage }: { bundle: TournamentBundle; stage: Stage }) {
   const prev = [...bundle.stages].filter((s) => s.ord < stage.ord).sort((a, b) => b.ord - a.ord)[0];
-  const bucketIndex = (st: Stage) => bundle.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length;
   return (
     <div className="board p-4 sm:p-6">
       <h2 className="font-display text-[18px] text-white sm:text-[22px]">{tt('Ожидает итогов предыдущего этапа')}</h2>
       <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-fog">
         {prev
-          ? tt('Состав сформируется после завершения «{prev}»: прошедшие команды + приглашённые на этап. Тогда приём откроется до своего дедлайна.', { prev: stageTabLabel(prev, bucketIndex(prev)) })
+          ? tt('Состав сформируется после завершения «{prev}»: прошедшие команды + приглашённые на этап. Тогда приём откроется до своего дедлайна.', { prev: stageLabel(bundle.stages, prev) })
           : tt('Администратор ещё не опубликовал состав этапа.')}
       </p>
       <p className="num mt-3 text-[13px] text-mute">{tt('Дедлайн этапа (план): {toLocaleString}', { toLocaleString: planned(stage.lock_at) })}</p>

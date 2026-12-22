@@ -37,9 +37,9 @@ begin
   end if;
 
   -- триггер создаёт Swiss Stage (16 команд, корзины 3-0 ×2 / 3-1·3-2 ×6 / 0-3 ×2) и пустую сетку плей-офф на 8
-  insert into public.tournaments (season_id, slug, name, location, status, starts_at, ends_at, base_prize_cents, format, playoff_size)
+  insert into public.tournaments (season_id, slug, name, location, status, starts_at, ends_at, base_prize_cents, format, playoff_size, third_place)
   values (v_season, 'pgl-bucharest-2027', 'PGL Bucharest 2027', 'Bucharest · LAN', 'upcoming',
-          '2027-01-17 08:00+00', '2027-01-24 18:00+00', 0, 'swiss_playoffs', 8)
+          '2027-01-17 08:00+00', '2027-01-24 18:00+00', 0, 'swiss_playoffs', 8, true)
   returning id into v_t;
 
   select st.id into v_swiss from public.stages st where st.tournament_id = v_t and st.kind = 'swiss';

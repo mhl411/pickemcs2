@@ -48,6 +48,13 @@ function rng(seed: number) {
   };
 }
 
+/** Раунды за серию Bo3 для демо: карта до 13, проигравшему — от 4 до 11 на карте */
+function seriesRounds(aWins: boolean, loserMaps: number, k: number): { rounds_a: number; rounds_b: number } {
+  const win = 26 + loserMaps * (5 + (k % 7));
+  const lose = 9 + (k % 13) + loserMaps * 13;
+  return aWins ? { rounds_a: win, rounds_b: lose } : { rounds_a: lose, rounds_b: win };
+}
+
 export interface SwissSim {
   matches: SwissMatch[];
   results: SwissResult[];
@@ -84,11 +91,12 @@ export function simulateSwiss(stageId: string, teamIds: string[], strength: (id:
         const winner = aWins ? a : b;
         const ra = rec.get(a)!;
         const decisive = ra.w === 2 || ra.l === 2;
-        const loserScore = decisive ? (rand() < 0.5 ? 0 : 1) : Math.floor(rand() * 11) + 3;
+        const loserScore = decisive ? (rand() < 0.5 ? 0 : 1) : Math.floor(rand() * 9) + 3;
         const winScore = decisive ? 2 : 13;
         matches.push({
           id: uuid(), stage_id: stageId, round, pool, ord: ord++, team_a: a, team_b: b,
           score_a: aWins ? winScore : loserScore, score_b: aWins ? loserScore : winScore, best_of: decisive ? 3 : 1, winner,
+          ...(decisive ? seriesRounds(aWins, loserScore, round * 7 + ord * 5) : {}),
         });
         rec.get(winner)!.w++;
         rec.get(winner === a ? b : a)!.l++;

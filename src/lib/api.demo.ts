@@ -121,7 +121,7 @@ function addTournament(
   db: DemoDB,
   o: {
     slug: string; name: string; startsIn: number; base: number; location: string; format: TournamentFormat; size: 4 | 8 | 16;
-    vip?: boolean; rosters?: string[][]; firstRound?: [string, string][]; questions?: boolean; played?: boolean; days?: number; playoffsIn?: number;
+    vip?: boolean; third?: boolean; rosters?: string[][]; firstRound?: [string, string][]; questions?: boolean; played?: boolean; days?: number; playoffsIn?: number;
   },
 ) {
   const byTag = (tag: string) => db.teams.find((t) => t.tag === tag)!.id;
@@ -131,6 +131,7 @@ function addTournament(
     id: uuid(), season_id: db.seasons[0].id, slug: o.slug, name: o.name, logo_url: null, location: o.location,
     status: o.played ? 'live' : 'upcoming', starts_at: new Date(starts).toISOString(), ends_at: new Date(starts + (o.days ?? 12) * DAY).toISOString(),
     base_prize_cents: 0, grand_pool_pct: 40, master_pool_pct: 25, tier_pcts: [...DEFAULT_TIER_PCTS], five_error_bonus_points: 250, is_vip: !!o.vip, settled_at: null, format: o.format, playoff_size: o.size,
+    third_place: !!o.third, third_score_a: null, third_score_b: null,
     vip_entry_contribution_cents: o.vip ? 1000 : 400, rtp_bps: 9000, carryover_enabled: true, carryover_in_cents: Math.round(o.base / 10), carryover_out_cents: 0,
   };
   db.tournaments.push(t);
@@ -243,7 +244,7 @@ function seed(): DemoDB {
     ...demoInfo('autumn-major-2026'), played: true,
   });
   addTournament(db, {
-    ...demoInfo('pgl-bucharest-2027'), rosters: [PGL_BUCHAREST_2027], days: 7 + 10 / 24, playoffsIn: 4 * DAY,
+    ...demoInfo('pgl-bucharest-2027'), third: true, rosters: [PGL_BUCHAREST_2027], days: 7 + 10 / 24, playoffsIn: 4 * DAY,
   });
   addTournament(db, {
     ...demoInfo('winter-clash-2026'), rosters: [S1], questions: true,
@@ -1052,7 +1053,7 @@ export function createDemoApi(): Api {
           id: uuid(), season_id: db.seasons[0]?.id ?? null, logo_url: null, location: null, status: 'draft',
           ends_at: new Date(starts + 11 * DAY).toISOString(), base_prize_cents: 0, grand_pool_pct: 40, master_pool_pct: 25, tier_pcts: [...DEFAULT_TIER_PCTS], five_error_bonus_points: 250,
           is_vip: false, settled_at: null, slug: `t-${Date.now()}`, name: 'Новый турнир', starts_at: new Date(starts).toISOString(),
-          format: 'major', playoff_size: 8, vip_entry_contribution_cents: 400, rtp_bps: 9000, carryover_enabled: true,
+          third_place: false, format: 'major', playoff_size: 8, vip_entry_contribution_cents: 400, rtp_bps: 9000, carryover_enabled: true,
           carryover_in_cents: 0, carryover_out_cents: 0, ...t,
         } as Tournament;
         db.tournaments.push(row);

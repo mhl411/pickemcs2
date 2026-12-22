@@ -64,6 +64,10 @@ export interface Tournament {
   settled_at: string | null;
   format: TournamentFormat;
   playoff_size: 4 | 8 | 16;
+  /** есть матч за 3-е место (миграция 0020); участники — проигравшие полуфиналов */
+  third_place?: boolean;
+  third_score_a?: number | null;
+  third_score_b?: number | null;
   /** вклад каждого VIP-участника в банк турнира, центы */
   vip_entry_contribution_cents: number;
   /** доля возврата игрокам, базисные пункты (9000 = 90%) */
@@ -125,6 +129,9 @@ export interface SwissMatch {
   score_a: number | null;
   score_b: number | null;
   best_of: 1 | 3 | 5;
+  /** раунды за всю серию (миграция 0020); у Bo1 они и есть счёт матча */
+  rounds_a?: number | null;
+  rounds_b?: number | null;
   winner: string | null;
 }
 

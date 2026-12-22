@@ -8,7 +8,7 @@ import { useAsync } from '../hooks/useAsync';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { tierLabel } from '../lib/tiers';
 import { stageClosed } from '../lib/stage-phase';
-import { stageTabLabel } from '../lib/constants';
+import { stageLabel } from '../lib/constants';
 import { Empty, Loader } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
 import { LockClock } from '../components/LockTimer';
@@ -236,7 +236,6 @@ function TournamentRow({ t, teamMap }: { t: Tournament; teamMap: Map<string, Tea
   const roster = rosterOf(bundle);
   const finished = t.status === 'finished' || !!t.settled_at;
   const open = !!stage && !stageClosed(stage) && !finished;
-  const bucketIndex = stage ? bundle!.stages.filter((x) => x.kind === 'swiss' && x.ord < stage.ord).length : 0;
   return (
     <li>
       <Link
@@ -256,7 +255,7 @@ function TournamentRow({ t, teamMap }: { t: Tournament; teamMap: Map<string, Tea
         <span className="min-w-0 max-lg:order-2">
           <span className={clsx('block truncate font-display text-[19px] leading-tight lg:text-[22px]', finished ? 'text-fog' : 'text-white')}>{t.name}</span>
           <span className="mt-1 block truncate text-[13px] text-mute">
-            {[t.is_vip ? 'VIP · Major Legend' : null, finished ? dateShort(t.ends_at) : stage ? stageTabLabel(stage, bucketIndex) : null, t.location].filter(Boolean).join(' · ')}
+            {[t.is_vip ? 'VIP · Major Legend' : null, finished ? dateShort(t.ends_at) : stage ? stageLabel(bundle!.stages, stage) : null, t.location].filter(Boolean).join(' · ')}
           </span>
         </span>
         <span className="flex min-w-0 items-center gap-1 overflow-hidden max-lg:order-4 max-lg:col-span-2" aria-hidden>

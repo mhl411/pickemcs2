@@ -45,11 +45,14 @@ export const FORMAT_LABEL: Record<'major' | 'swiss_playoffs' | 'groups_playoffs'
 };
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-/** Подпись вкладки этапа в стиле турнирного хаба: ЭТАП I / ЭТАП II / … / ПЛЕЙ-ОФФ */
-export function stageTabLabel(st: { kind: string; variant?: string; ord: number }, bucketIndex: number): string {
+/** Подпись этапа: на мажоре ЭТАП I / II / III, при единственной швейцарке — просто «Швейцарка» */
+export function stageLabel(stages: { kind: string; variant?: string; ord: number }[], st: { kind: string; variant?: string; ord: number }): string {
   if (st.kind === 'playoffs') return tt('Плей-офф');
   if (st.variant === 'groups') return tt('Группы');
-  return tt('Этап {v}', { v: ROMAN[bucketIndex] ?? bucketIndex + 1 });
+  const swiss = stages.filter((x) => x.kind === 'swiss');
+  if (swiss.length === 1) return tt('Швейцарка');
+  const i = swiss.filter((x) => x.ord < st.ord).length;
+  return tt('Этап {v}', { v: ROMAN[i] ?? i + 1 });
 }
 
 export const TIER_META: Record<TenureTier, { title: string; range: string; color: string; ring: string }> = {

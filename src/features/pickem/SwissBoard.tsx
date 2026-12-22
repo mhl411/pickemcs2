@@ -19,7 +19,6 @@ import { TeamLogo } from '../../components/TeamLogo';
 import { Glyph } from '../../components/icons';
 import { bucketOfSlotId, findTeam, placeTeam, removeTeam, type SwissSlots } from './model';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { plural } from '../../lib/format';
 import { t as tt, tr } from '../../i18n';
 
 /*
@@ -521,6 +520,9 @@ const POOL_SIZE: Record<string, number> = { '0:0': 8, '1:0': 4, '0:1': 4, '2:0':
 
 type Box = { pool: string } | { out: string[]; tone: 'in' | 'out' };
 
+/** Сколько команд из 16 заканчивает швейцарку с этим счётом */
+const OUT_SIZE: Record<string, number> = { '3:0': 2, '3:1': 3, '3:2': 3, '2:3': 3, '1:3': 3, '0:3': 2 };
+
 /** Колонка = раунд; итог команды (три победы или три поражения) стоит рядом с последним её матчем */
 const COLUMNS: Box[][] = [
   [{ pool: '0:0' }],
@@ -555,23 +557,30 @@ export function RoundsTree({ teams, matches }: { teams: Team[]; matches: SwissMa
           {col.map((b) => {
             if ('pool' in b)
               return <MatchPool key={b.pool} label={b.pool} matches={matches.filter((m) => m.pool === b.pool).sort((x, y) => x.ord - y.ord)} expected={POOL_SIZE[b.pool]} byId={byId} />;
-            const done = teams.filter((t) => {
-              const r = records.get(t.id);
-              return !!r && b.out.includes(`${r.w}:${r.l}`);
-            });
             return (
-              <div key={b.out[0]} className={clsx('rounded-sm border px-2 py-2', b.tone === 'in' ? 'border-emerald/30 bg-emerald/[0.07]' : 'border-ruby/30 bg-ruby/[0.07]')}>
-                <div className="flex items-baseline justify-between gap-2 text-[12px]">
-                  <span className={clsx('font-display text-[14px] leading-none', b.tone === 'in' ? 'text-emerald' : 'text-red-300')}>{b.out.join(' / ')}</span>
-                  <span className="text-mute">{b.tone === 'in' ? tt('прошли') : tt('выбыли')}</span>
-                </div>
-                {done.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {done.map((t) => (
-                      <TeamLogo key={t.id} team={t} size={28} />
-                    ))}
-                  </div>
-                )}
+              <div key={b.out[0]} className={clsx('grid gap-x-3 rounded-sm border px-2 py-2', b.out.length > 1 && 'grid-cols-2', b.tone === 'in' ? 'border-emerald/30 bg-emerald/[0.07]' : 'border-ruby/30 bg-ruby/[0.07]')}>
+                {b.out.map((score, i) => {
+                  const done = teams.filter((t) => {
+                    const r = records.get(t.id);
+                    return !!r && `${r.w}:${r.l}` === score;
+                  });
+                  return (
+                    <div key={score} className="min-w-0">
+                      <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                        <span className={clsx('font-display text-[14px] leading-none', b.tone === 'in' ? 'text-emerald' : 'text-red-300')}>{score}</span>
+                        {i === b.out.length - 1 && b.out.length === 1 && <span className="text-mute">{b.tone === 'in' ? tt('прошли') : tt('выбыли')}</span>}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {done.map((t) => (
+                          <TeamLogo key={t.id} team={t} size={28} />
+                        ))}
+                        {Array.from({ length: Math.max(0, OUT_SIZE[score] - done.length) }, (_, k) => (
+                          <span key={k} aria-hidden className={clsx('h-7 w-7 rounded-sm border border-dashed', b.tone === 'in' ? 'border-emerald/35' : 'border-ruby/35')} />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             );
           })}
@@ -582,16 +591,13 @@ export function RoundsTree({ teams, matches }: { teams: Team[]; matches: SwissMa
 }
 
 function MatchPool({ label, matches, expected, byId }: { label: string; matches: SwissMatch[]; expected?: number; byId: Map<string, Team> }) {
-  const n = matches.length || expected || 0;
+  const empty = Math.max(0, (expected ?? 0) - matches.length);
   return (
     <div className="min-w-0 overflow-hidden rounded-sm border border-line bg-carbon-2/60">
       <div className="flex items-baseline justify-between gap-2 px-2 py-1.5 text-[12px]">
         <span className="num font-bold text-white">{label}</span>
-        <span className="text-mute">
-          {n} {plural(n, [tt('матч'), tt('матча'), tt('матчей')])}
-        </span>
       </div>
-      {matches.length > 0 && (
+      {(matches.length > 0 || empty > 0) && (
         <ul className="divide-y divide-line/60 border-t border-line">
           {matches.map((m) => {
             const a = byId.get(m.team_a);
@@ -609,6 +615,14 @@ function MatchPool({ label, matches, expected, byId }: { label: string; matches:
               </li>
             );
           })}
+          {/* пары ещё не определены: место под них видно сразу, как на схеме швейцарки */}
+          {Array.from({ length: empty }, (_, i) => (
+            <li key={`empty-${i}`} aria-hidden className="flex h-8 items-center justify-between px-2">
+              <span className="h-[22px] w-[22px] rounded-sm border border-dashed border-line-2" />
+              <span className="num text-[12px] text-mute">–:–</span>
+              <span className="h-[22px] w-[22px] rounded-sm border border-dashed border-line-2" />
+            </li>
+          ))}
         </ul>
       )}
     </div>
@@ -619,7 +633,7 @@ function Side({ team, dim, right }: { team?: Team; dim: boolean; right?: boolean
   return (
     <span className={clsx('flex min-w-0 flex-1 items-center gap-1.5', right && 'flex-row-reverse', dim && 'opacity-50')}>
       <TeamLogo team={team} size={22} />
-      <span className="hidden min-w-0 truncate text-[11px] font-semibold text-fog 2xl:inline">{team?.tag}</span>
+      <span className="hidden min-w-0 truncate text-[12px] font-semibold text-fog lg:inline">{team?.tag}</span>
     </span>
   );
 }

@@ -8,8 +8,9 @@ import { DEFAULT_TIER_PCTS, tierLabel, TIER_TONE } from '../lib/tiers';
 import { PHASE_META, stagePhase } from '../lib/stage-phase';
 import { Badge, Button, Empty, Field, Loader, Modal, Panel, SectionTitle, Tabs, Toggle } from '../components/ui';
 import { TeamLogo } from '../components/TeamLogo';
-import { FORMAT_LABEL, RESULT_LABEL, roundLabel, stageTabLabel } from '../lib/constants';
+import { FORMAT_LABEL, RESULT_LABEL, roundLabel, stageLabel } from '../lib/constants';
 import { ask, dateTime, fromLocalInput, money, num, toLocalInput } from '../lib/format';
+import { thirdPlaceTeams } from '../features/pickem/EventTable';
 import type { ResultBucket, Season, SettleSummary, Stage, StageStatus, SwissMatch, Team, Tournament, TournamentBundle, TournamentFormat, TournamentStatus } from '../lib/types';
 import { t as tt, tr } from '../i18n';
 
@@ -250,6 +251,14 @@ function TournamentForm({
         <Field label={tt('Старт')} hint={t ? tt('Дедлайны этапов меняются во вкладке «Этапы»') : tt('Дедлайны этапов: старт, +4 и +8 дней')}>
           <input type="datetime-local" className="field" value={toLocalInput(f.starts_at)} onChange={(e) => set({ starts_at: fromLocalInput(e.target.value) })} />
         </Field>
+        {t?.third_place != null && (
+          <Field label={tt('Матч за 3-е место')} hint={tt('виден в турнирной таблице, на призы не влияет')}>
+            <select className="field" value={f.third_place ? '1' : '0'} onChange={(e) => set({ third_place: e.target.value === '1' })}>
+              <option value="0">{tt('Нет')}</option>
+              <option value="1">{tt('Есть')}</option>
+            </select>
+          </Field>
+        )}
         <Field label={tt('Окончание')}>
           <input type="datetime-local" className="field" value={toLocalInput(f.ends_at)} onChange={(e) => set({ ends_at: fromLocalInput(e.target.value) })} />
         </Field>
@@ -380,7 +389,6 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
     slots_adv: stage.slots_adv,
     slots_03: stage.slots_03,
   });
-  const bucketIndex = b.stages.filter((x) => x.kind === 'swiss' && x.ord < stage.ord).length;
   const cap = meta.team_count;
   const current = useMemo(
     () => b.stageTeams.filter((x) => x.stage_id === stage.id).sort((a, c) => (a.seed ?? 99) - (c.seed ?? 99)).map((x) => x.team_id),
@@ -417,7 +425,7 @@ function StageCard({ stage, b, teams, teamMap, reload }: { stage: Stage; b: Tour
   return (
     <Panel className="p-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Badge className="border-gold/40 bg-gold/10 text-gold">{stageTabLabel(stage, bucketIndex)}</Badge>
+        <Badge className="border-gold/40 bg-gold/10 text-gold">{stageLabel(b.stages, stage)}</Badge>
         <Badge className={PHASE_META[stagePhase(stage)].tone}>{PHASE_META[stagePhase(stage)].short}</Badge>
         <Field label={tt('Название')} className="min-w-[220px] flex-1">
           <input className="field" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
@@ -739,6 +747,7 @@ function ResultsPanel({ b, teamMap, reload }: { b: TournamentBundle; teamMap: Ma
             ))}
           </div>
           <p className="mt-2 text-xs text-mute">{tt('Победитель автоматически переходит в следующий раунд (серверный триггер); смена исхода сбрасывает зависимые матчи.')}</p>
+          {b.tournament.third_place && <ThirdPlaceEditor b={b} matches={matches} teamMap={teamMap} reload={reload} />}
         </Panel>
       )}
 
@@ -930,6 +939,46 @@ function SwissResultsEditor({ stage, b, teamMap, reload, disabled }: { stage: St
 }
 
 // =========================================================================== Плей-офф: победитель + счёт серии
+/** Счёт матча за 3-е место: команды — проигравшие полуфиналов, на расчёт призов не влияет */
+function ThirdPlaceEditor({ b, matches, teamMap, reload }: { b: TournamentBundle; matches: TournamentBundle['matches']; teamMap: Map<string, Team>; reload: () => Promise<void> }) {
+  const { fail } = useApp();
+  const t = b.tournament;
+  const ids = thirdPlaceTeams(matches);
+  const [score, setScore] = useState([t.third_score_a?.toString() ?? '', t.third_score_b?.toString() ?? '']);
+  const commit = async () => {
+    const [x, y] = score.map((v) => (v === '' ? null : Number(v)));
+    if (x === (t.third_score_a ?? null) && y === (t.third_score_b ?? null)) return;
+    try {
+      await api.admin.saveTournament({ id: t.id, third_score_a: x, third_score_b: y });
+      await reload();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  return (
+    <div className="mt-4 max-w-xs">
+      <div className="label mb-2">{tt('Матч за 3-е место')}</div>
+      <div className="rounded border border-line bg-ink p-1.5">
+        {ids.map((id, i) => (
+          <div key={i} className="flex items-center gap-2 py-0.5 pl-1.5 text-sm text-fog">
+            <TeamLogo team={id ? teamMap.get(id) : null} size={20} />
+            <span className="min-w-0 flex-1 truncate">{id ? teamMap.get(id)?.name : tt('? Неизвестно')}</span>
+            <input
+              className="field num h-8 w-11 px-1 py-0 text-center"
+              inputMode="numeric"
+              value={score[i]}
+              disabled={!ids[0] || !ids[1]}
+              onChange={(e) => setScore(score.map((v, k) => (k === i ? e.target.value.replace(/\D/g, '').slice(0, 1) : v)))}
+              onBlur={commit}
+              aria-label={tt('Счёт серии')}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PlayoffResultRow({ m, teamMap, disabled, reload }: { m: TournamentBundle['matches'][number]; teamMap: Map<string, Team>; disabled: boolean; reload: () => Promise<void> }) {
   const { fail } = useApp();
   const [sa, setSa] = useState(m.score_a?.toString() ?? '');
@@ -997,7 +1046,9 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
   const { toast, fail } = useApp();
   const groups = stage.variant === 'groups';
   const list = b.swissMatches.filter((m) => m.stage_id === stage.id);
-  const [form, setForm] = useState({ pool: groups ? 'A' : '0:0', team_a: '', team_b: '', score_a: '', score_b: '', best_of: '1' });
+  const blank = { id: '', team_a: '', team_b: '', score_a: '', score_b: '', rounds_a: '', rounds_b: '' };
+  const [form, setForm] = useState({ ...blank, pool: groups ? 'A' : '0:0', best_of: '3' });
+  const str = (v?: number | null) => v?.toString() ?? '';
   const [busy, setBusy] = useState(false);
   const settled = !!b.tournament.settled_at;
   const pools = groups ? [...new Set(['A', 'B', 'C', 'D', ...list.map((m) => m.pool)])] : SWISS_POOLS;
@@ -1007,21 +1058,26 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
     if (!form.team_a || !form.team_b || form.team_a === form.team_b) return toast(tt('Выберите две разные команды'), 'error');
     const sa = form.score_a === '' ? null : Number(form.score_a);
     const sb = form.score_b === '' ? null : Number(form.score_b);
+    // раунды хранятся с миграции 0020: пока база их не знает, пустые значения не отправляем
+    const filled = form.best_of !== '1' && form.rounds_a !== '' && form.rounds_b !== '';
+    const known = list.some((m) => m.rounds_a !== undefined);
+    const rounds = filled ? { rounds_a: Number(form.rounds_a), rounds_b: Number(form.rounds_b) } : known ? { rounds_a: null, rounds_b: null } : {};
     setBusy(true);
     try {
       await api.admin.saveSwissMatch({
+        ...(form.id ? { id: form.id } : { ord: list.filter((m) => m.pool === form.pool).length }),
         stage_id: stage.id,
         round: roundOf(form.pool),
         pool: form.pool,
-        ord: list.filter((m) => m.pool === form.pool).length,
         team_a: form.team_a,
         team_b: form.team_b,
         score_a: sa,
         score_b: sb,
+        ...rounds,
         best_of: Number(form.best_of) as SwissMatch['best_of'],
         winner: sa != null && sb != null && sa !== sb ? (sa > sb ? form.team_a : form.team_b) : null,
       });
-      setForm({ ...form, team_a: '', team_b: '', score_a: '', score_b: '' });
+      setForm({ ...form, ...blank });
       await reload();
     } catch (e) {
       fail(e);
@@ -1071,12 +1127,21 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
                     <span className={clsx('w-10 truncate text-right', m.winner === m.team_b ? 'text-white' : 'text-mute')}>{teamMap.get(m.team_b)?.tag}</span>
                     <TeamLogo team={teamMap.get(m.team_b)} size={18} />
                     <button
+                      type="button"
                       disabled={settled}
-                      className="ml-auto text-mute hover:text-ruby"
+                      className={clsx('ml-auto px-1 hover:text-white', form.id === m.id ? 'text-gold' : 'text-mute')}
+                      onClick={() => setForm({ id: m.id, pool: m.pool, team_a: m.team_a, team_b: m.team_b, score_a: str(m.score_a), score_b: str(m.score_b), rounds_a: str(m.rounds_a), rounds_b: str(m.rounds_b), best_of: String(m.best_of) })}
+                    >
+                      {tt('Изменить')}
+                    </button>
+                    <button
+                      disabled={settled}
+                      className="px-1 text-mute hover:text-ruby"
                       aria-label={tt('Удалить матч')}
                       onClick={async () => {
                         try {
                           await api.admin.deleteSwissMatch(m.id);
+                          if (form.id === m.id) setForm({ ...form, ...blank });
                           await reload();
                         } catch (e) {
                           fail(e);
@@ -1122,6 +1187,15 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
               <input className="field num h-10 w-14 py-1 text-center" inputMode="numeric" value={form.score_b} onChange={(e) => setForm({ ...form, score_b: e.target.value.replace(/\D/g, '') })} />
             </div>
           </Field>
+          {form.best_of !== '1' && (
+            <Field label={tt('Раунды за серию')}>
+              <div className="flex items-center gap-1">
+                <input className="field num h-10 w-14 py-1 text-center" inputMode="numeric" value={form.rounds_a} aria-label={tt('Раунды команды A')} onChange={(e) => setForm({ ...form, rounds_a: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+                <span className="text-mute">:</span>
+                <input className="field num h-10 w-14 py-1 text-center" inputMode="numeric" value={form.rounds_b} aria-label={tt('Раунды команды B')} onChange={(e) => setForm({ ...form, rounds_b: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+              </div>
+            </Field>
+          )}
           <Field label="Bo">
             <select className="field h-10 w-16 py-1" value={form.best_of} onChange={(e) => setForm({ ...form, best_of: e.target.value })}>
               <option>1</option>
@@ -1129,7 +1203,8 @@ function SwissMatchesEditor({ stage, b, teamMap, roster, reload }: { stage: Stag
               <option>5</option>
             </select>
           </Field>
-          <Button size="sm" loading={busy} onClick={add}>{tt('+ Матч')}</Button>
+          <Button size="sm" loading={busy} onClick={add}>{form.id ? tt('Сохранить матч') : tt('+ Матч')}</Button>
+          {form.id && <Button size="sm" variant="ghost" onClick={() => setForm({ ...form, ...blank })}>{tt('Отмена')}</Button>}
         </div>
       )}
     </div>
@@ -1242,14 +1317,13 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
   const complete = stage.kind === 'swiss' ? results.length === stage.team_count : b.matches.filter((m) => m.stage_id === stage.id).every((m) => m.winner);
   const need = !next ? 0 : next.kind === 'swiss' ? next.team_count : b.matches.filter((m) => m.stage_id === next.id && m.round === 1).length * 2;
   const have = advanced.length + invited.length;
-  const bucketIndex = (st: Stage) => b.stages.filter((x) => x.kind === 'swiss' && x.ord < st.ord).length;
   // приглашаются команды, не игравшие этот этап
   const played = new Set(b.stageTeams.filter((x) => x.stage_id === stage.id).map((x) => x.team_id));
   const pool = teams.filter((t) => !played.has(t.id) && !invited.includes(t.id) && (!q || `${t.name} ${t.tag}`.toLowerCase().includes(q.toLowerCase())));
 
   if (phase === 'finished' || settledT) {
     return (
-      <div className="mt-4 rounded border border-line bg-ink/50 px-3 py-2 text-xs text-mute">{tr('Этап завершён (FINISHED){v}.', { v: next ? tt(' · следующий: {next} — {short}', { next: stageTabLabel(next, bucketIndex(next)), short: PHASE_META[stagePhase(next)].short }) : '' })}</div>
+      <div className="mt-4 rounded border border-line bg-ink/50 px-3 py-2 text-xs text-mute">{tr('Этап завершён (FINISHED){v}.', { v: next ? tt(' · следующий: {next} — {short}', { next: stageLabel(b.stages, next), short: PHASE_META[stagePhase(next)].short }) : '' })}</div>
     );
   }
 
@@ -1258,7 +1332,7 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
     try {
       if (next) {
         const r = await api.admin.advanceStage(stage.id, invited, lockAt || null, openNext);
-        toast(tt('Проталкивание: {advanced} прошли + {invited} приглашены → {next}', { advanced: r.advanced, invited: r.invited, next: stageTabLabel(next, bucketIndex(next)) }), 'success');
+        toast(tt('Проталкивание: {advanced} прошли + {invited} приглашены → {next}', { advanced: r.advanced, invited: r.invited, next: stageLabel(b.stages, next) }), 'success');
       } else {
         await api.admin.setStage(stage.id, 'settled');
         toast(tt('Этап завершён — можно запускать расчёт турнира'), 'success');
@@ -1275,7 +1349,7 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
   return (
     <div className="mt-4 rounded border border-gold/30 bg-gold/[0.04] p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="label text-gold">{next ? tt('Завершить и протолкнуть в «{next}»', { next: stageTabLabel(next, bucketIndex(next)) }) : tt('Завершить последний этап')}</span>
+        <span className="label text-gold">{next ? tt('Завершить и протолкнуть в «{next}»', { next: stageLabel(b.stages, next) }) : tt('Завершить последний этап')}</span>
         <span className="ml-auto text-xs text-mute">
           {phase === 'open' ? tt('Сначала дождитесь lock этапа') : complete ? tt('Итоги внесены ✓') : tt('Внесите итоги этапа (вкладка «Результаты и расчёт»)')}
         </span>
@@ -1322,7 +1396,7 @@ function AdvancePanel({ stage, b, teams, teamMap, reload }: { stage: Stage; b: T
       <div className="mt-3 flex flex-wrap items-end gap-3">
         {next && (
           <>
-            <Field label={`Lock «${stageTabLabel(next, bucketIndex(next))}»`}>
+            <Field label={`Lock «${stageLabel(b.stages, next)}»`}>
               <input type="datetime-local" className="field" value={toLocalInput(lockAt)} onChange={(e) => setLockAt(fromLocalInput(e.target.value))} />
             </Field>
             <label className="flex items-center gap-2 pb-3 text-sm text-fog">{tr('{v}Сразу открыть приём (OPEN)', { v: <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={openNext} onChange={(e) => setOpenNext(e.target.checked)} /> })}</label>
