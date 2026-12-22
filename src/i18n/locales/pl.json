@@ -1573,5 +1573,7 @@
  "Итог": "Bilans",
  "Победы и поражения": "Wygrane i porażki",
  "Проигравший полуфинала {n}": "Przegrany półfinału {n}",
- "Таблица": "Tabela turnieju"
+ "Таблица": "Tabela turnieju",
+ "Место в мировом рейтинге": "Miejsce w rankingu światowym",
+ "по HLTV; по нему стоят команды в таблице турнира": "według HLTV; ustala kolejność drużyn w tabeli turnieju"
 }

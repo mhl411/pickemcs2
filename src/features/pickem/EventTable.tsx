@@ -134,12 +134,14 @@ export function standings(teams: Team[], matches: SwissMatch[]): Row[] {
     return r;
   });
   const diff = (r: Row) => (r.rw ?? 0) - (r.rl ?? 0);
-  // порядок посева сохраняется при полном равенстве: сортировка устойчивая
-  return rows.sort((x, y) => y.w - x.w || x.l - y.l || diff(y) - diff(x));
+  const rank = (r: Row) => r.team.world_rank ?? 999;
+  // при равенстве — мировой рейтинг, как на HLTV; если его нет, остаётся порядок посева (сортировка устойчивая)
+  return rows.sort((x, y) => y.w - x.w || x.l - y.l || diff(y) - diff(x) || rank(x) - rank(y));
 }
 
 function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: SwissMatch[]; cut: number; caption: string }) {
   const rows = useMemo(() => standings(teams, matches), [teams, matches]);
+  const ranked = rows.some((r) => r.team.world_rank != null);
   // черта прохода появляется с первым результатом: до него порядок — это посев, а не места
   const line = cut && matches.some((m) => m.winner) ? cut - 1 : -1;
   const cols: [string, string][] = [
@@ -157,7 +159,7 @@ function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: S
           <tr className="border-b border-line text-[12px] text-mute">
             <th scope="col" className="py-2.5 pl-3 text-left font-medium lg:pl-4">{tt('Команда')}</th>
             {cols.map(([k, full]) => (
-              <th key={k} scope="col" title={full} className="w-[36px] py-2.5 text-right font-medium last:w-[54px] last:pr-3 lg:w-[90px] lg:last:w-[110px] lg:last:pr-4">
+              <th key={k} scope="col" title={full} className="w-[32px] py-2.5 text-right font-medium last:w-[50px] last:pr-3 lg:w-[90px] lg:last:w-[110px] lg:last:pr-4">
                 <span aria-hidden>{k}</span>
                 <span className="sr-only">{full}</span>
               </th>
@@ -172,6 +174,11 @@ function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: S
               <tr key={r.team.id} className={clsx('border-b last:border-b-0', i === line ? 'border-b-2 border-emerald/50' : 'border-line')}>
                 <th scope="row" className="h-11 pl-3 text-left font-semibold text-white lg:pl-4">
                   <span className="flex min-w-0 items-center gap-2 lg:gap-2.5">
+                    {ranked && (
+                      <span title={tt('Место в мировом рейтинге')} className="num w-[26px] shrink-0 text-[12px] font-medium text-mute lg:w-9 lg:text-[13px]">
+                        {r.team.world_rank != null ? `#${r.team.world_rank}` : '–'}
+                      </span>
+                    )}
                     <TeamLogo team={r.team} size={26} />
                     <span className="truncate">{r.team.name}</span>
                     {state && <span className="sr-only">{state === 'in' ? tt('прошли') : tt('выбыли')}</span>}

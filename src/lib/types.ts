@@ -17,6 +17,8 @@ export interface Team {
   logo_url: string | null;
   region: Region;
   color: string;
+  /** место в мировом рейтинге HLTV (миграция 0020), вносится вручную */
+  world_rank?: number | null;
 }
 
 export interface Season {

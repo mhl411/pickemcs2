@@ -21,6 +21,8 @@ export function AdminTeams() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // поле рейтинга появляется, когда база знает колонку (миграция 0020)
+  const hasRank = !!teams.data?.some((t) => t.world_rank !== undefined);
 
   const list = useMemo(
     () => (teams.data ?? []).filter((t) => !q || `${t.name} ${t.tag} ${t.region}`.toLowerCase().includes(q.toLowerCase())),
@@ -75,6 +77,7 @@ export function AdminTeams() {
               <th className="label px-4 py-3 font-normal">{tt('Команда')}</th>
               <th className="label px-2 py-3 font-normal">{tt('Тег')}</th>
               <th className="label px-2 py-3 font-normal">{tt('Регион')}</th>
+              {hasRank && <th className="label px-2 py-3 font-normal">{tt('Место в мировом рейтинге')}</th>}
               <th className="label px-2 py-3 font-normal">{tt('Логотип')}</th>
               <th className="px-4 py-3" />
             </tr>
@@ -90,6 +93,7 @@ export function AdminTeams() {
                 </td>
                 <td className="px-2 py-2 font-mono text-fog">{t.tag}</td>
                 <td className="px-2 py-2 text-fog">{t.region}</td>
+                {hasRank && <td className="num px-2 py-2 text-fog">{t.world_rank != null ? `#${t.world_rank}` : '–'}</td>}
                 <td className="max-w-[200px] truncate px-2 py-2 text-xs text-mute">
                   {t.logo_url ? (t.logo_url.startsWith('data:') ? tt('загружен (демо)') : t.logo_url) : localLogo(t) ? <span className="text-emerald">{tt('файл проекта')}</span> : tt('щит с тегом')}
                 </td>
@@ -133,6 +137,19 @@ export function AdminTeams() {
                   <input className="field font-mono" value={edit.color} onChange={(e) => setEdit({ ...edit, color: e.target.value })} />
                 </div>
               </Field>
+              {hasRank && (
+                <Field label={tt('Место в мировом рейтинге')} hint={tt('по HLTV; по нему стоят команды в таблице турнира')}>
+                  <input
+                    className="field num"
+                    inputMode="numeric"
+                    value={edit.world_rank ?? ''}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, '').slice(0, 3);
+                      setEdit({ ...edit, world_rank: Number(v) || null });
+                    }}
+                  />
+                </Field>
+              )}
             </div>
             <Field
               label={tt('Эмблема: путь или URL')}

@@ -1573,5 +1573,7 @@
  "Итог": "Saldo",
  "Победы и поражения": "Vitórias e derrotas",
  "Проигравший полуфинала {n}": "Perdedor da semifinal {n}",
- "Таблица": "Tabela do torneio"
+ "Таблица": "Tabela do torneio",
+ "Место в мировом рейтинге": "Posição no ranking mundial",
+ "по HLTV; по нему стоят команды в таблице турнира": "segundo a HLTV; define a ordem dos times na tabela do torneio"
 }

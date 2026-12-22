@@ -1573,5 +1573,7 @@
  "Итог": "Record",
  "Победы и поражения": "Wins and losses",
  "Проигравший полуфинала {n}": "Loser of semi-final {n}",
- "Таблица": "Event table"
+ "Таблица": "Event table",
+ "Место в мировом рейтинге": "World ranking",
+ "по HLTV; по нему стоят команды в таблице турнира": "per HLTV; sets the team order in the event table"
 }

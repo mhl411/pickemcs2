@@ -54,7 +54,7 @@ type QuestionRow = Omit<BonusQuestion, 'options'>;
 type DemoQuarter = Omit<QuarterDraw, 'phase' | 'pool_cents' | 'zero_count' | 'one_count' | 'total_weight'> & { awards: QuarterQualifier[] | null };
 
 interface DemoDB {
-  v: 12;
+  v: 13;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -109,6 +109,9 @@ const TEAMS: [string, string, Region, string][] = [
 
 /** PGL Bucharest 2027: посев по VRS от 5 октября 2026, квалификанты — 15 и 16 */
 const PGL_BUCHAREST_2027 = ['TS', 'LGC', 'VIT', 'MOUZ', 'G2', 'FLC', 'FUR', 'FUT', 'AUR', 'AST', 'BB', 'MIBR', 'B8', 'NEM', 'BBL', 'BCA'];
+
+/** Мировой рейтинг со страницы события на HLTV, 23 декабря 2026 */
+const WORLD_RANK: Record<string, number> = { FUR: 1, MOUZ: 2, VIT: 3, TS: 4, FUT: 6, G2: 7, AUR: 9, BB: 10, FLC: 11, NEM: 14, LGC: 15, AST: 17, B8: 21, MIBR: 23, BBL: 39, BCA: 54 };
 
 const QUESTIONS: [string, number, string[]][] = [
   ['MVP турнира', 5, ['ZywOo', 'donk', 'm0NESY', 'sh1ro', 'ropz', 'Другой игрок']],
@@ -187,8 +190,8 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 12,
-    teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null })),
+    v: 13,
+    teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null, world_rank: WORLD_RANK[tag] ?? null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
       ends_at: new Date(monthStart + 120 * DAY).toISOString(), status: 'active', prize_fund_cents: 250000, rollover_cents: 48210,
@@ -311,7 +314,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 12) return db;
+      if (db.v === 13) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */

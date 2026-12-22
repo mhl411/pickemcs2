@@ -59,7 +59,8 @@ export default function AdminApp() {
             <Route path="payouts" element={<AdminPayouts />} />
             <Route path="tournaments/teams" element={<AdminTeams />} />
             <Route path="guide" element={<AdminGuide />} />
-            <Route path="*" element={<Navigate to="tournaments" replace />} />
+            {/* адрес абсолютный: относительный внутри path="*" дописывается к неверному пути и зацикливается */}
+            <Route path="*" element={<Navigate to="/admin/tournaments" replace />} />
           </Routes>
         )}
       </main>
