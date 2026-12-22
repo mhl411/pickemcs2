@@ -16,6 +16,7 @@ import type {
   TournamentStatus,
   VerificationStatus,
 } from '../lib/types';
+import { CheckMark } from './icons';
 import { t as tt, tr } from '../i18n';
 
 /*
@@ -119,7 +120,7 @@ export function PickemHistory({
         const isOpen = open === r.entry_id;
         const st = T_STATUS[r.status];
         return (
-          <div key={r.entry_id} className={clsx('rounded border bg-[#0f141d]', isOpen ? 'border-[#2a3446]' : 'border-line')}>
+          <div key={r.entry_id} className={clsx('rounded border bg-[#0f141d]', isOpen ? 'border-line-2' : 'border-line')}>
             <button
               type="button"
               className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left sm:grid-cols-[minmax(0,1fr)_repeat(4,auto)]"
@@ -129,14 +130,14 @@ export function PickemHistory({
               <span className="min-w-0">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-display text-[15px] font-semibold uppercase tracking-[0.03em] text-white">{r.name}</span>
-                  {r.is_vip && <span className="rounded-sm border border-gold/50 px-1 text-[9px] font-bold text-gold">VIP</span>}
+                  {r.is_vip && <span className="rounded-sm border border-gold/50 px-1 text-[11px] font-bold text-gold">VIP</span>}
                 </span>
                 <span className="text-[11px] text-mute">
                   {dateShort(r.starts_at)} — {dateShort(r.ends_at)}
                 </span>
                 <span className="num block text-[11px] text-fog sm:hidden">{tr('верно {v}/{v2} · {v3} очк.{v4}{v5}', { v: r.settled ? r.correct_slots : correct, v2: r.settled ? r.total_slots : decided || '—', v3: <b className="text-gold">{pts(r.settled ? r.season_points : stagePts)}</b>, v4: r.prize_cents > 0 && <b className="text-emerald"> · {money(r.prize_cents)}</b>, v5: r.shield_used && <span className="text-sky">{tt(' · защита')}</span> })}</span>
               </span>
-              <span className={clsx('justify-self-end rounded-sm border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider', st.tone)}>{st.label}</span>
+              <span className={clsx('justify-self-end rounded-sm border px-1.5 py-0.5 text-[12px] font-semibold', st.tone)}>{st.label}</span>
               <Metric label={tt('Верно')} value={`${r.settled ? r.correct_slots : correct}/${r.settled ? r.total_slots : decided || '—'}`} />
               <Metric label={r.settled ? tt('Очки сезона') : tt('Очки')} value={pts(r.settled ? r.season_points : stagePts)} accent />
               <span className="hidden items-center justify-end gap-2 sm:flex">
@@ -154,7 +155,7 @@ export function PickemHistory({
                       <div key={s.stage_id} className="rounded-sm border border-line bg-ink/60 px-2.5 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-display text-sm font-semibold uppercase tracking-[0.04em] text-white">{labels.get(s.stage_id)}</span>
-                          <span className="text-[10px] uppercase tracking-wider text-mute">{ST_STATUS[s.status] ?? s.status}</span>
+                          <span className="text-[12px] text-mute">{ST_STATUS[s.status] ?? s.status}</span>
                         </div>
                         <div className="mt-1 flex items-baseline justify-between gap-2 text-xs">
                           <span className="text-mute">
@@ -170,8 +171,8 @@ export function PickemHistory({
                           type="button"
                           disabled={!s.picks}
                           onClick={() => openPicks(`${r.name} · ${labels.get(s.stage_id)}`, s.stage_id)}
-                          className="mt-1.5 text-[11px] font-bold uppercase tracking-wider text-sky hover:underline disabled:text-[#56637a] disabled:no-underline"
-                        >{tt('Открыть прогноз →')}</button>
+                          className="press mt-1 min-h-8 text-[13px] font-semibold text-sky hover:underline disabled:text-mute disabled:no-underline"
+                        >{tt('Открыть прогноз')}</button>
                       </div>
                     ))}
                 </div>
@@ -185,7 +186,7 @@ export function PickemHistory({
                     <span>{tt('Турнир ещё не рассчитан — очки предварительные, без бонуса стажа.')}</span>
                   )}
                   {linkTournaments && (
-                    <Link to={`/tournaments/${r.slug}`} className="ml-auto text-gold hover:underline">{tt('К сетке турнира →')}</Link>
+                    <Link to={`/tournaments/${r.slug}`} className="ml-auto text-gold hover:underline">{tt('К сетке турнира')}</Link>
                   )}
                 </div>
               </div>
@@ -210,7 +211,7 @@ export function PickemHistory({
 function Metric({ label, value, accent, tone }: { label: string; value: ReactNode; accent?: boolean; tone?: string }) {
   return (
     <span className="hidden text-right sm:block">
-      <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-mute">{label}</span>
+      <span className="block text-[12px] font-semibold text-mute">{label}</span>
       <span className={clsx('num block text-sm font-bold', tone ?? (accent ? 'text-gold' : 'text-fog'))}>{value}</span>
     </span>
   );
@@ -218,7 +219,7 @@ function Metric({ label, value, accent, tone }: { label: string; value: ReactNod
 
 function ShieldMark() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-sky/40 bg-sky/10 px-1.5 py-0.5 text-[10px] font-bold text-sky" title={tt('Использован «Защита от 1 ошибки»')}>{tr('{v}Защита', { v: <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+    <span className="inline-flex items-center gap-1 rounded-sm border border-sky/40 bg-sky/10 px-1.5 py-0.5 text-[11px] font-bold text-sky" title={tt('Использован «Защита от 1 ошибки»')}>{tr('{v}Защита', { v: <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
         <path d="M12 3 20 6v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6Z" />
       </svg> })}</span>
   );
@@ -290,7 +291,7 @@ export function FinanceHistoryView({ data, onCopy }: { data: FinanceHistory; onC
   return (
     <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
       <section>
-        <div className="label mb-1.5 text-gold">{tt('Заявки на вывод')}</div>
+        <div className="mb-1.5 text-[15px] font-semibold text-white">{tt('Заявки на вывод')}</div>
         {!data.withdrawals.length ? (
           <div className="rounded border border-dashed border-line px-3 py-4 text-sm text-mute">{tt('Заявок пока нет.')}</div>
         ) : (
@@ -300,7 +301,7 @@ export function FinanceHistoryView({ data, onCopy }: { data: FinanceHistory; onC
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="num text-[15px] font-bold text-white">{money(w.amount_cents)}</span>
                   <StatusPill status={w.status} />
-                  {w.priority && <span className="text-[10px] font-bold uppercase text-sky">{tt('приоритет')}</span>}
+                  {w.priority && <span className="text-[11px] font-bold uppercase text-sky">{tt('приоритет')}</span>}
                 </span>
                 <span className="text-right text-[11px] text-mute">{dateTime(w.created_at)}</span>
                 <span className="min-w-0 truncate text-[11px] text-mute">
@@ -321,7 +322,7 @@ export function FinanceHistoryView({ data, onCopy }: { data: FinanceHistory; onC
         )}
       </section>
       <section>
-        <div className="label mb-1.5 text-gold">{tt('Начисления и движения баланса')}</div>
+        <div className="mb-1.5 text-[15px] font-semibold text-white">{tt('Начисления и движения баланса')}</div>
         {!data.ledger.length ? (
           <div className="rounded border border-dashed border-line px-3 py-4 text-sm text-mute">{tt('Движений по балансу пока нет.')}</div>
         ) : (
@@ -339,7 +340,7 @@ export function FinanceHistoryView({ data, onCopy }: { data: FinanceHistory; onC
                     {l.amount_cents >= 0 ? '+' : ''}
                     {money(l.amount_cents)}
                   </span>
-                  <span className="num block text-[10px] text-mute">{tr('баланс {balance_after_cents}', { balance_after_cents: money(l.balance_after_cents) })}</span>
+                  <span className="num block text-[11px] text-mute">{tr('баланс {balance_after_cents}', { balance_after_cents: money(l.balance_after_cents) })}</span>
                 </span>
               </div>
             ))}
@@ -364,7 +365,7 @@ export function VerificationSteps({ v, clubActive }: { v: AccountVerification; c
     <ul className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-2">
       {steps.map((s) => (
         <li key={s.label} className={clsx('flex items-center gap-2 rounded-sm border px-2 py-1.5', s.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
-          <span aria-hidden>{s.ok ? '✓' : '○'}</span>
+          <CheckMark ok={s.ok} />
           {s.label}
         </li>
       ))}

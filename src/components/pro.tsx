@@ -9,7 +9,7 @@ import { t as tt } from '../i18n';
 export function ProBadge({ className }: { className?: string }) {
   return (
     <span
-      className={clsx('inline-flex shrink-0 items-center rounded-[3px] border border-[#10B981]/70 px-1 py-px font-display text-[9px] font-semibold leading-none tracking-[0.12em] text-[#10B981]', className)}
+      className={clsx('inline-flex shrink-0 items-center rounded-[3px] border border-emerald/70 px-1 py-px font-display text-[11px] font-semibold leading-none tracking-[0.12em] text-emerald', className)}
       title={tt('Тариф Pro')}
     >
       PRO
@@ -30,9 +30,9 @@ export function LockIcon({ className }: { className?: string }) {
 export function ProLock({ title, text, children, compact }: { title: string; text?: string; children?: ReactNode; compact?: boolean }) {
   const { activatePlan, plan } = useSubscription();
   return (
-    <div className={clsx('rounded-md border border-[#10B981]/30 bg-[#0f1a18]', compact ? 'p-2.5' : 'p-3.5')}>
+    <div className={clsx('rounded-md border border-emerald/30 bg-[#0f1a18]', compact ? 'p-2.5' : 'p-3.5')}>
       <div className="flex items-start gap-2.5">
-        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-[#10B981]/40 text-[#10B981]">
+        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-emerald/40 text-emerald">
           <LockIcon />
         </span>
         <div className="min-w-0 flex-1">
@@ -40,14 +40,14 @@ export function ProLock({ title, text, children, compact }: { title: string; tex
             <span className="font-display text-[14px] font-semibold uppercase tracking-[0.03em] text-white">{title}</span>
             <ProBadge />
           </div>
-          {text && <p className="mt-1 text-[12px] leading-snug text-[#9CA3AF]">{text}</p>}
+          {text && <p className="mt-1 text-[12px] leading-snug text-fog">{text}</p>}
         </div>
       </div>
       {children && <div className="mt-2.5">{children}</div>}
       <button
         type="button"
         onClick={() => activatePlan('pro')}
-        className="mt-2.5 inline-flex h-9 items-center rounded-sm border border-[#10B981]/60 px-3 text-[12px] font-semibold text-[#10B981] transition-colors hover:bg-[#10B981]/10"
+        className="mt-2.5 inline-flex h-9 items-center rounded-sm border border-emerald/60 px-3 text-[12px] font-semibold text-emerald transition-colors hover:bg-emerald/10"
       >
         {plan === 'free' ? tt('Выбрать тариф Pro') : tt('Открыть в Pro')}
       </button>
@@ -67,7 +67,7 @@ export function DevPlanSwitch() {
           key={l}
           type="button"
           onClick={() => devSetPlan(l)}
-          className={clsx('rounded-sm border px-2 py-0.5 font-semibold', plan === l ? 'border-[#10B981] text-[#10B981]' : 'border-line text-fog')}
+          className={clsx('rounded-sm border px-2 py-0.5 font-semibold', plan === l ? 'border-emerald text-emerald' : 'border-line text-fog')}
           aria-pressed={plan === l}
         >
           {PLAN_LABEL[l]()}

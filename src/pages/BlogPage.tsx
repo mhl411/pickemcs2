@@ -29,7 +29,7 @@ export function BlogPage() {
                   <Link to={`/blog/${p.slug}`} className="hover:text-gold">{x.title}</Link>
                 </h2>
                 <p className="mt-1 text-[14px] leading-relaxed text-fog">{x.description}</p>
-                <Link to={`/blog/${p.slug}`} className="mt-2 inline-block text-[13px] font-semibold text-gold hover:underline">{tt('Читать →')}</Link>
+                <Link to={`/blog/${p.slug}`} className="mt-2 inline-block text-[13px] font-semibold text-gold hover:underline">{tt('Читать')}</Link>
               </article>
             );
           })}
@@ -42,7 +42,7 @@ export function BlogPage() {
 function PostMeta({ post, tag }: { post: Post; tag: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-mute">
-      <span className="rounded-sm border border-gold/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{tag}</span>
+      <span className="rounded-sm border border-gold/40 px-1.5 py-0.5 text-[12px] font-semibold text-gold">{tag}</span>
       <time dateTime={post.published}>{dateShort(post.published)}</time>
       <span aria-hidden>·</span>
       <span>{tt("Редакция CS2 Pick'Em Club")}</span>

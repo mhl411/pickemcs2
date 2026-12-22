@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@source not "../.claude";
+@source not "../CLAUDE.md";
+@source not "../PRODUCT.md";
+@source not "../DESIGN.md";
 
 /*
  * CS2 Major hub — строгая тема: графит и сталь, тонкие технические рамки,
@@ -22,6 +26,11 @@
   --font-display: 'Oswald', 'Arial Narrow', system-ui, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* движение: быстрый старт и мягкая остановка; ease-in в интерфейсе не используем */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -49,6 +58,27 @@
   h2,
   h3 {
     letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  input,
+  textarea {
+    caret-color: var(--color-gold);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-2) transparent;
+  }
+  button,
+  a,
+  label {
+    touch-action: manipulation;
   }
 }
 
@@ -88,10 +118,8 @@
   }
   .label {
     font-family: var(--font-sans);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--color-mute);
   }
   .field {
@@ -116,9 +144,6 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  .hazard {
-    background: repeating-linear-gradient(-45deg, rgb(245 158 11 / 0.9) 0 6px, rgb(9 12 16) 6px 12px);
-  }
   /* едва заметная сетка-миллиметровка для заголовков */
   .grid-glow {
     background-image:
@@ -132,12 +157,31 @@
     letter-spacing: 0.03em;
     font-weight: 600;
   }
-  /* тёплая «турнирная» подложка доски этапа */
-  .warm-board {
-    background:
-      radial-gradient(120% 80% at 0% 0%, rgb(120 72 30 / 0.18), transparent 60%),
-      repeating-linear-gradient(135deg, rgb(255 220 170 / 0.018) 0 10px, transparent 10px 20px),
-      #17110c;
+  /* поле прогноза: сталь из токенов, без полос и посторонних оттенков */
+  .board {
+    background: var(--color-carbon);
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+  }
+  /* отклик на нажатие: 140 мс, только transform и цвета */
+  .press {
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      opacity 140ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  /* команда встала в слот */
+  .slot-in {
+    animation: slot-in 160ms var(--ease-out);
+  }
+  /* появление всплывающих меню от своей кнопки */
+  .pop-in {
+    animation: pop-in 150ms var(--ease-out);
   }
   .num {
     font-family: var(--font-mono);
@@ -179,12 +223,35 @@
   -webkit-overflow-scrolling: touch;
 }
 
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+/* меньше движения: перемещения убраны, смена цвета и прозрачности остаётся понятным откликом */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    transition-property: opacity, color, background-color, border-color !important;
+    scroll-behavior: auto !important;
+  }
+  *:not(.animate-spin),
+  *::before,
+  *::after {
     animation: none !important;
-    transition: none !important;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+    opacity: 0.8;
   }
 }
 

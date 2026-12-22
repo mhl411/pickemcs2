@@ -54,8 +54,8 @@ export function SupportDesk({ staff, hideCreate }: { staff?: boolean; hideCreate
           <span className="text-mute">· {tt('приоритетные обращения Pro — первыми')}</span>
         </div>
       ) : hideCreate ? null : (
-        <div className="space-y-2 rounded-md border border-line bg-[#121824] p-3">
-          <div className="label text-gold">{tt('Новое обращение')}</div>
+        <div className="space-y-2 rounded-md border border-line bg-carbon p-3">
+          <div className="text-[15px] font-semibold text-white">{tt('Новое обращение')}</div>
           <Field label={tt('Тема')}>
             <input className="field" maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={tt('Например: не пришла ссылка для входа')} />
           </Field>
@@ -129,9 +129,9 @@ function Ticket({
   };
 
   return (
-    <div className={clsx('rounded-md border bg-[#121824]', t.priority && staff ? 'border-[#10B981]/40' : 'border-line')}>
+    <div className={clsx('rounded-md border bg-carbon', t.priority && staff ? 'border-emerald/40' : 'border-line')}>
       <button type="button" onClick={onToggle} className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2 text-start" aria-expanded={open}>
-        <span className={clsx('rounded-sm border px-1.5 py-px text-[10px] font-bold uppercase', st.cls)}>{st.label()}</span>
+        <span className={clsx('rounded-sm border px-1.5 py-px text-[11px] font-bold uppercase', st.cls)}>{st.label()}</span>
         {t.priority && <ProBadge />}
         <span className="min-w-0 flex-1 truncate font-semibold text-white">{t.subject}</span>
         {staff && <span className="text-[12px] text-fog">{t.username ?? '—'}</span>}
@@ -140,7 +140,7 @@ function Ticket({
       {open && (
         <div className="space-y-2 border-t border-line px-3 py-2.5">
           {t.messages.map((m) => (
-            <div key={m.id} className={clsx('max-w-[92%] rounded-md px-3 py-2 text-[13px] leading-relaxed', m.is_staff ? 'ms-auto bg-[#10B981]/10 text-fog' : 'bg-white/[0.04] text-fog')}>
+            <div key={m.id} className={clsx('max-w-[92%] rounded-md px-3 py-2 text-[13px] leading-relaxed', m.is_staff ? 'ms-auto bg-emerald/10 text-fog' : 'bg-white/[0.04] text-fog')}>
               <div className="mb-0.5 text-[11px] text-mute">
                 {m.is_staff ? tt('Поддержка') : staff ? t.username ?? tt('Игрок') : tt('Вы')} · <span className="num">{dateTime(m.created_at)}</span>
               </div>

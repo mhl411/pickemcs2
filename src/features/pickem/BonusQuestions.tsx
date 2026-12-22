@@ -1,9 +1,9 @@
 import clsx from 'clsx';
-import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import type { BonusAnswer, BonusQuestion } from '../../lib/types';
 import { Button, Empty } from '../../components/ui';
-import { LockTimer } from '../../components/LockTimer';
+import { LockClock } from '../../components/LockTimer';
+import { Glyph } from '../../components/icons';
 import { plural } from '../../lib/format';
 import { t as tt, tr } from '../../i18n';
 
@@ -31,38 +31,21 @@ export function BonusQuestions({
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px] text-mute sm:mb-4 sm:gap-3 sm:text-sm">
-        <span>{tr('До {v} бонусных {total} в таблицу турнира и сезонный рейтинг.', { v: <b className="text-gold">{total}</b>, total: plural(total, [tt('очка'), tt('очков'), tt('очков')]) })}</span>
-        <span className="rounded-md border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest">{tt('без коэффициентов')}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-mute sm:mb-4">
+        <span>{tr('До {v} бонусных {total} в таблицу турнира и сезонный рейтинг.', { v: <b className="num text-white">{total}</b>, total: plural(total, [tt('очка'), tt('очков'), tt('очков')]) })}</span>
+        <span>{tt('без коэффициентов')}</span>
       </div>
       <div className="grid gap-1.5 sm:gap-3 lg:grid-cols-2">
-        {questions.map((q, qi) => {
+        {questions.map((q) => {
           const locked = Date.now() >= Date.parse(q.lock_at) || q.is_void;
           const resolved = !!q.correct_option_id;
           return (
-            <motion.section
-              key={q.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: qi * 0.05 }}
-              className="panel p-2.5 sm:p-4"
-            >
-              <header className="mb-2 flex items-start gap-2 sm:mb-3 sm:gap-3">
-                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-gold/40 bg-gold/10 font-display text-[13px] text-gold sm:h-9 sm:w-9 sm:rounded-lg sm:text-base">
-                  {qi + 1}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-[13px] font-bold leading-snug text-white sm:text-base">{q.prompt}</h3>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
-                    <span className="font-mono text-[11px] font-bold text-emerald">{tr('+{points} очк.', { points: q.points })}</span>
-                    {q.is_void ? (
-                      <span className="label text-ruby">{tt('аннулирован')}</span>
-                    ) : (
-                      <span className="max-sm:origin-left max-sm:scale-[0.85]">
-                        <LockTimer lockAt={q.lock_at} compact />
-                      </span>
-                    )}
-                  </div>
+            <section key={q.id} className="panel p-3 sm:p-4">
+              <header className="mb-3 sm:mb-4">
+                <h3 className="text-[15px] font-semibold leading-snug tracking-normal text-white sm:text-base">{q.prompt}</h3>
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px]">
+                  <span className="num font-bold text-emerald">{tr('+{points} очк.', { points: q.points })}</span>
+                  {q.is_void ? <span className="text-red-300">{tt('аннулирован')}</span> : <LockClock lockAt={q.lock_at} className="text-[13px] !font-semibold" />}
                 </div>
               </header>
               <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-label={q.prompt}>
@@ -78,7 +61,7 @@ export function BonusQuestions({
                       disabled={locked}
                       onClick={() => setDraft((d) => ({ ...d, [q.id]: o.id }))}
                       className={clsx(
-                        'min-h-9 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-[12px] font-semibold transition sm:min-h-10 sm:rounded-md sm:px-3.5 sm:py-2 sm:text-sm',
+                        'press flex min-h-11 items-center gap-2 rounded-sm border px-3.5 text-[13px] font-semibold sm:text-[14px]',
                         chosen ? 'border-gold bg-gold/15 text-white' : 'border-line bg-ink text-fog hover:border-fog/40',
                         correct && 'border-emerald bg-emerald/15 text-emerald',
                         resolved && chosen && !correct && 'border-ruby bg-ruby/10 text-red-300',
@@ -86,16 +69,16 @@ export function BonusQuestions({
                       )}
                     >
                       {o.label}
-                      {correct && ' ✓'}
+                      {correct && <Glyph name="check" className="h-3.5 w-3.5" />}
                     </button>
                   );
                 })}
               </div>
-            </motion.section>
+            </section>
           );
         })}
       </div>
-      <div className="sticky bottom-0 mt-2 flex justify-end bg-gradient-to-t from-ink via-ink/90 to-transparent pt-2 sm:static sm:mt-4 sm:bg-none sm:pt-0">
+      <div className="sticky bottom-0 mt-3 flex justify-end border-t border-line bg-ink py-3">
         <Button
           disabled={!dirty || !canSave}
           loading={saving}

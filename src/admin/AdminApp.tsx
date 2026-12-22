@@ -40,7 +40,7 @@ export default function AdminApp() {
           </Link>
         </div>
         <div className="safe-x mx-auto hidden max-w-[1640px] pb-2 lg:block">
-          <SectionNav base="/admin" layoutKey="admin-m" />
+          <SectionNav base="/admin" />
         </div>
       </header>
       <main className="safe-x mx-auto max-w-[1640px] py-3 pb-[calc(64px+env(safe-area-inset-bottom))] sm:py-4 md:pb-[max(1rem,env(safe-area-inset-bottom))]">

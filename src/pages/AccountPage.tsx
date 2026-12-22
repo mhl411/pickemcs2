@@ -13,7 +13,6 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Button, Field, Loader, Tabs } from '../components/ui';
 import { Avatar, TierBadge } from '../components/club';
-import { UserIcon } from '../components/icons';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { FinanceHistoryView, PickemHistory, VERIFY_META, VerificationSteps, VerifyPill } from '../components/profile';
 import { ERROR_TEXT, PAYOUT_METHODS, TIER_META } from '../lib/constants';
@@ -60,11 +59,8 @@ export function AccountPage() {
   return (
     <div className="phone-fit gap-1.5 lg:gap-3">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
-        <div className="flex items-center gap-2">
-          <UserIcon className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
-          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl sm:font-normal sm:normal-case sm:tracking-normal">{tt('Аккаунт игрока')}</h1>
-        </div>
-        <span className="hidden text-xs text-mute sm:inline">{tt('История прогнозов, выплаты, подписка и привязки в одном месте')}</span>
+        <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Аккаунт игрока')}</h1>
+        <span className="hidden text-[13px] text-mute sm:inline">{tt('История прогнозов, выплаты, подписка и привязки в одном месте')}</span>
         <Button variant="ghost" size="sm" className="ml-auto max-md:h-7 max-md:px-2" onClick={() => api.signOut().then(() => nav('/tournaments'))}>{tt('Выйти')}</Button>
       </div>
 
@@ -72,7 +68,7 @@ export function AccountPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 lg:gap-3">
           <ProfileHeader a={a} tierColor={tier?.color} />
 
-          <section className="flex min-h-0 flex-1 flex-col rounded-md border border-line bg-[#11161F]">
+          <section className="flex min-h-0 flex-1 flex-col rounded-md border border-line bg-carbon">
             <Tabs<Tab>
               className="shrink-0 px-2 max-md:[&_button]:px-2.5 max-md:[&_button]:py-2 max-md:[&_button]:text-[12px]"
               value={tab}
@@ -115,7 +111,7 @@ export function AccountPage() {
 }
 
 function Count({ n }: { n: number }) {
-  return <span className="num rounded-sm bg-white/[0.06] px-1.5 text-[10px] text-mute">{n}</span>;
+  return <span className="num rounded-sm bg-white/[0.06] px-1.5 text-[11px] text-fog">{n}</span>;
 }
 
 function VerifyDot({ s }: { s: AccountSummary['verification']['status'] }) {
@@ -132,13 +128,12 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
   const kpis = [
     { k: tt('Точность Pick’Em'), v: a.career.accuracy_pct != null ? `${num(a.career.accuracy_pct, 1)}%` : '—', tone: 'text-white' },
     { k: tt('Всего выиграно'), v: money(a.wallet.lifetime_won_cents), tone: 'text-emerald' },
-    { k: tt('Место в сезоне'), v: a.season?.rank ? `#${a.season.rank}` : '—', sub: a.season?.rank ? tt('{num} очк. · из {players}', { num: num(a.season.points ?? 0, 1), players: a.season.players }) : tt('нет очков'), tone: 'text-gold' },
+    { k: tt('Место в сезоне'), v: a.season?.rank ? `#${a.season.rank}` : '—', sub: a.season?.rank ? tt('{num} очк. · из {players}', { num: num(a.season.points ?? 0, 1), players: a.season.players }) : tt('нет очков'), tone: 'text-white' },
     { k: tt('Турниров / идеальных'), v: `${a.career.tournaments} / ${a.career.perfect}`, sub: a.career.shields_used ? tt('защита: {shields_used}', { shields_used: a.career.shields_used }) : undefined, tone: 'text-white' },
   ];
   return (
     <section
-      className={clsx('relative shrink-0 overflow-hidden rounded-md border p-2.5 sm:p-4', a.tier === 'legend' ? 'border-gold/60' : 'border-[#2a3446]')}
-      style={{ background: 'linear-gradient(120deg, rgb(245 158 11 / 0.07), transparent 45%), #121824' }}
+      className={clsx('relative shrink-0 overflow-hidden rounded-md border bg-carbon p-2.5 sm:p-4', a.tier === 'legend' ? 'border-gold/60' : 'border-line')}
       aria-label={tt('Сводка профиля')}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-y-3">
@@ -159,15 +154,15 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
               <span className="num text-[11px] text-mute">{tr('{v} мес. подряд', { v: m?.streak_months ?? 0 })}</span>
               <VerifyPill status={a.verification.status} />
             </div>
-            <div className="mt-1 hidden font-mono text-[10px] tracking-[0.12em] text-[#56637a] sm:block">
+            <div className="num mt-1 hidden text-[12px] text-mute sm:block">
               ID {a.user_id.slice(0, 8).toUpperCase()}
               {a.created_at && <>{tr(' · в клубе с {created_at}', { created_at: dateShort(a.created_at) })}</>}
             </div>
           </div>
         </div>
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line sm:max-w-md sm:ml-auto">
-          <div className="bg-[#0b0f17] px-2.5 py-1.5 sm:px-3 sm:py-2">
-            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">Major Club Pass</div>
+        <div className="grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line max-sm:basis-full sm:ml-auto sm:max-w-md sm:flex-1">
+          <div className="bg-ink px-2.5 py-1.5 sm:px-3 sm:py-2">
+            <div className="text-[12px] font-semibold text-mute">Major Club Pass</div>
             <div className={clsx('text-sm font-bold', active ? 'text-white' : 'text-fog')} style={active && tierColor ? { color: tierColor } : undefined}>
               {a.plan ? `${money(a.plan.price_cents, a.plan.currency)} / ${periodShort(a.plan)}` : tt('Подписка')}
             </div>
@@ -176,8 +171,8 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
               {active ? tt('Управлять подпиской') : tt('Подключить')}
             </Link>
           </div>
-          <Link to="/payouts" className="bg-[#0b0f17] px-2.5 py-1.5 transition-colors hover:bg-[#121824] sm:px-3 sm:py-2">
-            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-mute">{tt('Доступно к выводу')}</div>
+          <Link to="/payouts" className="bg-ink px-2.5 py-1.5 transition-colors hover:bg-carbon sm:px-3 sm:py-2">
+            <div className="text-[12px] font-semibold text-mute">{tt('Доступно к выводу')}</div>
             <div className="num text-[15px] font-bold leading-tight text-emerald sm:text-lg">{money(a.wallet.available_cents)}</div>
             <div className="text-[11px] text-mute">{tr('в заявках {held_cents}', { held_cents: money(a.wallet.held_cents) })}</div>
           </Link>
@@ -185,10 +180,10 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
       </div>
       <dl className="mt-2 grid grid-cols-4 gap-px overflow-hidden rounded border border-line bg-line sm:mt-3">
         {kpis.map((x) => (
-          <div key={x.k} className="min-w-0 bg-[#0b0f17] px-1.5 py-1 sm:px-3 sm:py-2">
-            <dt className="truncate text-[9px] font-bold uppercase tracking-[0.1em] text-mute sm:tracking-[0.14em]">{x.k}</dt>
+          <div key={x.k} className="min-w-0 bg-ink px-1.5 py-1 sm:px-3 sm:py-2">
+            <dt className="truncate text-[12px] text-mute">{x.k}</dt>
             <dd className={clsx('num truncate text-[13px] font-bold leading-tight sm:text-lg', x.tone)}>{x.v}</dd>
-            {x.sub && <dd className="hidden truncate text-[10px] text-mute sm:block">{x.sub}</dd>}
+            {x.sub && <dd className="hidden truncate text-[11px] text-mute sm:block">{x.sub}</dd>}
           </div>
         ))}
       </dl>
@@ -236,7 +231,7 @@ function SecurityPanel({
       <div className="space-y-3">
         <div className="rounded border border-line bg-ink/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="label text-gold">{tt('Проверка аккаунта')}</div>
+            <div className="text-[15px] font-semibold text-white">{tt('Проверка аккаунта')}</div>
             <VerifyPill status={v.status} />
           </div>
           <p className="mt-1 text-xs text-mute">{VERIFY_META[v.status].hint}</p>

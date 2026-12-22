@@ -31,7 +31,7 @@ export function MySubscriptionPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-line bg-[#121824] p-3">
+      <div className="rounded-md border border-line bg-carbon p-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-display text-lg font-semibold uppercase tracking-[0.03em] text-white">{PLAN_LABEL[sub.plan]()}</span>
           {sub.hasProBadge && <ProBadge />}
@@ -66,27 +66,27 @@ export function MySubscriptionPanel() {
       </div>
 
       {sub.hasProAccess ? (
-        <div className="rounded-md border border-[#10B981]/30 bg-[#0f1a18] p-3 text-[13px]">
+        <div className="rounded-md border border-emerald/30 bg-[#0f1a18] p-3 text-[13px]">
           <div className="flex items-center gap-2 text-white">
             {tt('Страховка пика в этом сезоне:')}
             <b className="num">{Math.max(0, sub.insuranceLimit - sub.insuranceUsedCount)} / {sub.insuranceLimit}</b>
           </div>
           {st?.insurance_log.length ? (
-            <ul className="mt-1.5 space-y-0.5 text-[12px] text-[#10B981]">
+            <ul className="mt-1.5 space-y-0.5 text-[12px] text-emerald">
               {st.insurance_log.map((x) => (
                 <li key={x.id}>{tt('Страховка применена: {t} · {s}, {d}', { t: x.tournament, s: x.stage, d: dateShort(x.used_at) })}</li>
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-[12px] text-[#9CA3AF]">{tt('Используйте её в турнире: кнопка «Pro» → «Страховка пика», когда этап уже закрыт.')}</p>
+            <p className="mt-1 text-[12px] text-fog">{tt('Используйте её в турнире: кнопка «Pro» → «Страховка пика», когда этап уже закрыт.')}</p>
           )}
         </div>
       ) : (
-        <div className="rounded-md border border-line bg-[#121824] p-3">
+        <div className="rounded-md border border-line bg-carbon p-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
             {tt('Что даёт Pro')} <ProBadge />
           </div>
-          <ul className="mt-1.5 space-y-1 text-[12px] text-[#9CA3AF]">
+          <ul className="mt-1.5 space-y-1 text-[12px] text-fog">
             {proFeatures().map((f) => (
               <li key={f}>· {f}</li>
             ))}
@@ -94,10 +94,10 @@ export function MySubscriptionPanel() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-[#121824] p-3 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-carbon p-3 text-[13px]">
         <span className="text-white">{tt('Поддержка')}</span>
         {sub.hasProAccess && (
-          <span className="rounded-sm border border-[#10B981]/60 px-1.5 py-px text-[11px] font-semibold text-[#10B981]">{tt('Приоритетная поддержка')}</span>
+          <span className="rounded-sm border border-emerald/60 px-1.5 py-px text-[11px] font-semibold text-emerald">{tt('Приоритетная поддержка')}</span>
         )}
         <Link to="/support" className="ms-auto text-[12px] text-gold underline-offset-2 hover:underline">
           {tt('Написать в поддержку')}

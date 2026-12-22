@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Glyph } from './icons';
 import { t as tt } from '../i18n';
 
 type Variant = 'gold' | 'ghost' | 'danger' | 'emerald' | 'outline';
@@ -18,8 +19,9 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={clsx(
-        'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded font-display font-semibold uppercase tracking-[0.06em] transition',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45',
+        'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded font-display font-semibold uppercase tracking-[0.04em] press',
+        'disabled:cursor-not-allowed',
+        variant === 'gold' ? 'disabled:bg-steel disabled:text-mute' : 'disabled:opacity-45',
         size === 'sm' && 'h-9 px-3 text-xs',
         size === 'md' && 'h-11 px-5 text-sm',
         size === 'lg' && 'h-13 px-7 text-base',
@@ -28,7 +30,7 @@ export function Button({
         variant === 'emerald' && 'bg-emerald text-ink hover:brightness-110',
         variant === 'danger' && 'border border-ruby/50 bg-ruby/10 text-red-300 hover:bg-ruby/20',
         variant === 'ghost' && 'text-fog hover:bg-white/5',
-        variant === 'outline' && 'border border-line-2 bg-carbon-2 text-fog hover:border-gold/60 hover:text-white',
+        variant === 'outline' && 'border border-line-2 bg-carbon-2 text-fog hover:border-fog/50 hover:text-white',
         className,
       )}
     >
@@ -55,7 +57,7 @@ export function Badge({ children, className }: { children: ReactNode; className?
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-2 py-0.5 text-[11px] font-semibold',
         className ?? 'border-line bg-carbon-2 text-mute',
       )}
     >
@@ -69,7 +71,7 @@ export function SectionTitle({ kicker, title, right }: { kicker?: string; title:
     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 items-baseline gap-3">
         <h2 className="font-display text-xl leading-none text-white sm:text-2xl">{title}</h2>
-        {kicker && <div className="label hidden truncate text-gold sm:block">{kicker}</div>}
+        {kicker && <div className="hidden truncate text-[13px] text-mute sm:block">{kicker}</div>}
       </div>
       {right}
     </div>
@@ -80,14 +82,14 @@ export function Loader({ label = tt('Загрузка…') }: { label?: string }
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-mute">
       <Spinner />
-      <span className="label">{label}</span>
+      <span className="text-[13px]">{label}</span>
     </div>
   );
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="grid-glow rounded-md border border-dashed border-line px-6 py-12 text-center">
+    <div className="rounded-md border border-dashed border-line-2 px-6 py-12 text-center">
       <div className="font-display text-lg text-fog">{title}</div>
       {children && <div className="mt-2 text-sm text-mute">{children}</div>}
     </div>
@@ -156,25 +158,26 @@ export function Modal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           onMouseDown={(e) => e.target === e.currentTarget && onClose()}
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 30, opacity: 0 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 320 }}
+            initial={{ transform: 'translateY(24px)', opacity: 0 }}
+            animate={{ transform: 'translateY(0px)', opacity: 1 }}
+            exit={{ transform: 'translateY(12px)', opacity: 0, transition: { duration: 0.16 } }}
+            transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
             className={clsx(
-              'panel tac-corners max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-5 safe-bottom sm:rounded-b-[14px] sm:p-6',
+              'panel tac-corners max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-5 safe-bottom sm:rounded-b-md sm:p-6',
               wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
             )}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <h3 className="font-display text-lg text-white">{title}</h3>
-              <button onClick={onClose} className="-mr-2 -mt-1 rounded-lg p-2 text-mute hover:bg-white/5 hover:text-white" aria-label={tt('Закрыть')}>
-                ✕
+              <button onClick={onClose} className="press -mr-2 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-sm text-mute hover:bg-white/5 hover:text-white" aria-label={tt('Закрыть')}>
+                <Glyph name="close" className="h-5 w-5" />
               </button>
             </div>
             {children}
@@ -209,9 +212,7 @@ export function Tabs<K extends string>({
             value === it.key ? 'text-white' : 'text-mute hover:text-fog',
           )}
         >
-          {value === it.key && (
-            <motion.span layoutId={`tabs-${items.map((i) => i.key).join('')}`} className="absolute inset-x-1 -bottom-px h-0.5 bg-gold" />
-          )}
+          {value === it.key && <span className="absolute inset-x-1 -bottom-px h-0.5 bg-gold" />}
           <span className="relative">{it.label}</span>
           {it.badge != null && <span className="relative">{it.badge}</span>}
         </button>

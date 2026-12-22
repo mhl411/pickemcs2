@@ -16,14 +16,14 @@ import { t as tt } from '../../i18n';
 export type SeasonView = 'all' | 'pro' | 'leagues';
 
 /** Переключатель «Общий рейтинг | Лидерборд Pro | Лиги» */
-export function SeasonViewSwitch({ value, onChange, compact }: { value: SeasonView; onChange: (v: SeasonView) => void; compact?: boolean }) {
+export function SeasonViewSwitch({ value, onChange }: { value: SeasonView; onChange: (v: SeasonView) => void }) {
   const items: { key: SeasonView; label: string }[] = [
     { key: 'all', label: tt('Общий рейтинг') },
     { key: 'pro', label: tt('Лидерборд Pro') },
     { key: 'leagues', label: tt('Мои лиги') },
   ];
   return (
-    <div className={clsx('grid shrink-0 grid-cols-3 gap-1 rounded-md border border-line bg-[#0b0f17] p-0.5', !compact && 'min-w-[360px]')} role="tablist">
+    <div className={'grid w-full shrink-0 grid-cols-3 rounded-sm border border-line bg-carbon p-0.5 sm:w-auto sm:min-w-[360px]'} role="tablist">
       {items.map((it) => (
         <button
           key={it.key}
@@ -31,9 +31,8 @@ export function SeasonViewSwitch({ value, onChange, compact }: { value: SeasonVi
           aria-selected={value === it.key}
           onClick={() => onChange(it.key)}
           className={clsx(
-            'truncate whitespace-nowrap rounded-[5px] px-2 font-semibold transition-colors',
-            compact ? 'h-8 text-[12px]' : 'h-8 text-[13px]',
-            value === it.key ? (it.key === 'pro' ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-white/[0.06] text-white') : 'text-mute hover:text-fog',
+            'press h-9 truncate whitespace-nowrap rounded-sm px-2 text-[13px] font-semibold',
+            value === it.key ? 'bg-steel text-white' : 'text-mute hover:text-fog',
           )}
         >
           {it.label}
@@ -54,7 +53,7 @@ export function ProBoard({ seasonId, compact }: { seasonId: string; compact?: bo
 
   const table = (
     <div className="overflow-hidden rounded border border-line bg-carbon">
-      <div className="grid grid-cols-[32px_minmax(0,1fr)_64px_64px] gap-2 border-b border-line bg-[#0b0f17] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-mute">
+      <div className="grid grid-cols-[32px_minmax(0,1fr)_64px_64px] gap-2 border-b border-line bg-ink px-3 py-1.5 text-[12px] text-mute">
         <span>#</span>
         <span>{tt('Прогнозист')}</span>
         <span className="text-end">{tt('Точность')}</span>
@@ -64,7 +63,7 @@ export function ProBoard({ seasonId, compact }: { seasonId: string; compact?: bo
         <div className="p-4 text-center text-[13px] text-mute">{tt('Игроки Pro появятся в таблице после расчёта турниров сезона.')}</div>
       ) : (
         rows.map((r) => (
-          <div key={r.user_id} className={clsx('grid grid-cols-[32px_minmax(0,1fr)_64px_64px] items-center gap-2 border-b border-line/50 px-3 py-1.5 text-[13px] last:border-0', session?.userId === r.user_id && 'bg-[#10B981]/10')}>
+          <div key={r.user_id} className={clsx('grid grid-cols-[32px_minmax(0,1fr)_64px_64px] items-center gap-2 border-b border-line/50 px-3 py-1.5 text-[13px] last:border-0', session?.userId === r.user_id && 'bg-emerald/10')}>
             <span className="num font-bold text-fog">{r.rank}</span>
             <span className="flex min-w-0 items-center gap-2">
               {!compact && <Avatar name={r.username} gold={r.gold_frame} size={24} />}
@@ -97,13 +96,13 @@ export function ProBoard({ seasonId, compact }: { seasonId: string; compact?: bo
         <span className="text-[13px] text-fog">
           {me ? (
             <>
-              {tt('Ваше место:')} <b className="num text-white">#{me.rank}</b> · <span className="num text-[#10B981]">{tt('{p} очк.', { p: num(me.points, 1) })}</span>
+              {tt('Ваше место:')} <b className="num text-white">#{me.rank}</b> · <span className="num text-emerald">{tt('{p} очк.', { p: num(me.points, 1) })}</span>
             </>
           ) : (
             tt('Вы появитесь в таблице после расчёта первого турнира сезона.')
           )}
         </span>
-        <span className="w-full text-[12px] text-[#9CA3AF]">{prize_note ? tt('Награды Pro: {note}', { note: prize_note }) : tt('Отдельные награды Pro на этот сезон администратор ещё не объявил.')}</span>
+        <span className="w-full text-[12px] text-fog">{prize_note ? tt('Награды Pro: {note}', { note: prize_note }) : tt('Отдельные награды Pro на этот сезон администратор ещё не объявил.')}</span>
       </Panel>
       {table}
     </div>
@@ -170,13 +169,13 @@ export function LeaguesPanel({ compact }: { compact?: boolean }) {
       <div className={clsx('grid gap-2.5', !compact && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]')}>
         <Panel className="space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="label text-gold">{tt('Мои лиги')}</span>
+            <span className="text-[15px] font-semibold text-white">{tt('Мои лиги')}</span>
             <span className="num text-[12px] text-mute">{sub.hasProAccess ? tt('создано {n} · без лимита', { n: owned }) : tt('создано {n} из {max}', { n: owned, max })}</span>
           </div>
           {createBlock}
         </Panel>
         <Panel className="space-y-2 p-3">
-          <span className="label text-gold">{tt('Вступить по коду')}</span>
+          <span className="text-[15px] font-semibold text-white">{tt('Вступить по коду')}</span>
           <div className="flex gap-2">
             <input className="field h-10 flex-1 uppercase" maxLength={12} placeholder="AB12CD34" value={code} onChange={(e) => setCode(e.target.value)} aria-label={tt('Код приглашения')} />
             <Button disabled={code.trim().length < 6} loading={busy} onClick={join}>
@@ -193,7 +192,7 @@ export function LeaguesPanel({ compact }: { compact?: boolean }) {
       ) : (
         <div className="space-y-1.5">
           {leagues.data.map((l) => (
-            <div key={l.id} className="rounded-md border border-line bg-[#121824]">
+            <div key={l.id} className="rounded-md border border-line bg-carbon-2">
               <button type="button" onClick={() => setOpen(open === l.id ? null : l.id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-start" aria-expanded={open === l.id}>
                 <span className="font-semibold text-white">{l.name}</span>
                 <span className="text-[12px] text-mute">
@@ -290,7 +289,7 @@ function CreateLeague({ open, onClose, onCreated }: { open: boolean; onClose: ()
             </Field>
           </>
         ) : (
-          <p className="flex items-center gap-1.5 text-[12px] text-[#9CA3AF]">
+          <p className="flex items-center gap-1.5 text-[12px] text-fog">
             <ProBadge /> {tt('Открытые лиги и своя система очков — на тарифе Pro.')}
           </p>
         )}

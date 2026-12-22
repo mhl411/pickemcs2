@@ -7,15 +7,15 @@ import { t as tt } from '../i18n';
 export function TierBadge({ tier, size = 'sm' }: { tier: TenureTier | null | undefined; size?: 'sm' | 'md' }) {
   if (!tier) {
     return (
-      <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-mute">{tt('Без клуба')}</span>
+      <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-line px-2 py-0.5 text-[12px] font-semibold text-mute">{tt('Без клуба')}</span>
     );
   }
   const m = TIER_META[tier];
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border font-bold uppercase tracking-[0.1em]',
-        size === 'sm' ? 'py-0.5 pl-0.5 pr-2 text-[10px]' : 'py-1 pl-1 pr-3 text-xs',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border font-semibold',
+        size === 'sm' ? 'py-0.5 pl-0.5 pr-2 text-[12px]' : 'py-1 pl-1 pr-3 text-[13px]',
       )}
       style={{ color: m.color, borderColor: `${m.color}55`, background: `${m.color}10` }}
     >

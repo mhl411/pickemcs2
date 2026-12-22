@@ -19,12 +19,12 @@ export function SupportPanel() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-3 py-1">
       <div>
-        <h1 className="font-display text-xl font-semibold uppercase tracking-[0.03em] text-white sm:text-2xl">{tt('Поддержка')}</h1>
-        <p className="mt-1 text-[13px] leading-relaxed text-[#9CA3AF]">{tt('Онлайн-чат с оператором. Если оператора нет на линии, ответ придёт сюда и на вашу почту.')}</p>
+        <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px]">{tt('Поддержка')}</h1>
+        <p className="mt-1 text-[13px] leading-relaxed text-fog">{tt('Онлайн-чат с оператором. Если оператора нет на линии, ответ придёт сюда и на вашу почту.')}</p>
       </div>
       <ChatView chat={chat} inline />
       {session && (chat.tickets?.length ?? 0) > 1 && (
-        <details className="rounded-md border border-line bg-[#121824] px-3 py-2">
+        <details className="rounded-md border border-line bg-carbon px-3 py-2">
           <summary className="cursor-pointer text-[13px] font-semibold text-fog">{tt('История обращений')}</summary>
           <div className="mt-2">
             <SupportDesk hideCreate />

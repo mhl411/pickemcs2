@@ -17,7 +17,7 @@ export function SiteFooter({ base = '' }: { base?: string }) {
     [`${base}/support`, tt('Поддержка')],
   ];
   return (
-    <footer className="safe-x shrink-0 border-t border-line bg-[#0b0f17]">
+    <footer className="safe-x shrink-0 border-t border-line bg-ink">
       <div className="mx-auto flex max-w-[1640px] items-center gap-x-3 overflow-x-auto whitespace-nowrap py-1 text-[11px] text-mute no-scrollbar lg:gap-x-4 lg:text-[12px]">
         {links.map(([to, label]) => (
           <Link key={to} to={to} className="inline-flex h-7 items-center hover:text-white">
@@ -27,7 +27,7 @@ export function SiteFooter({ base = '' }: { base?: string }) {
         <button type="button" onClick={openConsentSettings} className="inline-flex h-7 items-center hover:text-white">
           {tt('Настройки cookie')}
         </button>
-        <span className="ml-auto hidden text-[#56637a] md:inline">{tt('Независимый фан-проект. Не связан с Valve; Counter-Strike — товарный знак Valve Corporation.')}</span>
+        <span className="ml-auto hidden text-mute md:inline">{tt('Независимый фан-проект. Не связан с Valve; Counter-Strike — товарный знак Valve Corporation.')}</span>
       </div>
     </footer>
   );

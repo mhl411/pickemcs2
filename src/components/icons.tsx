@@ -53,6 +53,32 @@ export function SectionIcon({ name, className }: { name: SectionKey | 'payment';
   );
 }
 
+export type GlyphName = 'check' | 'close' | 'arrow' | 'refresh' | 'info' | 'lock' | 'unlock' | 'share' | 'chevron' | 'shield' | 'help' | 'warn';
+
+const GLYPHS: Record<GlyphName, string> = {
+  check: 'm5 12.5 4.5 4.5L19 7.5',
+  close: 'M6 6l12 12M18 6 6 18',
+  arrow: 'M5 12h13M13 6l6 6-6 6',
+  refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9M20 4v5h-5',
+  info: 'M12 11v6M12 7.2v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
+  unlock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 7.6-1.7',
+  share: 'M12 15V4M8 7.5 12 3.5l4 4M5 12v8h14v-8',
+  chevron: 'm6 9 6 6 6-6',
+  shield: 'M12 3 19 6v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6ZM8.8 12.2l2.3 2.3 4.2-4.6',
+  help: 'M9 9.2A3 3 0 1 1 13.2 12c-.8.4-1.2 1-1.2 1.9v.4M12 17.6v.1',
+  warn: 'M12 4 21 19.5H3ZM12 10v4.5M12 16.8v.1',
+};
+
+/** Служебные знаки интерфейса одним штрихом — вместо символов ✓ ✕ ▸ ↻ из шрифта */
+export function Glyph({ name, className }: { name: GlyphName; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className ?? 'h-4 w-4'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden>
+      <path d={GLYPHS[name]} />
+    </svg>
+  );
+}
+
 export function UserIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className ?? 'h-4 w-4'} fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
@@ -60,4 +86,9 @@ export function UserIcon({ className }: { className?: string }) {
       <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
     </svg>
   );
+}
+
+/** Пункт проверки: выполнено — галочка, нет — пустой круг */
+export function CheckMark({ ok }: { ok: boolean }) {
+  return ok ? <Glyph name="check" className="h-3.5 w-3.5 shrink-0" /> : <span className="mx-px h-3 w-3 shrink-0 rounded-full border border-current" aria-hidden />;
 }

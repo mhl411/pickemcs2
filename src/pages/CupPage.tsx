@@ -5,9 +5,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
-import { useMediaQuery } from '../hooks/useMediaQuery';
-import { Empty, Loader, Panel } from '../components/ui';
-import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
+import { Glyph } from '../components/icons';
+import { Empty, Loader } from '../components/ui';
 import { dateShort, money } from '../lib/format';
 import { quarterProgress, quarterShare } from '../lib/quarter';
 import type { QuarterDraw, QuarterInfo, QuarterMe, QuarterPhase } from '../lib/types';
@@ -24,10 +23,10 @@ function useNow(ms = 1000) {
 }
 
 const PHASE: Record<QuarterPhase, { get label(): string; tone: string }> = {
-  upcoming: { get label() { return tt('Скоро старт'); }, tone: 'border-sky/50 bg-sky/10 text-sky' },
-  active: { get label() { return tt('Идёт квартал'); }, tone: 'border-emerald/50 bg-emerald/10 text-emerald' },
-  closed: { get label() { return tt('Ждёт розыгрыша'); }, tone: 'border-gold/50 bg-gold/10 text-gold' },
-  settled: { get label() { return tt('Разыгран'); }, tone: 'border-line-2 bg-white/5 text-fog' },
+  upcoming: { get label() { return tt('Скоро старт'); }, tone: 'text-sky' },
+  active: { get label() { return tt('Идёт квартал'); }, tone: 'text-emerald' },
+  closed: { get label() { return tt('Ждёт розыгрыша'); }, tone: 'text-gold' },
+  settled: { get label() { return tt('Разыгран'); }, tone: 'text-fog' },
 };
 
 /** Последний день окна [start, end) для подписи дат */
@@ -37,7 +36,6 @@ export function CupPage() {
   useSeo({ kind: 'cup' });
   const { session } = useApp();
   const info = useAsync(() => api.getQuarterDraw(), [session?.userId]);
-  const phone = useMediaQuery('(max-width: 1023px)');
 
   if (info.loading && !info.data) return <Loader />;
   const d = info.data?.draw;
@@ -48,132 +46,102 @@ export function CupPage() {
   const share0 = quarterShare(d.pool_cents, d.weight_zero, d.total_weight || d.weight_zero);
   const share1 = quarterShare(d.pool_cents, d.weight_one, d.total_weight || d.weight_one);
 
-  const briefing = (
-    <Briefing
-      title={tt('Зачем играть за Кубок')}
-      headline={<>{tr('Фонд {v} · 0–1 ошибка за квартал', { v: <b className="num text-gold">{money(d.pool_cents)}</b> })}</>}
-      points={[
-        <>{tt('Раз в 3 месяца платформа разыгрывает $10 000 среди VIP-игроков — сверх призов турниров и сезона.')}</>,
-        <>{tr('Хватит <0>одного</0> турнира за квартал на 0 или 1 ошибку.', {}, [<b className="text-white" />])}</>,
-        <>{tr('<0>«Защита от 1 ошибки»</0> (стаж 4+ мес.) помогает попасть в претенденты.', {}, [<b className="text-sky" />])}</>,
-      ]}
-      reward={
-        <>
-          <RewardRow label={tt('Фонд квартала')} value={money(d.pool_cents)} accent />
-          <RewardRow label={tr('0 ошибок · {w} доли', { w: d.weight_zero })} value={tr('≈ {v}', { v: money(share0) })} />
-          <RewardRow label={tr('1 ошибка · {w} доля', { w: d.weight_one })} value={tr('≈ {v}', { v: money(share1) })} />
-          <RewardRow label={tt('Нет претендентов')} value={tt('→ следующий квартал')} />
-        </>
-      }
-    />
-  );
-
   return (
-    <div className="phone-fit">
-      <BriefingLayout fit briefing={briefing}>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 lg:gap-3">
-          <Hero d={d} me={me} compact={phone} share0={share0} share1={share1} />
-          <div className="phone-scroll grid grid-cols-1 content-start gap-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-3">
-            <Checklist me={me} signedIn={!!session} d={d} />
-            <div className="flex min-w-0 flex-col gap-2 lg:gap-3">
-              <Rules d={d} />
-              <LastDraw last={info.data?.last ?? null} />
-            </div>
+    <div className="pb-12 lg:pt-2">
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:gap-y-14">
+        <Hero d={d} />
+        <div className="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Contenders d={d} me={me} share0={share0} share1={share1} />
+          <div className="min-w-0 max-lg:order-last lg:mt-10">
+            <Rules d={d} />
+            <LastDraw last={info.data?.last ?? null} />
           </div>
         </div>
-      </BriefingLayout>
+        <Checklist me={me} signedIn={!!session} d={d} />
+      </div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- герой: фонд, срок, претенденты
-function Hero({ d, me, compact, share0, share1 }: { d: QuarterDraw; me: QuarterMe | null; compact: boolean; share0: number; share1: number }) {
+// ---------------------------------------------------------------- фонд и срок квартала
+function Hero({ d }: { d: QuarterDraw }) {
   const now = useNow();
   const target = d.phase === 'upcoming' ? d.starts_at : d.ends_at;
   const left = Math.max(0, Date.parse(target) - now);
   const p = quarterProgress(d.starts_at, d.ends_at, now);
-  const contenders = d.zero_count + d.one_count;
-
   return (
-    <section
-      className="relative shrink-0 overflow-hidden rounded-md border border-gold/30 bg-[#0f141d]"
-      style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgb(245 158 11 / 0.16), transparent 55%), linear-gradient(180deg, #121925, #0d121a)' }}
-    >
-      {/* геометрия трофея на фоне */}
-      <Trophy className="pointer-events-none absolute -right-4 top-1/2 h-[150%] -translate-y-1/2 text-gold opacity-[0.08] lg:right-6 lg:h-[120%] lg:opacity-[0.12]" />
-      <div className="relative grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:gap-5 lg:p-5">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">{tt('Кубок $10 000 · {title}', { title: d.title })}</h1>
-            <span className={clsx('rounded-sm border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]', PHASE[d.phase].tone)}>{PHASE[d.phase].label}</span>
-          </div>
-          <div className="mt-1 flex items-end gap-3">
-            <div
-              className={clsx('num font-display font-bold leading-none tracking-tight', compact ? 'text-[44px]' : 'text-[64px] xl:text-[72px]')}
-              style={{ background: 'linear-gradient(180deg, #FFE9A8 0%, #F5C451 45%, #C98A12 100%)', WebkitBackgroundClip: 'text', color: 'transparent' }}
-            >
-              {money(d.pool_cents)}
-            </div>
-            {d.carryover_in_cents > 0 && (
-              <span className="num mb-1.5 rounded-sm border border-gold/40 px-1.5 py-0.5 text-[11px] font-bold text-gold">{tr('вкл. перенос {v}', { v: money(d.carryover_in_cents) })}</span>
-            )}
-          </div>
-          <div className="mt-1 text-[12px] text-fog sm:text-[13px]">
-            {tr('Квартальный фонд для VIP-игроков с <0>0</0> или <1>1</1> ошибкой · {from} — {to}', { from: dateShort(d.starts_at), to: dateShort(lastDay(d.ends_at)) }, [<b className="text-gold" />, <b className="text-emerald" />])}
-          </div>
+    <section className="min-w-0">
+      <h1 className="font-display text-[22px] leading-tight text-white lg:text-[30px]">{tt('Кубок $10 000 · {title}', { title: d.title })}</h1>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="num font-display text-[64px] font-bold leading-[0.95] text-gold sm:text-[96px] xl:text-[128px]">{money(d.pool_cents)}</span>
+        {d.carryover_in_cents > 0 && <span className="num text-[14px] text-fog">{tr('вкл. перенос {v}', { v: money(d.carryover_in_cents) })}</span>}
+      </div>
+      <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-fog lg:text-[16px]">
+        {tr('Квартальный фонд для VIP-игроков с <0>0</0> или <1>1</1> ошибкой · {from} — {to}', { from: dateShort(d.starts_at), to: dateShort(lastDay(d.ends_at)) }, [<b className="text-white" />, <b className="text-white" />])}
+      </p>
 
-          {/* срок квартала */}
-          <div className="mt-2.5 lg:mt-4">
-            <div className="flex items-baseline justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-mute">
-              <span>
-                {d.phase === 'upcoming' ? tt('До старта квартала') : d.phase === 'active' ? tt('До финала квартала') : d.phase === 'closed' ? tt('Квартал завершён — идёт розыгрыш') : tr('Разыгран {date}', { date: dateShort(d.settled_at) })}
-              </span>
-              <span className="num normal-case tracking-normal text-fog">{Math.round(p * 100)}%</span>
-            </div>
-            {(d.phase === 'upcoming' || d.phase === 'active') && <Countdown ms={left} compact={compact} />}
-            <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-              <div className="h-full rounded-full bg-gradient-to-r from-gold/70 to-gold" style={{ width: `${p * 100}%` }} />
-              {[1 / 3, 2 / 3].map((x) => (
-                <span key={x} className="absolute top-0 h-full w-px bg-[#0d121a]" style={{ left: `${x * 100}%` }} />
-              ))}
-            </div>
-            <div className="mt-1 grid grid-cols-3 text-[10px] uppercase tracking-[0.1em] text-mute">
-              <span>{tr('Месяц {n}', { n: 1 })}</span>
-              <span className="text-center">{tr('Месяц {n}', { n: 2 })}</span>
-              <span className="text-right">{tr('Месяц {n}', { n: 3 })}</span>
-            </div>
-          </div>
+      <div className="mt-6 lg:mt-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <span className={clsx('text-[14px] font-semibold', PHASE[d.phase].tone)}>
+            {d.phase === 'upcoming' ? tt('До старта квартала') : d.phase === 'active' ? tt('До финала квартала') : d.phase === 'closed' ? tt('Квартал завершён — идёт розыгрыш') : tr('Разыгран {date}', { date: dateShort(d.settled_at) })}
+          </span>
+          {(d.phase === 'upcoming' || d.phase === 'active') && <Countdown ms={left} />}
         </div>
-
-        {/* претенденты */}
-        <div className="grid min-w-0 grid-cols-3 gap-1.5 lg:grid-cols-1 lg:content-center lg:gap-2">
-          <Contender tone="gold" label={tt('0 ошибок')} count={d.zero_count} sub={tr('×{w} · ≈ {v}', { w: d.weight_zero, v: money(share0) })} compact={compact} />
-          <Contender tone="emerald" label={tt('1 ошибка')} count={d.one_count} sub={tr('×{w} · ≈ {v}', { w: d.weight_one, v: money(share1) })} compact={compact} />
-          <div className={clsx('flex min-w-0 flex-col justify-center rounded border px-2.5 py-1.5', me?.qualified ? 'border-emerald/60 bg-emerald/10' : 'border-line bg-black/20')}>
-            <span className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-mute">{me?.qualified ? tt('Вы в розыгрыше') : compact ? tt('Всего') : tt('Претендентов')}</span>
-            <span className={clsx('num font-bold', compact ? 'text-[18px]' : 'text-[22px]', me?.qualified ? 'text-emerald' : 'text-white')}>
-              {me?.qualified ? tr('≈ {v}', { v: money(me.est_share_cents) }) : contenders}
-            </span>
-          </div>
+        <div className="mt-3 grid grid-cols-3 gap-1">
+          {[0, 1, 2].map((m) => (
+            <div key={m}>
+              <div className="h-2 overflow-hidden rounded-[2px] bg-line-2">
+                <div className="h-full bg-gold" style={{ width: `${Math.min(1, Math.max(0, p * 3 - m)) * 100}%` }} />
+              </div>
+              <div className="mt-2 text-[13px] text-mute">{tr('Месяц {n}', { n: m + 1 })}</div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-function Contender({ tone, label, count, sub, compact }: { tone: 'gold' | 'emerald'; label: string; count: number; sub: ReactNode; compact: boolean }) {
+/** Сколько игроков уже претендуют и сколько придётся на каждого при текущем составе */
+function Contenders({ d, me, share0, share1 }: { d: QuarterDraw; me: QuarterMe | null; share0: number; share1: number }) {
+  const rows = [
+    { label: tt('0 ошибок'), n: d.zero_count, w: d.weight_zero, v: share0, tone: 'text-gold' },
+    { label: tt('1 ошибка'), n: d.one_count, w: d.weight_one, v: share1, tone: 'text-white' },
+  ];
   return (
-    <div className={clsx('flex min-w-0 items-center justify-between gap-2 rounded border px-2.5 py-1.5', tone === 'gold' ? 'border-gold/40 bg-gold/[0.06]' : 'border-emerald/40 bg-emerald/[0.06]')}>
-      <div className="min-w-0">
-        <div className={clsx('truncate text-[10px] font-bold uppercase tracking-[0.12em]', tone === 'gold' ? 'text-gold' : 'text-emerald')}>{label}</div>
-        <div className="num hidden truncate text-[10px] text-mute sm:block lg:text-[11px]">{sub}</div>
-      </div>
-      <span className={clsx('num shrink-0 font-bold text-white', compact ? 'text-[18px]' : 'text-[24px]')}>{count}</span>
-    </div>
+    <section className="panel tac-corners self-start p-4 lg:p-5">
+      <h2 className="font-display text-[17px] text-white">{tt('Претендентов')}: <span className="num">{d.zero_count + d.one_count}</span></h2>
+      <table className="mt-3 w-full text-[14px]">
+        <thead>
+          <tr className="border-b border-line text-[12px] text-mute">
+            <th className="py-2 text-left font-normal">{tt('Результат')}</th>
+            <th className="py-2 text-right font-normal">{tt('Игроков')}</th>
+            <th className="py-2 text-right font-normal">{tt('Вес доли')}</th>
+            <th className="py-2 text-right font-normal">{tt('На игрока')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label} className="border-b border-line last:border-0">
+              <th scope="row" className="py-3 text-left font-semibold text-white">{r.label}</th>
+              <td className="num py-3 text-right text-fog">{r.n}</td>
+              <td className="num py-3 text-right text-fog">×{r.w}</td>
+              <td className={clsx('num py-3 text-right font-bold', r.tone)}>{tr('≈ {v}', { v: money(r.v) })}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {me?.qualified && (
+        <p className="mt-3 flex gap-2 border-t border-line pt-4 text-[14px] leading-snug text-emerald">
+          <Glyph name="check" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{tr('Вы в претендентах: сейчас ваша доля ≈ <0>{v}</0>. Итог зафиксируется после финала квартала.', { v: money(me.est_share_cents) }, [<b className="num" />])}</span>
+        </p>
+      )}
+    </section>
   );
 }
 
-function Countdown({ ms, compact }: { ms: number; compact: boolean }) {
+function Countdown({ ms }: { ms: number }) {
   const s = Math.floor(ms / 1000);
   const parts: [number, string][] = [
     [Math.floor(s / 86400), tt('д')],
@@ -182,14 +150,14 @@ function Countdown({ ms, compact }: { ms: number; compact: boolean }) {
     [s % 60, tt('с')],
   ];
   return (
-    <div className="mt-1 flex gap-1.5" role="timer">
+    <span className="num flex gap-3 text-[20px] font-bold text-white lg:text-[24px]" role="timer">
       {parts.map(([v, u]) => (
-        <span key={u} className={clsx('num flex items-baseline gap-0.5 rounded border border-line bg-black/30 font-bold text-white', compact ? 'px-1.5 py-0.5 text-[15px]' : 'px-2 py-1 text-[22px]')}>
+        <span key={u}>
           {String(v).padStart(2, '0')}
-          <span className="text-[10px] font-semibold text-mute">{u}</span>
+          <span className="ml-0.5 text-[13px] font-normal text-mute">{u}</span>
         </span>
       ))}
-    </div>
+    </span>
   );
 }
 
@@ -200,13 +168,13 @@ function Checklist({ me, signedIn, d }: { me: QuarterMe | null; signedIn: boolea
       done: !!me?.is_vip,
       title: tt('VIP-подписка весь квартал'),
       text: tt('Активируй Клубную подписку и продлевай без перерыва — в розыгрыш попадают только VIP на момент финала квартала.'),
-      cta: !me?.is_vip && <Link to={signedIn ? '/club' : '/login'} className="text-gold hover:underline">{signedIn ? tt('Подключить подписку →') : tt('Войти →')}</Link>,
+      cta: !me?.is_vip && <Link to={signedIn ? '/club' : '/login'} className="text-white underline decoration-gold underline-offset-4 hover:decoration-white">{signedIn ? tt('Подключить подписку') : tt('Войти')}</Link>,
     },
     {
       done: (me?.results ?? 0) > 0,
       title: tt('Фиксируй Pick\'Em до lock'),
       text: tt('Собирай сетку каждого этапа и жми «Зафиксировать» до дедлайна. Засчитываются турниры, рассчитанные в течение квартала.'),
-      cta: (me?.results ?? 0) === 0 && <Link to="/tournaments" className="text-gold hover:underline">{tt('К турнирам →')}</Link>,
+      cta: (me?.results ?? 0) === 0 && <Link to="/tournaments" className="text-white underline decoration-gold underline-offset-4 hover:decoration-white">{tt('К турнирам')}</Link>,
     },
     {
       done: !!me?.qualified,
@@ -222,31 +190,26 @@ function Checklist({ me, signedIn, d }: { me: QuarterMe | null; signedIn: boolea
   const doneCount = steps.filter((s) => s.done).length;
 
   return (
-    <Panel className="min-w-0 p-3 lg:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-[15px] font-semibold uppercase tracking-[0.04em] text-white lg:text-[17px]">{tr('Как выиграть {v}', { v: money(d.prize_cents) })}</h2>
-        {signedIn && <span className="num shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-[11px] font-bold text-fog">{doneCount}/3</span>}
+    <section className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-[20px] leading-tight text-white lg:text-[24px]">{tr('Как выиграть {v}', { v: money(d.prize_cents) })}</h2>
+        {signedIn && <span className="num text-[14px] text-fog">{doneCount}/3</span>}
       </div>
-      <ol className="mt-2 space-y-1.5 lg:mt-3 lg:space-y-2">
+      <ol className="mt-3 divide-y divide-line border-y border-line">
         {steps.map((s, i) => (
-          <li key={i} className={clsx('flex gap-2.5 rounded border px-2.5 py-2', s.done ? 'border-emerald/40 bg-emerald/[0.06]' : 'border-line bg-[#161D2B]')}>
-            <span className={clsx('num grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[12px] font-bold', s.done ? 'bg-emerald text-ink' : 'border border-gold/50 text-gold')}>
-              {s.done ? '✓' : i + 1}
+          <li key={i} className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 py-4 lg:grid-cols-[36px_minmax(0,1fr)]">
+            <span className={clsx('num grid h-7 w-7 place-items-center rounded-full text-[14px] font-bold', s.done ? 'bg-emerald text-ink' : 'border border-line-2 text-fog')}>
+              {s.done ? <Glyph name="check" className="h-4 w-4" /> : i + 1}
             </span>
-            <div className="min-w-0 text-[12.5px] leading-snug text-mute lg:text-[13px]">
-              <div className="font-semibold text-white">{s.title}</div>
-              <div>{s.text}</div>
-              {s.cta && <div className="mt-0.5 font-semibold">{s.cta}</div>}
+            <div className="min-w-0 text-[14px] leading-relaxed text-fog">
+              <h3 className="text-[15px] font-semibold tracking-normal text-white">{s.title}</h3>
+              <p className="mt-0.5 max-w-[64ch]">{s.text}</p>
+              {s.cta && <p className="mt-2">{s.cta}</p>}
             </div>
           </li>
         ))}
       </ol>
-      {me?.qualified && (
-        <div className="mt-2 rounded border border-emerald/50 bg-emerald/10 px-2.5 py-2 text-[12.5px] text-emerald">
-          {tr('Вы в претендентах: сейчас ваша доля ≈ <0>{v}</0>. Итог зафиксируется после финала квартала.', { v: money(me.est_share_cents) }, [<b className="num" />])}
-        </div>
-      )}
-    </Panel>
+    </section>
   );
 }
 
@@ -256,37 +219,36 @@ function Rules({ d }: { d: QuarterDraw }) {
     tr('<0>Делёж:</0> 0 ошибок — {w0} доли, 1 ошибка — {w1} доля. Доля игрока = фонд × его доли / все доли претендентов.', { w0: d.weight_zero, w1: d.weight_one }, [<b className="text-white" />]),
     tr('<0>Учёт:</0> лучший результат за квартал после «Защиты от 1 ошибки», только турниры с активной подпиской.', {}, [<b className="text-white" />]),
     d.carry_unclaimed
-      ? tr('<0>Нет претендентов:</0> весь фонд переходит в следующий квартал, остаток от округления — туда же. Выплаты никогда не превышают фонд.', {}, [<b className="text-gold" />])
-      : tr('<0>Нет претендентов:</0> фонд квартала не разыгрывается. Выплаты никогда не превышают фонд.', {}, [<b className="text-gold" />]),
+      ? tr('<0>Нет претендентов:</0> весь фонд переходит в следующий квартал, остаток от округления — туда же. Выплаты никогда не превышают фонд.', {}, [<b className="text-white" />])
+      : tr('<0>Нет претендентов:</0> фонд квартала не разыгрывается. Выплаты никогда не превышают фонд.', {}, [<b className="text-white" />]),
     tr('<0>Выплата:</0> доли зачисляются на баланс сервером один раз после финала — видно в истории начислений.', {}, [<b className="text-white" />]),
   ];
   return (
-    <Panel className="min-w-0 p-3 lg:p-4">
-      <h2 className="font-display text-[15px] font-semibold uppercase tracking-[0.04em] text-white lg:text-[17px]">{tt('Правила розыгрыша')}</h2>
-      <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug text-mute lg:text-[13px]">
+    <section>
+      <h2 className="font-display text-[20px] leading-tight text-white lg:text-[24px]">{tt('Правила розыгрыша')}</h2>
+      <ul className="mt-3 space-y-3 text-[14px] leading-relaxed text-fog">
         {rows.map((r, i) => (
-          <li key={i} className="flex gap-2">
-            <span className="mt-[7px] h-1 w-1 shrink-0 bg-gold" aria-hidden />
-            <span className="min-w-0">{r}</span>
-          </li>
+          <li key={i}>{r}</li>
         ))}
       </ul>
-    </Panel>
+    </section>
   );
 }
 
 function LastDraw({ last }: { last: QuarterInfo['last'] }) {
   if (!last) return null;
   return (
-    <Panel className="flex min-w-0 items-center gap-3 p-3">
-      <Trophy className="h-8 w-8 shrink-0 text-gold" />
-      <div className="min-w-0 text-[12.5px] leading-snug text-mute">
-        <div className="font-semibold text-white">{tr('Прошлый розыгрыш · {title}', { title: last.title })}</div>
-        {last.winners > 0
-          ? tr('{winners} победителей · выплачено {paid}', { winners: last.winners, paid: <b className="num text-gold">{money(last.paid_cents)}</b> })
-          : tr('Победителей не было — {v} перенесено в этот квартал', { v: <b className="num text-gold">{money(last.rolled_cents)}</b> })}
+    <section className="mt-6 flex items-center gap-4 border-t border-line pt-5">
+      <Trophy className="h-10 w-10 shrink-0 text-gold" />
+      <div className="min-w-0 text-[14px] leading-snug text-fog">
+        <h3 className="font-semibold tracking-normal text-white">{tr('Прошлый розыгрыш · {title}', { title: last.title })}</h3>
+        <p className="mt-0.5">
+          {last.winners > 0
+            ? tr('{winners} победителей · выплачено {paid}', { winners: last.winners, paid: <b className="num text-white">{money(last.paid_cents)}</b> })
+            : tr('Победителей не было — {v} перенесено в этот квартал', { v: <b className="num text-white">{money(last.rolled_cents)}</b> })}
+        </p>
       </div>
-    </Panel>
+    </section>
   );
 }
 

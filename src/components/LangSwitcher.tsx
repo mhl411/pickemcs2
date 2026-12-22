@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { LANGS, t as tt, useLang } from '../i18n';
+import { Glyph } from './icons';
 
 /** Компактный переключатель языка в шапке: RU / EN / PT / ZH / PL — смена мгновенная, выбор хранится в localStorage */
 export function LangSwitcher({ className }: { className?: string }) {
@@ -32,8 +33,8 @@ export function LangSwitcher({ className }: { className?: string }) {
         aria-label={tt('Язык интерфейса')}
         title={tt('Язык интерфейса')}
         className={clsx(
-          'flex h-9 items-center gap-1 rounded-sm border bg-[#121824] px-1.5 text-[12px] min-[400px]:px-2 font-bold tracking-[0.06em] transition-colors hover:border-gold/60 hover:text-white',
-          open ? 'border-gold text-gold' : 'border-line text-fog',
+          'press flex h-9 items-center gap-1 rounded-sm border bg-carbon px-2 text-[12px] font-semibold hover:border-line-2 hover:text-white',
+          open ? 'border-line-2 text-white' : 'border-line text-fog',
         )}
       >
         <svg viewBox="0 0 24 24" className="hidden h-3.5 w-3.5 min-[400px]:block" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -43,7 +44,7 @@ export function LangSwitcher({ className }: { className?: string }) {
         {cur.short}
       </button>
       {open && (
-        <ul role="listbox" aria-label={tt('Язык интерфейса')} className="absolute right-0 top-full z-[60] mt-1 w-44 overflow-hidden rounded-md border border-line-2 bg-[#0f141d] py-1 shadow-xl">
+        <ul role="listbox" aria-label={tt('Язык интерфейса')} className="pop-in absolute right-0 top-full z-[60] mt-1 w-44 origin-top-right overflow-hidden rounded-md border border-line-2 bg-carbon-2 py-1 shadow-xl shadow-black/50">
           {LANGS.map((l) => (
             <li key={l.code}>
               <button
@@ -56,12 +57,12 @@ export function LangSwitcher({ className }: { className?: string }) {
                 }}
                 className={clsx(
                   'flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] hover:bg-white/[0.04]',
-                  l.code === lang ? 'text-gold' : 'text-fog',
+                  l.code === lang ? 'text-white' : 'text-fog',
                 )}
               >
                 <span className="num w-6 text-[11px] font-bold">{l.short}</span>
                 <span>{l.label}</span>
-                {l.code === lang && <span className="ml-auto text-[11px]">✓</span>}
+                {l.code === lang && <Glyph name="check" className="ml-auto h-4 w-4" />}
               </button>
             </li>
           ))}

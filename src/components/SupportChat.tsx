@@ -169,7 +169,7 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
   const topics = [tt('Не приходит письмо для входа'), tt('Вопрос по подписке и оплате'), tt('Вопрос по выплате'), tt('Прогнозы и очки')];
 
   return (
-    <div className={clsx('flex min-h-0 flex-col', inline ? 'h-[min(620px,calc(100dvh-220px))] rounded-md border border-line bg-[#0f141c]' : 'h-full')}>
+    <div className={clsx('flex min-h-0 flex-col', inline ? 'h-[min(620px,calc(100dvh-220px))] rounded-md border border-line bg-carbon max-md:h-[max(320px,calc(100dvh-304px))]' : 'h-full')}>
       {/* шапка */}
       <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-3.5 py-2.5">
         <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-gold/40 bg-gold/10 text-gold">
@@ -181,7 +181,7 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
             {tt('Поддержка EZPick')}
             {hasProAccess && <ProBadge />}
           </div>
-          <div className={clsx('truncate text-[12px]', chat.online ? 'text-emerald' : 'text-[#9CA3AF]')}>
+          <div className={clsx('truncate text-[12px]', chat.online ? 'text-emerald' : 'text-fog')}>
             {chat.online ? tt('Оператор онлайн · ответим за пару минут') : tt('Оператор офлайн · ответим здесь и на почту')}
           </div>
         </div>
@@ -263,7 +263,7 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
               type="button"
               onClick={() => void submit()}
               disabled={!text.trim() || busy || (needEmail && !emailOk)}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded bg-gold text-ink transition-opacity disabled:opacity-40"
+              className="grid h-11 w-11 press shrink-0 place-items-center rounded-sm bg-gold text-ink disabled:bg-steel disabled:text-mute"
               aria-label={tt('Отправить')}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
@@ -283,7 +283,7 @@ function Bubble({ staff, time: at, label, children }: { staff?: boolean; time: s
   return (
     <div className={clsx('flex', staff ? 'justify-start' : 'justify-end')}>
       <div className={clsx('max-w-[86%] rounded-lg px-3 py-2 text-[13px] leading-relaxed', staff ? 'rounded-ss-sm border border-white/[0.06] bg-[#161d2b] text-fog' : 'rounded-se-sm bg-gold/15 text-white')}>
-        <div className={clsx('mb-0.5 text-[10px] font-bold uppercase tracking-[0.1em]', staff ? 'text-gold' : 'text-amber-200/70')}>
+        <div className={clsx('mb-0.5 text-[12px] font-semibold', staff ? 'text-gold' : 'text-amber-200/70')}>
           {label}
           {at && <span className="num ms-1.5 font-normal normal-case tracking-normal text-mute">{time(at)}</span>}
         </div>
@@ -297,6 +297,8 @@ function Bubble({ staff, time: at, label, children }: { staff?: boolean; time: s
 export function SupportChatWidget() {
   const { pathname } = useLocation();
   const phone = useMediaQuery('(max-width: 1023px)');
+  // на турнире без правой колонки и на низком экране кнопка чата легла бы на «Зафиксировать»; поддержка есть в подвале
+  const tight = useMediaQuery('(max-width: 1279px), (max-height: 859px)');
   const [open, setOpen] = useState(false);
   const chat = useSupportChat(open);
   // пока видна плашка cookie, кнопка чата поднимается над ней (не перекрывает «Принять все»)
@@ -315,6 +317,8 @@ export function SupportChatWidget() {
 
   // на странице «Поддержка» чат уже открыт на всю страницу
   if (pathname.endsWith('/support')) return null;
+  // на телефоне кнопка закрывала бы «Зафиксировать» и условия продления — там поддержка доступна из футера
+  if (!open && ((tight && /\/tournaments\/[^/]+\/?$/.test(pathname)) || (phone && /\/(club|payment)\/?$/.test(pathname)))) return null;
 
   return (
     <>
@@ -322,7 +326,7 @@ export function SupportChatWidget() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={clsx(
-          'fixed z-50 grid h-12 w-12 place-items-center rounded-full border border-gold/50 bg-[#141a24] text-gold shadow-[0_8px_24px_rgb(0_0_0/0.5)] transition-transform hover:scale-105',
+          'fixed z-50 grid h-12 w-12 place-items-center rounded-full border border-gold/50 bg-[#141a24] text-gold press shadow-[0_8px_24px_rgb(0_0_0/0.5)] hover:border-gold',
           phone
             ? banner
               ? 'bottom-[calc(210px+env(safe-area-inset-bottom))] end-3'
@@ -349,10 +353,11 @@ export function SupportChatWidget() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.18 }}
+            initial={{ opacity: 0, transform: 'translateY(12px) scale(0.98)' }}
+            animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
+            exit={{ opacity: 0, transform: 'translateY(8px) scale(0.98)', transition: { duration: 0.12 } }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            style={{ transformOrigin: 'bottom right' }}
             className={clsx(
               'fixed z-50 overflow-hidden border border-line bg-[#0f141c] shadow-[0_16px_48px_rgb(0_0_0/0.6)]',
               phone ? 'inset-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'bottom-[108px] end-5 h-[min(560px,calc(100dvh-140px))] w-[380px] rounded-lg',

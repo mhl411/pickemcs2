@@ -8,7 +8,7 @@ import { api } from '../lib/api';
 import { useAsync } from '../hooks/useAsync';
 import { money, num } from '../lib/format';
 import { DEFAULT_TIER_PCTS } from '../lib/tiers';
-import { SectionIcon } from './icons';
+import { Glyph } from './icons';
 import { t as tt, tr } from '../i18n';
 import { LangSwitcher } from './LangSwitcher';
 import { faqItems } from '../seo/meta';
@@ -196,47 +196,43 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
           aria-labelledby="welcome-title"
         >
           <motion.div
-            className="tac-corners relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-lg border border-gold/40 bg-[#11161F] shadow-2xl sm:rounded-lg"
-            initial={{ y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            transition={{ duration: 0.22 }}
+            className="tac-corners relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-md border border-line-2 bg-carbon shadow-2xl sm:rounded-md"
+            initial={{ transform: 'translateY(24px)', opacity: 0 }}
+            animate={{ transform: 'translateY(0px)', opacity: 1 }}
+            exit={{ transform: 'translateY(12px)', opacity: 0, transition: { duration: 0.16 } }}
+            transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative shrink-0 border-b border-line px-4 pb-3 pr-28 pt-4 sm:px-5 sm:pr-28" style={{ background: 'radial-gradient(90% 140% at 100% 0%, rgb(245 158 11 / 0.14), transparent 60%)' }}>
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">{tr('{v}Добро пожаловать в Pick\'Em Club', { v: <span className="h-1.5 w-1.5 rounded-full bg-gold" /> })}</div>
-              <h2 id="welcome-title" className="mt-1 font-display text-[22px] font-semibold uppercase leading-tight tracking-[0.03em] text-white sm:text-[26px]">{tt('Угадывай этапы CS2 — забирай призы')}</h2>
+            <div className="relative shrink-0 border-b border-line px-4 pb-3 pr-28 pt-4 sm:px-6 sm:pr-28">
+              <h2 id="welcome-title" className="font-display text-[24px] leading-tight text-white sm:text-[30px]">{tt('Угадывай этапы CS2 — забирай призы').replace(' — ', '\u00a0— ')}</h2>
               <div className="absolute right-3 top-3 flex items-center gap-1">
                 <LangSwitcher />
-                <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-sm text-mute hover:text-white" aria-label={tt('Закрыть')}>
-                  ✕
+                <button onClick={onClose} className="press grid h-10 w-10 place-items-center rounded-sm text-mute hover:text-white" aria-label={tt('Закрыть')}>
+                  <Glyph name="close" className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
+            <div className="min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain px-4 sm:px-6">
               {blocks.map((b) => (
-                <section key={b.title} className="flex gap-3 rounded border border-line bg-[#161D2B] px-3 py-2.5">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-sm border border-gold/30 bg-gold/10 text-gold">
-                    <SectionIcon name={b.icon} className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-[14px] font-semibold uppercase tracking-[0.04em] text-white">{b.title}</h3>
-                    <p className="mt-0.5 text-[13px] leading-snug text-fog">{b.body}</p>
+                <section key={b.title} className="py-4">
+                  <div>
+                    <h3 className="text-[15px] font-semibold tracking-normal text-white">{b.title}</h3>
+                    <p className="mt-1 text-[14px] leading-relaxed text-fog">{b.body}</p>
                   </div>
                 </section>
               ))}
             </div>
 
-            <div className="shrink-0 border-t border-line px-4 pb-4 pt-3 sm:px-5">
+            <div className="shrink-0 border-t border-line px-4 pb-4 pt-3 sm:px-6">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   onClick={() => go('/tournaments')}
-                  className="flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded bg-gold sm:flex-1 font-display text-[15px] font-semibold uppercase tracking-[0.06em] text-ink hover:bg-amber-400"
+                  className="press flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-sm bg-gold font-display text-[16px] font-semibold uppercase tracking-[0.03em] text-ink hover:bg-amber-400 sm:flex-1"
                 >{tt('Перейти к прогнозам')}</button>
                 <button
                   onClick={() => go('/guide')}
-                  className="flex h-11 items-center justify-center whitespace-nowrap rounded border border-line-2 px-4 font-display text-[14px] font-semibold uppercase tracking-[0.06em] text-fog hover:border-gold/60 hover:text-white"
+                  className="press flex h-12 items-center justify-center whitespace-nowrap rounded-sm border border-line-2 px-5 text-[14px] font-semibold text-fog hover:border-fog/50 hover:text-white"
                 >{tt('Открыть «Как играть»')}</button>
               </div>
               <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[12px] text-mute">{tr('{v}Больше не показывать при входе<0>правила всегда во вкладке «Как играть»</0>', { v: <input type="checkbox" className="h-4 w-4 accent-[#F59E0B]" checked={hide} onChange={(e) => toggleHide(e.target.checked)} /> }, [<span className="ml-auto hidden text-[11px] sm:inline" />])}</label>
@@ -257,7 +253,7 @@ export function useGuideChapters(): GuideChapter[] {
   const f = useGuideFacts();
   const li = (x: ReactNode, i: number) => (
     <li key={i} className="flex gap-2">
-      <span className="mt-[7px] h-1 w-1 shrink-0 bg-gold" aria-hidden />
+      <span className="mt-[10px] h-1 w-1 shrink-0 rounded-full bg-mute" aria-hidden />
       <span className="min-w-0">{x}</span>
     </li>
   );
@@ -294,7 +290,7 @@ export function useGuideChapters(): GuideChapter[] {
           ])}
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-center text-[12px] sm:grid-cols-6">
             {[tt('0 ошибок'), tt('1 ошибка'), tt('2 ошибки'), tt('3 ошибки'), tt('4 ошибки'), tt('5 ошибок')].map((l, i) => (
-              <div key={l} className="bg-[#0b0f17] px-1 py-1.5">
+              <div key={l} className="bg-ink px-1 py-1.5">
                 <div className="text-mute">{l}</div>
                 <div className={clsx('num font-bold', i === 0 ? 'text-gold' : i === 5 ? 'text-sky' : 'text-emerald')}>{i < 5 ? `${f.pcts[i]}%` : tt('очки')}</div>
               </div>
@@ -329,7 +325,7 @@ export function useGuideChapters(): GuideChapter[] {
                   { tier: 'legend', title: 'Major Legend', min_months: 7, season_bonus_pct: 30, shields_per_season: 1, vip_access: true },
                 ]
             ).map((t) => (
-              <div key={t.tier} className="bg-[#0b0f17] px-2 py-1.5">
+              <div key={t.tier} className="bg-ink px-2 py-1.5">
                 <div className="font-bold text-white">{t.title}</div>
                 <div className="text-mute">{tr('с {min_months} мес.', { min_months: t.min_months })}</div>
                 <div className="num text-emerald">{t.season_bonus_pct ? tt('+{season_bonus_pct}% к очкам', { season_bonus_pct: num(t.season_bonus_pct) }) : tt('базовые очки')}</div>

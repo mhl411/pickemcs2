@@ -1,10 +1,8 @@
 import clsx from 'clsx';
-import { motion } from 'framer-motion';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
   MouseSensor,
   TouchSensor,
   pointerWithin,
@@ -18,18 +16,28 @@ import {
 import type { PlayoffMatch, Team } from '../../lib/types';
 import { roundLabel } from '../../lib/constants';
 import { TeamLogo } from '../../components/TeamLogo';
+import { Glyph } from '../../components/icons';
 import { matchTeams, setWinner, type PlayoffPicks } from './model';
 import { t as tt } from '../../i18n';
 
 /*
  * Олимпийская сетка любой глубины (4 / 8 / 16 команд): пары слева, победители переносятся вправо до чемпиона.
- * Карточки показывают счёт серии; неопределившиеся участники — «? Неизвестно».
+ * Карточки показывают счёт серии; неопределившиеся участники — «Неизвестно».
  * Строки следующего раунда — это слоты победителей пар предыдущего.
  */
 
 type Metrics = { ROW: number; GAP: number; PAIR: number; PAIR_GAP: number; COL_W: number; LINK_W: number; HEAD: number; compact: boolean; logo: boolean };
 
 const DESKTOP: Metrics = { ROW: 40, GAP: 4, PAIR: 84, PAIR_GAP: 14, COL_W: 210, LINK_W: 34, HEAD: 26, compact: false, logo: true };
+
+/** ПК: колонки делят ширину доски; на 8 и более пар первого раунда строки ниже, чтобы сетка умещалась по высоте */
+function deskMetrics(width: number, rounds: number, firstPairs: number): Metrics {
+  const LINK_W = 28;
+  const ROW = firstPairs >= 8 ? 29 : 44;
+  const GAP = 3;
+  const COL_W = Math.min(260, Math.max(132, Math.floor((width - LINK_W * rounds) / (rounds + 1))));
+  return { ...DESKTOP, ROW, GAP, PAIR: ROW * 2 + GAP, PAIR_GAP: firstPairs >= 8 ? 6 : 20, COL_W, LINK_W };
+}
 
 /** Телефон: колонки QF → SF → Финал → Чемпион делят ширину экрана без горизонтального скролла */
 function phoneMetrics(width: number, rounds: number): Metrics {
@@ -72,6 +80,7 @@ export function PlayoffBracket({
   picks,
   onChange,
   locked,
+  lockedNote,
   onReject,
   compact,
 }: {
@@ -82,6 +91,7 @@ export function PlayoffBracket({
   picks: PlayoffPicks;
   onChange: (p: PlayoffPicks) => void;
   locked: boolean;
+  lockedNote?: string;
   onReject: (msg: string) => void;
 }) {
   const [drag, setDrag] = useState<{ teamId: string; matchId: string } | null>(null);
@@ -89,7 +99,6 @@ export function PlayoffBracket({
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
-    useSensor(KeyboardSensor),
   );
 
   const rounds = useMemo(() => {
@@ -97,9 +106,9 @@ export function PlayoffBracket({
     return Array.from({ length: total }, (_, i) => matches.filter((m) => m.round === i + 1).sort((a, b) => a.slot - b.slot));
   }, [matches]);
   const total = rounds.length;
-  const M = compact ? phoneMetrics(boxW || 330, total) : DESKTOP;
-  const { PAIR, PAIR_GAP, COL_W, LINK_W } = M;
   const firstPairs = rounds[0]?.length ?? 0;
+  const M = compact ? phoneMetrics(boxW || 330, total) : deskMetrics(boxW || 960, total, firstPairs);
+  const { PAIR, PAIR_GAP, COL_W, LINK_W } = M;
   const height = firstPairs * PAIR + Math.max(0, firstPairs - 1) * PAIR_GAP;
   const centerOf = (k: number, n: number) => ((2 * k - 1) / (2 * n)) * height;
 
@@ -148,9 +157,9 @@ export function PlayoffBracket({
       <MCtx.Provider value={M}>
       <div className={clsx(compact && 'flex h-full min-h-0 flex-col')}>
       {!firstReady && (
-        <div className={clsx('rounded border border-[#6b5236] bg-[#2a1e16] text-[#e8d5b5]', compact ? 'mb-1.5 shrink-0 px-2 py-1 text-[11px]' : 'mb-3 px-3 py-2 text-xs')}>{tt('Пары первого раунда определятся после предыдущего этапа — пока участники отмечены как «? Неизвестно».')}</div>
+        <div className={clsx('text-sky', compact ? 'mb-2 shrink-0 text-[12px] leading-snug' : 'mb-4 text-[13px]')}>{tt('Пары первого раунда определятся после предыдущего этапа.')}</div>
       )}
-      <div ref={boxRef} className={clsx(compact ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'no-scrollbar -mx-3 overflow-x-auto px-3 pb-1')}>
+      <div ref={boxRef} className={clsx(compact ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'no-scrollbar overflow-x-auto pb-1')}>
         <div className="relative mx-auto flex w-fit" style={{ minWidth: COL_W * (total + 1) + LINK_W * total }}>
           {rounds.map((list, ri) => (
             <div key={ri} className="flex">
@@ -181,15 +190,15 @@ export function PlayoffBracket({
           </Column>
         </div>
       </div>
-      <p className={clsx('truncate text-[11px] text-mute', compact ? 'mt-1 shrink-0' : 'mt-2')}>
-        {compact ? (locked ? tt('Этап закрыт · рамка: зелёная — угадано, красная — мимо') : tt('Тап по команде — она проходит дальше')) : tt('Перетащите команду в слот справа от пары или нажмите на неё · смена раннего раунда сбрасывает зависимые выборы')}
-      </p>
+      {(firstReady || !locked) && <p className={clsx('text-mute', compact ? 'mt-1.5 shrink-0 truncate text-[12px]' : 'mt-4 text-[13px]')}>
+        {locked && lockedNote ? lockedNote : compact ? (locked ? tt('Этап закрыт · рамка: зелёная — угадано, красная — мимо') : tt('Тап по команде — она проходит дальше')) : locked ? tt('Этап закрыт — сетка только для просмотра.') : tt('Нажми на победителя пары или перетащи его вправо. Смена раннего раунда сбрасывает зависимые выборы.')}
+      </p>}
       </div>
       </MCtx.Provider>
 
-      <DragOverlay dropAnimation={{ duration: 160, easing: 'ease-out' }}>
+      <DragOverlay dropAnimation={{ duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }}>
         {drag && teams.get(drag.teamId) ? (
-          <div className="flex w-52 items-center gap-2 rounded border border-gold bg-[#3a2a1f] px-2.5 py-2 shadow-2xl shadow-black/70">
+          <div className="flex w-52 items-center gap-2 rounded-sm border border-gold bg-carbon-2 px-2.5 py-2 shadow-lg shadow-black/60">
             <TeamLogo team={teams.get(drag.teamId)} size={26} />
             <span className="truncate text-sm font-bold text-white">{teams.get(drag.teamId)!.name}</span>
           </div>
@@ -203,7 +212,7 @@ function Column({ title, height, children }: { title: string; height: number; ch
   const { COL_W, HEAD, compact } = useM();
   return (
     <div className="shrink-0" style={{ width: COL_W }}>
-      <div className={clsx('whitespace-nowrap text-center font-display leading-4 text-[#c9a36b]', compact ? 'text-[11px] uppercase' : 'text-[12px]')} style={{ height: HEAD - (compact ? 4 : 10), marginBottom: compact ? 4 : 10 }}>
+      <div className={clsx('whitespace-nowrap text-center font-display font-medium leading-4 text-fog', compact ? 'text-[11px]' : 'text-[13px]')} style={{ height: HEAD - (compact ? 4 : 10), marginBottom: compact ? 4 : 10 }}>
         {title}
       </div>
       <div className="relative" style={{ height }}>
@@ -216,7 +225,7 @@ function Column({ title, height, children }: { title: string; height: number; ch
 function Pair({ top, children, final }: { top: number; children: ReactNode; final?: boolean }) {
   const { PAIR, GAP } = useM();
   return (
-    <div className={clsx('absolute inset-x-0 flex flex-col', final && 'rounded ring-1 ring-gold/40')} style={{ top: top - PAIR / 2, gap: GAP }}>
+    <div className={clsx('absolute inset-x-0 flex flex-col', final && 'rounded-sm ring-1 ring-gold/40 ring-offset-2 ring-offset-carbon')} style={{ top: top - PAIR / 2, gap: GAP }}>
       {children}
     </div>
   );
@@ -249,7 +258,7 @@ function Links({
     <svg className="shrink-0" width={LINK_W} height={height + HEAD} aria-hidden>
       <g transform={`translate(0 ${HEAD})`}>
         {paths.map((p, i) => (
-          <path key={i} d={p.d} fill="none" stroke={p.on ? '#F59E0B' : '#5a4330'} strokeWidth={p.on ? 2 : 1.5} style={{ transition: 'stroke .3s' }} />
+          <path key={i} d={p.d} fill="none" stroke={p.on ? 'var(--color-gold)' : 'var(--color-line-2)'} strokeWidth={p.on ? 2 : 1.5} style={{ transition: 'stroke 150ms ease' }} />
         ))}
       </g>
     </svg>
@@ -288,22 +297,20 @@ function TeamRow({
   return (
     <div ref={drop.setNodeRef} style={{ height: ROW }} className="relative">
       {team ? (
-        <motion.button
+        <button
           ref={drag.setNodeRef}
           {...drag.listeners}
-          {...drag.attributes}
           type="button"
           onClick={onPick}
-          disabled={locked}
-          initial={{ opacity: 0, x: -6 }}
-          animate={{ opacity: dragging ? 0.3 : eliminated ? 0.45 : 1, x: 0 }}
+          aria-disabled={locked}
           className={clsx(
-            'flex h-full w-full touch-manipulation items-center rounded border border-dashed text-left transition-colors',
+            'press flex h-full w-full touch-manipulation select-none items-center rounded-sm border text-left',
             compact ? 'gap-1 px-1' : 'gap-2 px-2',
-            !locked && 'cursor-grab active:cursor-grabbing',
-            drop.isOver ? 'border-solid border-gold bg-gold/15' : picked ? 'border-solid border-gold/80 bg-gold/10' : 'border-[#6b5236] bg-[#2a1e16] hover:border-[#c9a36b]',
-            actual === 'win' && 'border-solid border-emerald bg-emerald/10',
-            actual === 'loss' && 'border-solid border-ruby bg-ruby/10',
+            locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing',
+            dragging ? 'opacity-30' : eliminated && !actual && 'opacity-55',
+            drop.isOver ? 'border-gold bg-gold/15' : picked ? 'border-gold/80 bg-gold/10' : clsx('border-line bg-carbon-2', !locked && 'hover:border-line-2 hover:bg-steel'),
+            actual === 'win' && '!border-emerald !bg-emerald/10',
+            actual === 'loss' && '!border-ruby !bg-ruby/10',
           )}
           aria-pressed={picked}
           aria-label={`${team.name}${picked ? tt(' — ваш выбор') : ''}`}
@@ -314,21 +321,20 @@ function TeamRow({
           ) : (
             <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{team.name}</span>
           )}
-          {actual === 'win' && !compact && <span className="text-[10px] font-bold text-emerald">✓</span>}
-          {actual === 'loss' && !compact && <span className="text-[10px] font-bold text-ruby">✕</span>}
-          {picked && !actual && !compact && <span className="text-[9px] font-bold tracking-[0.1em] text-gold">PICK</span>}
-          {score != null && <span className={clsx('num text-right font-bold', compact ? 'w-3 text-[11px]' : 'w-4 text-sm', realWinner ? 'text-emerald' : 'text-ruby')}>{score}</span>}
-        </motion.button>
+          {!compact && (actual || picked) && (
+            <Glyph name={actual === 'loss' ? 'close' : 'check'} className={clsx('h-3.5 w-3.5 shrink-0', actual === 'win' ? 'text-emerald' : actual === 'loss' ? 'text-ruby' : 'text-gold')} />
+          )}
+          {score != null && <span className={clsx('num text-right font-bold', compact ? 'w-3 text-[11px]' : 'w-4 text-sm', realWinner ? 'text-white' : 'text-mute')}>{score}</span>}
+        </button>
       ) : (
         <div
           className={clsx(
-            'flex h-full items-center rounded border border-dashed',
-            compact ? 'gap-0.5 px-1 text-[10px]' : 'gap-2 px-2 text-[13px]',
-            drop.isOver ? 'border-gold bg-gold/10 text-gold' : 'border-[#6b5236] text-[#b89a7a]',
+            'flex h-full items-center rounded-sm border border-dashed transition-colors duration-150',
+            compact ? 'gap-1 px-1.5 text-[11px]' : 'gap-2 px-2.5 text-[13px]',
+            drop.isOver ? 'border-solid border-gold bg-gold/10 text-gold' : 'border-line-2 text-mute',
           )}
         >
-          <span className={clsx('grid place-items-center font-display', compact ? 'h-4 w-3 text-[12px]' : 'h-6 w-6 text-base')}>?</span>
-          <span className="truncate">{compact ? tt('неизв.') : tt('Неизвестно')}</span>
+          <span className="truncate">{match.round === 1 ? (compact ? tt('неизв.') : tt('Неизвестно')) : compact ? '' : tt('Победитель')}</span>
         </div>
       )}
     </div>
@@ -359,27 +365,35 @@ function Champion({
         ref={setNodeRef}
         style={{ height: h }}
         className={clsx(
-          'flex flex-col items-center justify-center gap-1 rounded border-2 border-dashed text-center transition',
-          isOver ? 'border-gold bg-gold/15' : team ? 'border-solid border-gold/80 bg-[#2a1e16]' : 'border-[#6b5236]',
+          'flex flex-col items-center justify-center gap-1 rounded-md border text-center transition-colors duration-150',
+          isOver ? 'border-gold bg-gold/15' : team ? 'border-gold bg-gold/[0.08]' : 'border-dashed border-line-2',
           actual === 'win' && 'border-emerald',
           actual === 'loss' && 'border-ruby',
         )}
       >
         {team ? (
-          <motion.div key={team.id} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
+          <div key={team.id} className="slot-in min-w-0 max-w-full">
             <TeamLogo team={team} size={compact ? 28 : 46} className="mx-auto" />
             <div className={clsx('mt-1 font-display text-white', compact ? 'truncate px-1 text-[12px]' : 'text-base')}>{compact ? team.tag : team.name}</div>
             {!locked && (
               <button onClick={onClear} className="text-[11px] text-mute underline-offset-2 hover:underline">{tt('сбросить')}</button>
             )}
-          </motion.div>
+          </div>
         ) : (
           <>
-            <span className={clsx('font-display text-[#c9a36b]', compact ? 'text-lg' : 'text-2xl')}>?</span>
-            <span className={clsx('text-[#b89a7a]', compact ? 'px-1 text-[10px]' : 'px-3 text-[11px]')}>{compact ? tt('Неизвестно') : tt('Неизвестно — перетащите победителя финала')}</span>
+            <Trophy className={clsx('text-mute', compact ? 'h-6 w-6' : 'h-9 w-9')} />
+            {!compact && <span className="px-3 text-[12px] leading-snug text-mute">{tt('Победитель финала')}</span>}
           </>
         )}
       </div>
     </div>
+  );
+}
+
+function Trophy({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11M12 14v3M8.5 20h7M10 17h4l.5 3h-5z" />
+    </svg>
   );
 }

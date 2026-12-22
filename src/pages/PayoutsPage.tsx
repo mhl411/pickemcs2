@@ -6,8 +6,8 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { Button, Empty, Field, Panel, SectionTitle } from '../components/ui';
-import { SectionIcon } from '../components/icons';
+import { Button, Empty, Field, Panel } from '../components/ui';
+import { CheckMark } from '../components/icons';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { LEDGER_LABEL, StatusPill } from '../components/profile';
 import { ERROR_TEXT, PAYOUT_METHODS } from '../lib/constants';
@@ -98,7 +98,7 @@ export function PayoutsPage() {
   if (!session) {
     return (
       <div className="space-y-6">
-        <SectionTitle kicker="Payouts" title={tt('Выплаты и заявки')} />
+        <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Выплаты и заявки')}</h1>
         <Empty title={tt('Войдите, чтобы увидеть баланс')}>
           <Link to="/login" className="text-gold">{tt('Войти')}</Link>
         </Empty>
@@ -122,34 +122,32 @@ export function PayoutsPage() {
     return (
       <div className="phone-fit gap-1.5">
         <div className="flex shrink-0 items-center gap-2">
-          <SectionIcon name="payouts" className="h-4 w-4 text-gold" />
-          <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white">{tt('Выплаты и заявки')}</h1>
-          <Link to="/account?tab=security" className="ml-auto whitespace-nowrap text-[11px] font-semibold text-sky">{tt('Привязки →')}</Link>
+          <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Выплаты и заявки')}</h1>
+          <Link to="/account?tab=security" className="ml-auto flex min-h-10 items-center whitespace-nowrap text-[13px] font-semibold text-sky">{tt('Привязки')}</Link>
         </div>
         <div className="shrink-0">{briefing}</div>
         <section
-          className="flex shrink-0 items-center gap-3 rounded-md border border-[#2a3446] px-2.5 py-2"
-          style={{ background: 'linear-gradient(160deg, rgb(16 185 129 / 0.08), transparent 50%), #121824' }}
+          className="flex shrink-0 items-center gap-3 rounded-md border border-line bg-carbon px-3 py-2.5"
           aria-label={tt('Призовой баланс')}
         >
           <div className="leading-none">
-            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald">{tt('К выводу')}</div>
+            <div className="text-[12px] font-semibold text-emerald">{tt('К выводу')}</div>
             <div className="num mt-0.5 text-[22px] font-bold text-white">{money(available)}</div>
           </div>
-          <dl className="ml-auto grid grid-cols-3 gap-2 text-right text-[10px]">
+          <dl className="ml-auto grid grid-cols-3 gap-2 text-right text-[11px]">
             {[
-              [tt('Турниры'), money(wonTournaments), 'text-gold'],
-              [tt('Сезон и Кубок'), money(wonSeason), 'text-sky'],
+              [tt('Турниры'), money(wonTournaments), 'text-white'],
+              [tt('Сезон и Кубок'), money(wonSeason), 'text-white'],
               [tt('В заявках'), money(club?.wallet.held_cents ?? 0), 'text-fog'],
             ].map(([k, v, c]) => (
               <div key={k} className="min-w-0">
-                <dt className="uppercase tracking-[0.06em] text-mute">{k}</dt>
+                <dt className="text-mute">{k}</dt>
                 <dd className={clsx('num text-[12px] font-bold', c)}>{v}</dd>
               </div>
             ))}
           </dl>
         </section>
-        <div className="flex shrink-0 gap-1" role="tablist">
+        <div className="flex shrink-0 rounded-sm border border-line bg-carbon p-0.5" role="tablist">
           {(
             [
               ['form', tt('Вывод')],
@@ -161,7 +159,7 @@ export function PayoutsPage() {
               role="tab"
               aria-selected={ptab === k}
               onClick={() => setPtab(k)}
-              className={clsx('h-8 flex-1 whitespace-nowrap rounded-sm border text-[12px] font-semibold', ptab === k ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line text-mute')}
+              className={clsx('press h-10 flex-1 whitespace-nowrap rounded-sm text-[13px] font-semibold', ptab === k ? 'bg-steel text-white' : 'text-mute')}
             >
               {l}
             </button>
@@ -170,22 +168,22 @@ export function PayoutsPage() {
         <div className="phone-scroll space-y-2">
           {ptab === 'form' ? (
             <>
-              <ul className="grid grid-cols-2 gap-1 text-[11px]">
+              <ul className="grid grid-cols-2 gap-x-3 px-1 text-[13px] leading-tight">
                 {checklist.map((c) => (
-                  <li key={c.label} className={clsx('flex items-center gap-1.5 rounded-sm border px-2 py-1', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
-                    <span>{c.ok ? '✓' : '○'}</span>
+                  <li key={c.label} className={clsx('flex min-h-10 items-center gap-2', c.ok ? 'text-emerald' : 'text-fog')}>
+                    <CheckMark ok={c.ok} />
                     {c.link && !c.ok ? (
-                      <Link to={c.link} className="truncate underline-offset-2">
+                      <Link to={c.link} className="flex min-h-10 items-center underline decoration-line-2 underline-offset-4">
                         {c.label}
                       </Link>
                     ) : (
-                      <span className="truncate">{c.label}</span>
+                      <span>{c.label}</span>
                     )}
                   </li>
                 ))}
               </ul>
               <div className="space-y-1.5 rounded-md border border-line bg-carbon p-2.5">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{tt('Новая заявка на вывод')}</div>
+                <div className="text-[15px] font-semibold text-white">{tt('Новая заявка на вывод')}</div>
                 <select className="field h-11 py-0" value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label={tt('Реквизиты')}>
                   <option value="">{tt('— реквизиты —')}</option>
                   {accounts.data?.map((a) => (
@@ -206,7 +204,7 @@ export function PayoutsPage() {
             </>
           ) : (
             <>
-              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{tt('Заявки')}</div>
+              <div className="text-[15px] font-semibold text-white">{tt('Заявки')}</div>
               {!wds.length && <div className="text-[12px] text-mute">{tt('Заявок пока нет.')}</div>}
               {wds.map((w) => (
                 <div key={w.id} className="flex items-center gap-2 rounded-sm border border-line bg-ink px-2.5 py-1.5 text-[12px]">
@@ -215,7 +213,7 @@ export function PayoutsPage() {
                   <span className="ml-auto text-[11px] text-mute">{dateTime(w.created_at)}</span>
                 </div>
               ))}
-              <div className="pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{tt('Начисления')}</div>
+              <div className="pt-1 text-[15px] font-semibold text-white">{tt('Начисления')}</div>
               {!led.length && <div className="text-[12px] text-mute">{tt('Движений по балансу пока нет.')}</div>}
               {led.map((l) => (
                 <div key={l.id} className="flex items-center gap-2 border-b border-line/50 py-1.5 text-[12px]">
@@ -236,12 +234,9 @@ export function PayoutsPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <div className="flex items-center gap-2">
-          <SectionIcon name="payouts" className="h-5 w-5 text-gold" />
-          <h1 className="font-display text-xl leading-none text-white sm:text-2xl">{tt('Выплаты и заявки')}</h1>
-        </div>
-        <span className="flex items-center gap-1.5 text-xs text-mute">{tr('{v}Все начисления проводятся сервером · леджер с защитой от повторов', { v: <span className="h-1.5 w-1.5 rounded-full bg-emerald" /> })}</span>
+      <div className="pb-1">
+        <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Выплаты и заявки')}</h1>
+        <span className="mt-2 flex items-center gap-1.5 text-[13px] text-mute">{tr('{v}Все начисления проводятся сервером · леджер с защитой от повторов', { v: <span className="h-1.5 w-1.5 rounded-full bg-emerald" /> })}</span>
       </div>
 
       <BriefingLayout briefing={briefing}>
@@ -249,33 +244,29 @@ export function PayoutsPage() {
       <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* ---- Баланс и условия вывода ---- */}
         <section
-          className="relative overflow-hidden rounded-md border border-[#2a3446] p-4"
-          style={{ background: 'linear-gradient(160deg, rgb(16 185 129 / 0.08), transparent 50%), #121824' }}
+          className="panel p-4"
           aria-label={tt('Призовой баланс')}
         >
-          <span className="pointer-events-none absolute right-3 top-2.5 font-mono text-[9px] tracking-[0.16em] text-[#56637a]" aria-hidden>
-            WALLET · USD
-          </span>
-          <div className="label text-emerald">{tt('Доступно к выводу')}</div>
-          <div className="num mt-1 text-4xl font-bold leading-none text-white sm:text-[44px]">{money(available)}</div>
-          <dl className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-[11px]">
+          <div className="text-[13px] text-mute">{tt('Доступно к выводу')}</div>
+          <div className="num mt-1 text-4xl font-bold leading-none text-emerald sm:text-[44px]">{money(available)}</div>
+          <dl className="mt-4 space-y-1.5 text-[13px]">
             {[
-              [tt('Турниры'), money(wonTournaments), 'text-gold'],
-              [tt('Сезон и Кубок'), money(wonSeason), 'text-sky'],
+              [tt('Турниры'), money(wonTournaments), 'text-white'],
+              [tt('Сезон и Кубок'), money(wonSeason), 'text-white'],
               [tt('В заявках'), money(club?.wallet.held_cents ?? 0), 'text-fog'],
             ].map(([k, v, c]) => (
-              <div key={k} className="min-w-0 bg-[#0b0f17] px-2 py-1.5">
-                <dt className="truncate whitespace-nowrap text-[10px] text-mute xl:text-[11px]" title={k}>{k}</dt>
+              <div key={k} className="flex items-baseline justify-between gap-3">
+                <dt className="text-mute">{k}</dt>
                 <dd className={clsx('num font-bold', c)}>{v}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-1 text-[11px] text-mute">{tr('Всего выиграно: {v}', { v: <b className="num text-fog">{money(club?.wallet.lifetime_won_cents ?? 0)}</b> })}</div>
-          <div className="label mb-1.5 mt-3">{tt('Верификация и условия')}</div>
-            <ul className="grid grid-cols-2 gap-1.5 text-xs lg:grid-cols-1">
+          <div className="mt-2 text-[12px] text-mute">{tr('Всего выиграно: {v}', { v: <b className="num text-fog">{money(club?.wallet.lifetime_won_cents ?? 0)}</b> })}</div>
+          <h2 className="mb-2 mt-5 border-t border-line pt-4 text-[15px] font-semibold text-white tracking-normal">{tt('Верификация и условия')}</h2>
+            <ul className="grid grid-cols-2 gap-x-3 text-[13px] lg:grid-cols-1">
                 {checklist.map((c) => (
-                  <li key={c.label} className={clsx('flex items-center gap-2 rounded border px-2.5 py-1.5', c.ok ? 'border-emerald/30 text-emerald' : 'border-line text-mute')}>
-                    <span>{c.ok ? '✓' : '○'}</span>
+                  <li key={c.label} className={clsx('flex min-h-7 items-center gap-2', c.ok ? 'text-emerald' : 'text-fog')}>
+                    <CheckMark ok={c.ok} />
                     {c.link && !c.ok ? (
                       <Link to={c.link} className="underline-offset-2 hover:underline">
                         {c.label}
@@ -293,7 +284,7 @@ export function PayoutsPage() {
 
         {/* ---- Заявка ---- */}
         <Panel className="p-4">
-          <div className="label mb-3 text-gold">{tt('Новая заявка на вывод')}</div>
+          <div className="mb-3 text-[15px] font-semibold text-white">{tt('Новая заявка на вывод')}</div>
           <div className="grid gap-3">
             <Field label={tt('Реквизиты')}>
               <select className="field" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
@@ -320,7 +311,7 @@ export function PayoutsPage() {
 
         {/* ---- Привязки ---- */}
         <Panel className="p-4">
-          <div className="label mb-3 text-gold">{tt('Привязки аккаунта')}</div>
+          <div className="mb-3 text-[15px] font-semibold text-white">{tt('Привязки аккаунта')}</div>
           <Field label="Steam ID (SteamID64)" hint={club?.steam_id ? (club.steam_verified ? tt('Подтверждён администратором') : tt('Ожидает проверки')) : tt('Один Steam — один аккаунт')}>
             <div className="flex gap-2">
               <input
@@ -396,7 +387,7 @@ export function PayoutsPage() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Panel className="p-4 xl:p-5">
-          <div className="label mb-2 text-gold xl:mb-3">{tt('Мои заявки')}</div>
+          <div className="mb-2 text-[15px] font-semibold text-white xl:mb-3">{tt('Мои заявки')}</div>
           {!withdrawals.data?.length ? (
             <div className="text-sm text-mute">{tt('Заявок пока нет.')}</div>
           ) : (
@@ -414,7 +405,7 @@ export function PayoutsPage() {
           )}
         </Panel>
         <Panel className="p-4 xl:p-5">
-          <div className="label mb-2 text-gold xl:mb-3">{tt('История начислений')}</div>
+          <div className="mb-2 text-[15px] font-semibold text-white xl:mb-3">{tt('История начислений')}</div>
           {!ledger.data?.length ? (
             <div className="text-sm text-mute">{tt('Движений по балансу пока нет.')}</div>
           ) : (

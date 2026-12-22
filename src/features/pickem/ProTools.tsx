@@ -26,7 +26,7 @@ export async function fetchMapStats(_teamId: string): Promise<{ map: string; win
 }
 
 /** Кнопка «Pro» в шапке турнира: аналитика этапа и страховка пика */
-export function ProToolsButton(props: { bundle: TournamentBundle; stage: Stage; teamMap: Map<string, Team>; entry: MyEntry | null; onChanged: () => void; compact?: boolean }) {
+export function ProToolsButton(props: { bundle: TournamentBundle; stage: Stage; teamMap: Map<string, Team>; entry: MyEntry | null; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const { hasProAccess } = useSubscription();
   return (
@@ -35,9 +35,7 @@ export function ProToolsButton(props: { bundle: TournamentBundle; stage: Stage; 
         type="button"
         onClick={() => setOpen(true)}
         className={clsx(
-          'inline-flex shrink-0 items-center gap-1.5 rounded-sm border font-display font-semibold uppercase tracking-[0.06em] transition-colors',
-          'border-[#10B981]/50 text-[#10B981] hover:bg-[#10B981]/10',
-          props.compact ? 'h-8 px-2 text-[11px]' : 'h-9 px-2.5 text-[12px]',
+          'press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-sm border border-line px-3 font-display text-[13px] font-semibold text-fog hover:border-line-2 hover:text-white',
         )}
         aria-label={tt('Инструменты Pro')}
       >
@@ -104,7 +102,7 @@ function Analytics({ bundle, stage, teamMap }: { bundle: TournamentBundle; stage
   }, [canViewProAnalytics, ids, stage.id, fail]);
 
   const header = (
-    <div className="grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1.4fr)] gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.12em] text-mute">
+    <div className="grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1.4fr)] gap-2 px-1 text-[12px] text-mute">
       <span>{tt('Команда')}</span>
       <span>{tt('Форма')}</span>
       <span>{tt('Пики: комьюнити / топ-100')}</span>
@@ -121,10 +119,10 @@ function Analytics({ bundle, stage, teamMap }: { bundle: TournamentBundle; stage
           {header}
           <div className="pointer-events-none select-none space-y-1 blur-[3px]" aria-hidden>
             {ids.slice(0, 4).map((id, i) => (
-              <div key={id} className="grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1.4fr)] items-center gap-2 rounded border border-line bg-[#121824] px-2 py-1.5">
+              <div key={id} className="grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1.4fr)] items-center gap-2 rounded border border-line bg-carbon-2 px-2 py-1.5">
                 <span className="truncate text-[13px] text-white">{teamMap.get(id)?.name ?? '—'}</span>
                 <span className="num text-[12px] text-fog">W W L W L</span>
-                <span className="h-2 rounded-sm bg-[#10B981]/40" style={{ width: `${40 + ((i * 17) % 50)}%` }} />
+                <span className="h-2 rounded-sm bg-emerald/40" style={{ width: `${40 + ((i * 17) % 50)}%` }} />
               </div>
             ))}
           </div>
@@ -137,7 +135,7 @@ function Analytics({ bundle, stage, teamMap }: { bundle: TournamentBundle; stage
 
   return (
     <div className="space-y-2">
-      <p className="text-[12px] leading-snug text-[#9CA3AF]">
+      <p className="text-[12px] leading-snug text-fog">
         {tt('Форма — последние 5 матчей команды на платформе. Пики — доля игроков, поставивших команду в корзину: всё комьюнити ({n}) и топ-100 сезона ({top}).', {
           n: dist.community_n,
           top: dist.top_n,
@@ -148,7 +146,7 @@ function Analytics({ bundle, stage, teamMap }: { bundle: TournamentBundle; stage
         {ids.map((id) => {
           const f = form[id];
           return (
-            <div key={id} className="grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1.4fr)] items-center gap-2 rounded border border-line bg-[#121824] px-2 py-1.5">
+            <div key={id} className="grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1.4fr)] items-center gap-2 rounded border border-line bg-carbon-2 px-2 py-1.5">
               <span className="flex min-w-0 items-center gap-2">
                 <TeamLogo team={teamMap.get(id)} size={22} />
                 <span className="truncate text-[13px] text-white">{teamMap.get(id)?.name ?? '—'}</span>
@@ -156,7 +154,7 @@ function Analytics({ bundle, stage, teamMap }: { bundle: TournamentBundle; stage
               <span className="min-w-0">
                 <span className="flex gap-0.5">
                   {(f?.last ?? []).map((r, i) => (
-                    <span key={i} className={clsx('grid h-4 w-4 place-items-center rounded-[2px] text-[9px] font-bold', r === 'W' ? 'bg-[#10B981]/20 text-[#10B981]' : 'bg-ruby/15 text-red-300')}>
+                    <span key={i} className={clsx('grid h-4 w-4 place-items-center rounded-[2px] text-[11px] font-bold leading-none', r === 'W' ? 'bg-emerald/20 text-emerald' : 'bg-ruby/15 text-red-300')}>
                       {r}
                     </span>
                   ))}
@@ -185,10 +183,10 @@ function Bar({ label, c, t }: { label: string; c: number | null; t: number | nul
       <span className="num text-mute">{label}</span>
       <span className="relative h-2 overflow-hidden rounded-sm bg-white/[0.05]">
         <span className="absolute inset-y-0 start-0 bg-fog/50" style={{ width: `${c ?? 0}%` }} />
-        <span className="absolute inset-y-0 start-0 h-0.5 translate-y-[3px] bg-[#10B981]" style={{ width: `${t ?? 0}%` }} />
+        <span className="absolute inset-y-0 start-0 h-0.5 translate-y-[3px] bg-emerald" style={{ width: `${t ?? 0}%` }} />
       </span>
       <span className="num text-end text-fog">
-        {c ?? 0}% <span className="text-[#10B981]">/ {t ?? 0}%</span>
+        {c ?? 0}% <span className="text-emerald">/ {t ?? 0}%</span>
       </span>
     </div>
   );
@@ -238,13 +236,13 @@ function Insurance({ bundle, stage, teamMap, entry, onChanged }: { bundle: Tourn
   }
 
   const status = (
-    <div className="flex flex-wrap items-center gap-2 rounded border border-line bg-[#121824] px-3 py-2 text-[13px]">
+    <div className="flex flex-wrap items-center gap-2 rounded border border-line bg-carbon-2 px-3 py-2 text-[13px]">
       <ProBadge />
       <span className="text-fog">{tt('Страховок в сезоне:')}</span>
       <span className="num font-bold text-white">
         {Math.max(0, sub.insuranceLimit - sub.insuranceUsedCount)} / {sub.insuranceLimit}
       </span>
-      {log[0] && <span className="text-[12px] text-[#10B981]">{tt('Страховка применена: {t} · {s}, {d}', { t: log[0].tournament, s: log[0].stage, d: dateShort(log[0].used_at) })}</span>}
+      {log[0] && <span className="text-[12px] text-emerald">{tt('Страховка применена: {t} · {s}, {d}', { t: log[0].tournament, s: log[0].stage, d: dateShort(log[0].used_at) })}</span>}
     </div>
   );
 
@@ -252,7 +250,7 @@ function Insurance({ bundle, stage, teamMap, entry, onChanged }: { bundle: Tourn
     return (
       <div className="space-y-2">
         {status}
-        <p className="text-sm text-[#10B981]">{tt('Страховка применена на этом этапе.')}</p>
+        <p className="text-sm text-emerald">{tt('Страховка применена на этом этапе.')}</p>
       </div>
     );
   }
@@ -323,7 +321,7 @@ function Insurance({ bundle, stage, teamMap, entry, onChanged }: { bundle: Tourn
           <p className="text-sm text-mute">{tt('Нет команд, которые ещё можно поменять: у остальных судьба уже решена.')}</p>
         ) : (
           <>
-            <p className="text-[12px] leading-snug text-[#9CA3AF]">{tt('Поменяйте местами корзины двух команд своего прогноза. Обе команды ещё не должны решить свою судьбу.')}</p>
+            <p className="text-[12px] leading-snug text-fog">{tt('Поменяйте местами корзины двух команд своего прогноза. Обе команды ещё не должны решить свою судьбу.')}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {[{ v: a, set: setA, other: b }, { v: b, set: setB, other: a }].map((x, i) => (
                 <select key={i} className="field h-11" value={x.v} onChange={(e) => x.set(e.target.value)} aria-label={i ? tt('Вторая команда') : tt('Первая команда')}>
@@ -349,7 +347,7 @@ function Insurance({ bundle, stage, teamMap, entry, onChanged }: { bundle: Tourn
         <p className="text-sm text-mute">{tt('Нет несыгранных матчей с вашим пиком.')}</p>
       ) : (
         <>
-          <p className="text-[12px] leading-snug text-[#9CA3AF]">{tt('Смените победителя матча, который ещё не сыгран.')}</p>
+          <p className="text-[12px] leading-snug text-fog">{tt('Смените победителя матча, который ещё не сыгран.')}</p>
           <select className="field h-11" value={matchId} onChange={(e) => setMatchId(e.target.value)} aria-label={tt('Матч')}>
             <option value="">{tt('Матч')}</option>
             {myPlayoff.map((p) => {

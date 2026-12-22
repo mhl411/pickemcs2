@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SectionIcon } from '../components/icons';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { openWelcome, useGuideChapters, useGuideFacts } from '../components/guide';
 import { money, num } from '../lib/format';
@@ -28,7 +27,7 @@ export function GuidePage() {
           <RewardRow label={tt('1–4 ошибки')} value={`${f.pcts.slice(1).join(' / ')}%`} />
           <RewardRow label={tt('Бонус стажа')} value={tt('до +{maxBonus}%', { maxBonus: num(f.maxBonus) })} />
           {f.firstPrize > 0 && <RewardRow label={tt('Чемпион сезона')} value={money(f.firstPrize)} accent />}
-          <button onClick={openWelcome} className="mt-2.5 h-9 w-full rounded border border-line-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-fog hover:border-gold/60 hover:text-white">{tt('Показать приветствие')}</button>
+          <button onClick={openWelcome} className="press mt-3 h-10 w-full rounded-sm border border-line-2 text-[13px] font-semibold text-fog hover:border-fog/50 hover:text-white">{tt('Показать приветствие')}</button>
         </>
       }
     />
@@ -37,14 +36,13 @@ export function GuidePage() {
   return (
     <div className="phone-fit gap-1.5 lg:gap-3">
       <div className="flex shrink-0 items-center gap-2">
-        <SectionIcon name="guide" className="h-4 w-4 text-gold sm:h-5 sm:w-5" />
-        <h1 className="font-display text-[15px] font-semibold uppercase leading-none tracking-[0.03em] text-white sm:text-2xl">{tt('Как играть')}</h1>
-        <Link to="/tournaments" className="ml-auto whitespace-nowrap text-[12px] font-semibold text-gold hover:underline">{tt('К прогнозам →')}</Link>
+        <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Как играть')}</h1>
+        <Link to="/tournaments" className="ml-auto flex min-h-10 items-center whitespace-nowrap text-[13px] font-semibold text-fog underline decoration-line-2 underline-offset-4 hover:text-white">{tt('К прогнозам')}</Link>
       </div>
       <BriefingLayout fit briefing={briefing}>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-3">
-          <nav role="tablist" aria-orientation="vertical" className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible" aria-label={tt('Главы гида')}>
-            {chapters.map((c, i) => (
+        <div className="flex min-h-0 flex-1 flex-col gap-2 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-8">
+          <nav role="tablist" aria-orientation="vertical" className="no-scrollbar flex shrink-0 overflow-x-auto border-b border-line md:flex-col md:self-start md:overflow-visible md:border-b-0" aria-label={tt('Главы гида')}>
+            {chapters.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -54,11 +52,10 @@ export function GuidePage() {
                 aria-controls={`guide-${c.id}`}
                 onClick={() => setActive(c.id)}
                 className={clsx(
-                  'flex min-w-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-left text-[12px] font-semibold transition md:text-[13px]',
-                  active === c.id ? 'border-gold/60 bg-gold/10 text-gold' : 'border-line text-mute hover:text-white',
+                  'relative flex min-h-11 min-w-0 shrink-0 items-center whitespace-nowrap px-3 text-left text-[14px] font-semibold transition-colors duration-150 focus-visible:-outline-offset-2 md:rounded-sm',
+                  active === c.id ? 'text-white max-md:after:absolute max-md:after:inset-x-3 max-md:after:bottom-0 max-md:after:h-0.5 max-md:after:bg-gold md:bg-steel' : 'text-mute hover:text-fog',
                 )}
               >
-                <span className="num text-[10px] opacity-70">{String(i + 1).padStart(2, '0')}</span>
                 <span className="min-w-0 truncate">{c.nav ?? c.title}</span>
               </button>
             ))}
@@ -71,9 +68,9 @@ export function GuidePage() {
               role="tabpanel"
               aria-labelledby={`tab-${c.id}`}
               hidden={c.id !== cur.id}
-              className="phone-scroll rounded-md border border-line bg-[#11161F] p-3 text-[13px] leading-relaxed text-fog sm:p-4 sm:text-sm"
+              className="phone-scroll max-w-[72ch] text-[15px] leading-relaxed text-fog"
             >
-              <h2 className="mb-2 font-display text-[17px] font-semibold uppercase tracking-[0.03em] text-white sm:text-xl">{c.title}</h2>
+              <h2 className="mb-3 font-display text-[20px] text-white sm:text-[26px]">{c.title}</h2>
               {c.body}
             </article>
           ))}

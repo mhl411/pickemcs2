@@ -178,7 +178,7 @@ export function PaymentPage() {
         aria-pressed={on}
         className={clsx(
           'relative flex h-12 min-w-0 items-center gap-2 rounded border px-2.5 text-left transition-colors',
-          on ? 'border-gold bg-gold/10' : 'border-line bg-[#121824] hover:border-[#3a475d]',
+          on ? 'border-gold bg-gold/10' : 'border-line bg-carbon hover:border-[#3a475d]',
           !m.is_enabled && !on && 'opacity-60',
         )}
       >
@@ -186,11 +186,11 @@ export function PaymentPage() {
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-semibold text-white">{m.title}</span>
           {(m.network || popular) && (
-            <span className="block truncate text-[10px] uppercase tracking-[0.08em] text-mute">{m.network ?? tt('Популярно')}</span>
+            <span className="block truncate text-[12px] text-mute">{m.network ?? tt('Популярно')}</span>
           )}
         </span>
         {!m.is_enabled && (
-          <span className="shrink-0 rounded-sm border border-white/10 px-1 py-px text-[9px] font-bold uppercase tracking-[0.1em] text-mute">{tt('Скоро')}</span>
+          <span className="shrink-0 rounded-sm border border-white/10 px-1 py-px text-[12px] font-semibold text-mute">{tt('Скоро')}</span>
         )}
       </button>
     );
@@ -198,8 +198,7 @@ export function PaymentPage() {
 
   const header = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <SectionIcon name="payment" className="h-5 w-5 shrink-0 text-gold" />
-      <h1 className="font-display text-[17px] font-semibold uppercase leading-none tracking-[0.03em] text-white lg:text-xl">{tt('Оплата подписки')}</h1>
+      <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Оплата подписки')}</h1>
       {activePlans.length > 1 && (
         <div className="flex gap-1" role="radiogroup" aria-label={tt('Тариф')}>
           {activePlans.map((p) => (
@@ -208,7 +207,7 @@ export function PaymentPage() {
               role="radio"
               aria-checked={p.code === plan?.code}
               onClick={() => setParams({ plan: p.code })}
-              className={clsx('whitespace-nowrap rounded-sm border px-2 py-1 text-[11px] font-bold uppercase', p.code === plan?.code ? 'border-gold text-gold' : 'border-line text-mute')}
+              className={clsx('press min-h-9 whitespace-nowrap rounded-sm border px-3 text-[13px] font-semibold', p.code === plan?.code ? 'border-gold text-gold' : 'border-line text-mute')}
             >
               {p.title}
             </button>
@@ -243,9 +242,9 @@ export function PaymentPage() {
 
   const payBar = (
     <div>
-    <div className="flex items-center gap-3 rounded-md border border-gold/40 bg-[#121824] p-2.5 lg:p-3">
+    <div className="flex items-center gap-3 rounded-md border border-gold/40 bg-carbon p-2.5 lg:p-3">
       <div className="min-w-0 flex-1 leading-tight">
-        <div className="truncate text-[11px] uppercase tracking-[0.1em] text-mute">
+        <div className="truncate text-[13px] text-mute">
           {selected ? `${selected.title}${selected.network ? ` · ${selected.network}` : ''}` : tt('Способ не выбран')}
         </div>
         <div className="num text-[20px] font-bold text-white lg:text-[22px]">{plan ? money(plan.price_cents, plan.currency) : '—'}</div>
@@ -260,7 +259,7 @@ export function PaymentPage() {
           {selected && !selected.is_enabled ? tt('Скоро') : tt('Оплатить')}
         </Button>
       ) : (
-        <Link to="/login" className="flex h-11 min-w-[150px] items-center justify-center rounded bg-gold px-4 font-display text-[13px] font-semibold uppercase text-ink">{tt('Войти и оплатить')}</Link>
+        <Link to="/login" className="flex h-11 min-w-[150px] items-center justify-center press rounded-sm bg-gold px-4 font-display text-[14px] font-semibold uppercase text-ink">{tt('Войти и оплатить')}</Link>
       )}
     </div>
     {consent}
@@ -304,7 +303,7 @@ export function PaymentPage() {
             <section key={g.key} className="grid gap-2 lg:grid-cols-[170px_minmax(0,1fr)] lg:items-start" aria-label={g.label()}>
               <div className="flex items-center gap-2 pt-3.5">
                 <KindIcon kind={g.key} className={clsx('h-4 w-4', KIND_TONE[g.key])} />
-                <span className="font-display text-[13px] font-semibold uppercase tracking-[0.04em] text-fog">{g.label()}</span>
+                <span className="text-[14px] font-semibold text-fog">{g.label()}</span>
               </div>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5">{g.items.map(tile)}</div>
             </section>
@@ -361,16 +360,16 @@ function PaymentResult({ id, onDone }: { id: string; onDone: () => void }) {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <div className={clsx('rounded-md border bg-[#121824] p-5', state.tone)} role="status" aria-live="polite">
+      <div className={clsx('rounded-md border bg-carbon p-5', state.tone)} role="status" aria-live="polite">
         <div className="flex items-center gap-2">
           <SectionIcon name="payment" className="h-5 w-5 text-gold" />
-          <h1 className="font-display text-xl font-semibold uppercase tracking-[0.03em] text-white">{state.title}</h1>
+          <h1 className="font-display text-[22px] leading-tight text-white">{state.title}</h1>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-fog">{state.text}</p>
         {intent && <div className="num mt-3 text-[13px] text-mute">{money(intent.amount_cents, intent.currency)} · {dateShort(intent.created_at)}</div>}
         <div className="mt-4 flex gap-2">
           {intent?.status === 'paid' ? (
-            <Link to="/club" className="flex h-10 items-center rounded bg-gold px-4 font-display text-[13px] font-semibold uppercase text-ink">{tt('К подписке')}</Link>
+            <Link to="/club" className="flex h-10 items-center press rounded-sm bg-gold px-4 font-display text-[14px] font-semibold uppercase text-ink">{tt('К подписке')}</Link>
           ) : (
             <Button variant="outline" onClick={onDone}>{tt('К способам оплаты')}</Button>
           )}
