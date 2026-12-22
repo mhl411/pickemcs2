@@ -1497,5 +1497,8 @@
  "Сейчас очень много обращений — попробуйте через несколько минут": "Too many requests right now — please try again in a few minutes",
  "Онлайн-чат с оператором. Если оператора нет на линии, ответ придёт сюда и на вашу почту.": "Live chat with an operator. If no operator is online, the reply will come here and to your email.",
  "История обращений": "Request history",
- "швейцарская система + плей-офф": "Swiss system + playoffs"
+ "швейцарская система + плей-офф": "Swiss system + playoffs",
+ "Раздел не загрузился": "This section failed to load",
+ "Обновите страницу. Если не помогло — напишите в поддержку.": "Refresh the page. If that doesn’t help, contact support.",
+ "Обновить страницу": "Refresh page"
 }

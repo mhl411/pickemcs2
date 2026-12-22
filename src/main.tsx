@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { getLang, I18nProvider, loadLang } from './i18n';
 import './index.css';
 import { bootUrlLang } from './seo/boot';
@@ -15,7 +16,9 @@ initAnalytics();
 void loadLang(getLang()).finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
     </I18nProvider>
   </StrictMode>,
 ));

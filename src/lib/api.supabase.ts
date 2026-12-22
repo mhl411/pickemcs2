@@ -114,7 +114,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         sb.from('swiss_results').select('*').in('stage_id', ids),
         sb.from('playoff_matches').select('*').in('stage_id', ids).order('round').order('slot'),
         sb.from('swiss_matches').select('*').in('stage_id', ids).order('round').order('ord'),
-        sb.from('bonus_questions').select('*, options:bonus_options(*)').eq('tournament_id', tournament.id).order('ord'),
+        sb.from('bonus_questions').select('*, options:bonus_options!bonus_options_question_id_fkey(*)').eq('tournament_id', tournament.id).order('ord'),
       ]);
       return {
         tournament,
@@ -135,7 +135,13 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     },
     async getPool(tournamentId) {
       const p = await rpc('get_tournament_pool', { p_tournament_id: tournamentId });
-      return nums(p, Object.keys(p).filter((k) => !['settled', 'carryover_enabled', 'tournament_id'].includes(k))) as PoolInfo;
+      // числами приводим только скаляры: tiers и tier_pcts — массивы
+      const scalar = Object.keys(p).filter((k) => typeof p[k] === 'string' && k !== 'tournament_id');
+      return {
+        ...nums(p, scalar),
+        tier_pcts: (p.tier_pcts ?? []).map(Number),
+        tiers: (p.tiers ?? []).map((x: any) => nums(x, ['pct', 'errors', 'winners', 'base_cents', 'incoming_cents', 'total_cents', 'share_cents', 'paid_cents', 'moved_cents'])),
+      } as PoolInfo;
     },
     async listSeasons() {
       return (must(await sb.from('seasons').select('*').order('starts_at', { ascending: false })) as any[]).map(normSeason);

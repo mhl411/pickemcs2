@@ -1,5 +1,6 @@
 import { WelcomeHost, openWelcome } from './guide';
 import clsx from 'clsx';
+import { ErrorBoundary } from './ErrorBoundary';
 import { LangSwitcher } from './LangSwitcher';
 import { CookieBanner, SiteFooter } from './SiteFooter';
 import { motion } from 'framer-motion';
@@ -245,7 +246,9 @@ export function SiteLayout() {
           transition={{ duration: 0.25 }}
           className="safe-x mx-auto h-full max-w-[1640px] py-2 lg:py-3"
         >
-          <Outlet />
+          <ErrorBoundary key={loc.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </motion.main>
       </div>
       <CookieBanner />
