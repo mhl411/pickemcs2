@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@source not "../.claude";
+@source not "../CLAUDE.md";
+@source not "../PRODUCT.md";
+@source not "../DESIGN.md";
 
 /*
  * CS2 Major hub — строгая тема: графит и сталь, тонкие технические рамки,
