@@ -25,9 +25,15 @@ npm run dev              # без .env приложение запускаетс
 4. Включите `pg_cron` и раскомментируйте расписание в конце `20261212000004_rls.sql`. Оно автоматически блокирует этапы и сбрасывает просроченные подписки.
 5. Вебхук оплаты: `supabase functions deploy club-webhook` и `supabase secrets set WEBHOOK_SECRET=…`. Маппинг полей под вашего провайдера задаётся в `supabase/functions/club-webhook/index.ts`. Страница оплаты указывается в `VITE_CHECKOUT_URL`.
 
-### Демо-сборка в `/docs` (GitHub Pages)
+### Сборка сайта в `/docs` (GitHub Pages)
 
-`npm run build:docs` собирает демо-режим (без бэкенда) в папку `docs/` с относительными путями. Чтобы опубликовать его, откройте в GitHub: Settings → Pages → Deploy from branch → `main` / `/docs`.
+Рабочий сайт: https://ezpick.pro. GitHub Pages раздаёт папку `docs/` из ветки `main`.
+
+`npm run build:docs` берёт ключи Supabase из `.env` и собирает рабочую версию в `docs/`. Без `.env` получится демо-режим, поэтому перед сборкой для сайта проверьте, что файл на месте.
+
+### Данные турниров
+
+`supabase/data/` — SQL с реальными турнирами, выполняется после миграций. Сейчас там `pgl-bucharest-2027.sql`; повторный запуск безопасен.
 
 ### Проверки
 
