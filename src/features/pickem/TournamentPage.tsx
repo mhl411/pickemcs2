@@ -1,19 +1,19 @@
 import clsx from 'clsx';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { useAsync } from '../../hooks/useAsync';
 import { useSeo } from '../../seo/useSeo';
 import { track } from '../../analytics';
 import { NotFoundPage } from '../../pages/NotFoundPage';
-import type { BonusAnswer, MyEntry, PoolInfo, ResultBucket, Season, Stage, Team, TournamentBundle } from '../../lib/types';
+import type { BonusAnswer, Coin, LiveScore, MyEntry, PoolInfo, ResultBucket, Season, Stage, Team, TournamentBundle } from '../../lib/types';
 import { Badge, Button, Empty, Loader, Modal } from '../../components/ui';
 import { PrizePool } from '../../components/PrizePool';
 import { LockClock } from '../../components/LockTimer';
 import { Glyph } from '../../components/icons';
 import { poolLabel } from '../../lib/tiers';
-import { PHASE_META, shortCountdown, stageClosed, stagePhase, type StagePhase } from '../../lib/stage-phase';
+import { PHASE_META, shortCountdown, stageClosed, stagePhase, stageStarted, type StagePhase } from '../../lib/stage-phase';
 import { TierBadge } from '../../components/club';
 import { dateShort, money, num, plural } from '../../lib/format';
 import { rememberNext } from '../../lib/next';
@@ -21,6 +21,8 @@ import { stageLabel } from '../../lib/constants';
 import { clearDraft, readPlayoffDraft, readSwissDraft, writePlayoffDraft, writeSwissDraft } from './draft';
 import { SwissBoard } from './SwissBoard';
 import { EventTable } from './EventTable';
+import { LiveBoard, LiveCard } from './LiveBoard';
+import { playoffLosers, playoffState, swissRecords, swissState, type PickState } from './live';
 import { PlayoffBracket } from './PlayoffBracket';
 import { ProToolsButton } from './ProTools';
 import { BonusQuestions } from './BonusQuestions';
@@ -38,7 +40,10 @@ import {
 } from './model';
 import { getLocale, t as tt, tr } from '../../i18n';
 
-type TabKey = string; // 'table' | `stage-<ord>` | 'bonus'
+type TabKey = string; // 'table' | `stage-<ord>` | 'bonus' | 'live'
+
+/** Опрос результатов, пока идут матчи и страница на экране */
+const POLL_MS = 60_000;
 
 /** Крупные цифры верхней панели — без центов, чтобы читались на телефоне */
 const dollars = (cents: number) => money(Math.floor(cents / 100) * 100);
@@ -55,6 +60,10 @@ export function TournamentPage() {
   const pool = useAsync(() => (t ? api.getPool(t.id) : Promise.resolve(null)), [t?.id]);
   const entry = useAsync(() => (t ? api.getMyEntry(t.id) : Promise.resolve(null)), [t?.id, session?.userId]);
   const seasons = useAsync(() => api.listSeasons(), []);
+  // живой счёт и монета; null — на сервере ещё нет миграции 0022, тогда раздел не показывается
+  const live = useAsync(() => (t ? api.liveScore(t.id) : Promise.resolve(undefined)), [t?.id, session?.userId]);
+  const coin = useAsync(() => (t ? api.getCoin(t.id) : Promise.resolve(undefined)), [t?.id, session?.userId]);
+  const [params] = useSearchParams();
 
   // SEO: название, статус, формат и участники турнира; несуществующий/удалённый — noindex
   const seoTeams = (() => {
@@ -82,7 +91,7 @@ export function TournamentPage() {
         : { kind: 'notfound' },
   );
 
-  const [tab, setTab] = useState<TabKey>('');
+  const [tab, setTab] = useState<TabKey>(params.get('tab') === 'live' ? 'live' : '');
   const [showResults, setShowResults] = useState(true);
   const [swiss, setSwiss] = useState<Record<string, SwissSlots>>({});
   const [playoff, setPlayoff] = useState<PlayoffPicks>({});
@@ -98,6 +107,29 @@ export function TournamentPage() {
     const i = setInterval(() => tick((x) => x + 1), 30_000);
     return () => clearInterval(i);
   }, []);
+
+  const poll = useRef<() => void>(() => {});
+  useEffect(() => {
+    let last = Date.now();
+    const run = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < POLL_MS - 1000) return;
+      last = Date.now();
+      poll.current();
+    };
+    const i = setInterval(run, POLL_MS);
+    document.addEventListener('visibilitychange', run);
+    return () => {
+      clearInterval(i);
+      document.removeEventListener('visibilitychange', run);
+    };
+  }, []);
+
+  // турнир рассчитали, пока страница открыта: подтягиваем итог игрока (очки, ошибки, приз)
+  const wasSettled = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (t?.settled_at && wasSettled.current === null) void entry.reload();
+    wasSettled.current = t ? (t.settled_at ?? null) : undefined;
+  }, [t?.id, t?.settled_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const b = bundle.data;
   const teamMap = useMemo(() => new Map((teams.data ?? []).map((x) => [x.id, x])), [teams.data]);
@@ -132,14 +164,14 @@ export function TournamentPage() {
 
   // по умолчанию — первый открытый этап (или последний, если всё закрыто)
   useEffect(() => {
-    if (!b || (tab && (tab === 'bonus' || tab === 'table' || b.stages.some((s) => `stage-${s.ord}` === tab)))) return;
+    if (!b || (tab && (tab === 'bonus' || tab === 'table' || (tab === 'live' && live.data !== null) || b.stages.some((s) => `stage-${s.ord}` === tab)))) return;
     // текущий этап: открытый → последний с составом → первый
     const open =
       b.stages.find((s) => stagePhase(s) === 'open') ??
       [...b.stages].reverse().find((s) => stagePhase(s) !== 'upcoming') ??
       b.stages[0];
     if (open) setTab(`stage-${open.ord}`);
-  }, [b, tab]);
+  }, [b, tab, live.data]);
 
   if (bundle.loading && !b) return <Loader />;
   // несуществующий или удалённый турнир — тот же экран 404 (noindex), на хостинге адрес отдаёт статус 404
@@ -170,6 +202,7 @@ export function TournamentPage() {
       // ключевая конверсия Google Ads / GA4
       track('submit_pickem', { tournament_slug: t.slug, tournament_name: t.name, stage: st.name, stage_kind: st.kind, vip: t.is_vip });
       await entry.reload();
+      void coin.reload();
     } catch (e) {
       fail(e);
     } finally {
@@ -192,16 +225,30 @@ export function TournamentPage() {
     }
   };
 
-  const isTable = tab === 'table';
+  // матчи идут: результаты, счёт и монета обновляются сами. Несохранённую сетку опрос не трогает
+  poll.current = () => {
+    if (t.settled_at || !b.stages.some(stageStarted)) return;
+    if (!b.stages.some((s) => stagePhase(s) === 'open' && dirtyOf(s))) void bundle.reload();
+    if (live.data !== null) void live.reload();
+    if (coin.data !== null) void coin.reload();
+  };
+
+  const hasLive = !!live.data || (!!live.error && live.data !== null);
+  const isLive = tab === 'live';
+  // «Таблица» и «Рейтинг» — на всю ширину, без колонки действия
+  const isTable = tab === 'table' || isLive;
   const tabs: { key: TabKey; stage?: Stage }[] = [
     { key: 'table' },
     ...b.stages.map((s) => ({ key: `stage-${s.ord}` as TabKey, stage: s })),
     ...(b.questions.length ? [{ key: 'bonus' as TabKey }] : []),
+    ...(hasLive ? [{ key: 'live' as TabKey }] : []),
   ];
   const playoffTotal = (st: Stage) => b.matches.filter((m) => m.stage_id === st.id).length;
-  const hasResults = !!stage && (stage.kind === 'swiss' ? b.swissResults.some((r) => r.stage_id === stage.id) : b.matches.some((m) => m.stage_id === stage.id && m.winner));
+  // «Результаты» меняет прогноз на итог этапа, поэтому переключатель появляется, когда внесены итоги всех команд швейцарки
+  const stageSize = stage ? b.stageTeams.filter((x) => x.stage_id === stage.id).length : 0;
+  const hasResults = stage?.kind === 'swiss' && stageSize > 0 && b.swissResults.filter((r) => r.stage_id === stage.id).length >= stageSize;
   const reload = async () => {
-    await Promise.all([bundle.reload(), entry.reload(), pool.reload()]);
+    await Promise.all([bundle.reload(), entry.reload(), pool.reload(), live.reload(), coin.reload()]);
     toast(tt('Данные обновлены'), 'info');
   };
 
@@ -258,6 +305,8 @@ export function TournamentPage() {
     loggedIn: !!session,
     onSave: () => stage && save(stage),
     onReset: reset,
+    live: live.data ?? null,
+    onLive: () => setTab('live'),
   };
 
   return (
@@ -294,7 +343,9 @@ export function TournamentPage() {
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 xl:flex-row xl:gap-5">
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-          {isTable ? (
+          {isLive ? (
+            <LiveBoard bundle={b} live={live.data ?? null} coin={coin.data ?? null} error={!!live.error} onRetry={() => void live.reload()} wide={!phone} />
+          ) : isTable ? (
             <EventTable bundle={b} teamMap={teamMap} phone={phone} />
           ) : stage ? (
             <StageView
@@ -318,6 +369,7 @@ export function TournamentPage() {
             action={action}
             pool={pool.data ?? null}
             score={entry.data?.score ?? null}
+            coin={coin.data ?? null}
             vipBlocked={vipBlocked}
             onInfo={() => setInfoOpen(true)}
             proTools={proTools}
@@ -379,19 +431,27 @@ function StageView({
     () => new Map<string, ResultBucket>(bundle.swissResults.filter((r) => r.stage_id === stage.id).map((r) => [r.team_id, r.bucket])),
     [bundle.swissResults, stage.id],
   );
-  // наглядная статистика попаданий после ввода результатов
+  // сколько угадано, ещё в игре и мимо — после каждого внесённого матча
   const hits = useMemo(() => {
+    if (!stageStarted(stage)) return null;
+    let states: PickState[];
+    let total: number;
     if (stage.kind === 'swiss') {
-      if (!results.size) return null;
-      const picks = slotsToPayload(swiss);
-      const hit = picks.filter((p) => results.get(p.team_id) === p.bucket).length;
-      return { hit, miss: picks.length - hit, total: totalSlots(stage) };
+      const ms = bundle.swissMatches.filter((m) => m.stage_id === stage.id);
+      if (!results.size && !ms.some((m) => m.winner)) return null;
+      const rec = stage.variant === 'swiss' ? swissRecords(ms) : new Map();
+      states = slotsToPayload(swiss).map((p) => swissState(p.bucket, results.get(p.team_id), rec.get(p.team_id)));
+      total = totalSlots(stage);
+    } else {
+      const ms = bundle.matches.filter((m) => m.stage_id === stage.id);
+      if (!ms.some((m) => m.winner)) return null;
+      const losers = playoffLosers(ms);
+      states = ms.filter((m) => playoff[m.id]).map((m) => playoffState(playoff[m.id], m, losers));
+      total = ms.length;
     }
-    const ms = bundle.matches.filter((m) => m.stage_id === stage.id && m.winner);
-    if (!ms.length) return null;
-    const hit = ms.filter((m) => playoff[m.id] === m.winner).length;
-    return { hit, miss: ms.filter((m) => playoff[m.id] && playoff[m.id] !== m.winner).length, total: bundle.matches.filter((m) => m.stage_id === stage.id).length };
-  }, [stage, results, swiss, bundle.matches, playoff]);
+    const n = (s: PickState) => states.filter((x) => x === s).length;
+    return { hit: n('hit'), alive: n('alive'), miss: n('miss'), total };
+  }, [stage, results, swiss, bundle.matches, bundle.swissMatches, playoff]);
 
   // UPCOMING: состав ещё не сформирован (плей-офф показывает пустые пары в самой сетке)
   if (phase === 'upcoming' && stage.kind === 'swiss') return <UpcomingStage bundle={bundle} stage={stage} />;
@@ -403,8 +463,11 @@ function StageView({
     <div className="flex min-h-full flex-col gap-2 sm:gap-3">
       {hits && (
         <p className="text-[13px] text-fog">
-          {tr('Попаданий {v}<0> / {total}</0>{v2}', { v: <b className="num text-emerald">{hits.hit}</b>, total: hits.total, v2: hits.miss > 0 && (
-            <>{tr(' · промахов {v}', { v: <b className="num text-red-300">{hits.miss}</b> })}</>
+          {tr('Попаданий {v}<0> / {total}</0>{v2}', { v: <b className="num text-emerald">{hits.hit}</b>, total: hits.total, v2: (
+            <>
+              {hits.alive > 0 && tr(' · в игре {v}', { v: <b className="num text-white">{hits.alive}</b> })}
+              {hits.miss > 0 && tr(' · промахов {v}', { v: <b className="num text-red-300">{hits.miss}</b> })}
+            </>
           ) }, [<span className="text-mute" />])}
         </p>
       )}
@@ -456,6 +519,9 @@ interface ActionProps {
   loggedIn: boolean;
   onSave: () => void;
   onReset: () => void;
+  /** свой счёт по ходу турнира */
+  live: LiveScore | null;
+  onLive: () => void;
 }
 
 const planned = (iso: string) => new Date(iso).toLocaleString(getLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -494,6 +560,8 @@ function SaveButton({ canEdit, dirty, saving, loggedIn, done, onSave, className 
 
 /** Полоса под доской (телефон, планшет, узкий ноутбук): всегда под большим пальцем */
 function ActionBar(a: ActionProps) {
+  // этап закрыт — вместо кнопки сохранения место и очки
+  const me = a.phase === 'locked' || a.phase === 'finished' ? a.live?.me : null;
   return (
     <section className="flex shrink-0 items-center gap-3 rounded-md border border-line-2 bg-carbon px-3 py-2" aria-label={tt('Прогноз')}>
       <div className="min-w-0 flex-1">
@@ -509,6 +577,13 @@ function ActionBar(a: ActionProps) {
         {a.canEdit && <Progress done={a.done} total={a.total} />}
       </div>
       {a.canEdit && a.loggedIn && a.dirty && <IconButton label={tt('Сбросить')} onClick={a.onReset} glyph="close" className="hidden sm:grid" />}
+      {me && (
+        <button type="button" onClick={a.onLive} aria-label={tt('Рейтинг турнира: место {rank}, {points} очк.', { rank: me.rank, points: num(me.points, 1) })} className="press flex h-11 shrink-0 items-center gap-2.5 rounded-sm border border-line-2 px-3 hover:border-fog/50">
+          <span className="num text-[17px] font-bold leading-none text-white">#{me.rank}</span>
+          <span className="num text-[12px] leading-none text-fog">{tt('{points} очк.', { points: num(me.points, 1) })}</span>
+          <Glyph name="arrow" className="h-4 w-4 text-mute" />
+        </button>
+      )}
       <SaveButton {...a} className="h-11 shrink-0 !px-4" />
     </section>
   );
@@ -519,6 +594,7 @@ function Rail({
   action: a,
   pool,
   score,
+  coin,
   vipBlocked,
   onInfo,
   proTools,
@@ -526,6 +602,7 @@ function Rail({
   action: ActionProps;
   pool: PoolInfo | null;
   score: MyEntry['score'] | null;
+  coin: Coin | null;
   vipBlocked: boolean;
   onInfo: () => void;
   proTools: ReactNode;
@@ -562,6 +639,8 @@ function Rail({
             )}
           </>
         )}
+
+        <LiveCard me={a.live?.me ?? null} players={a.live?.players ?? 0} coin={coin} settled={!!score} onOpen={a.onLive} />
 
         {score && (
           <div className="mt-4 border-t border-line pt-4">
@@ -655,8 +734,16 @@ function StageTabs({
   progress: (s?: Stage) => string;
   dirty: (s?: Stage) => boolean;
 }) {
+  // на телефоне вкладки листаются вбок: выбранная всегда видна, в том числе при входе по ссылке
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = list.current;
+    const on = box?.querySelector<HTMLElement>('[aria-selected=true]');
+    if (box && on) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }, [active, tabs.length]);
   return (
     <div
+      ref={list}
       className="no-scrollbar -mb-px flex min-w-0 overflow-x-auto"
       role="tablist"
       aria-label={tt('Стадии турнира')}
@@ -686,7 +773,7 @@ function StageTabs({
               on ? 'border-gold text-white' : 'border-transparent text-mute hover:text-fog',
             )}
           >
-            <span className="font-display text-[14px] font-medium lg:text-[15px]">{st ? stageLabel(bundle.stages, st) : key === 'table' ? tt('Таблица') : tt('Бонусы')}</span>
+            <span className="font-display text-[14px] font-medium lg:text-[15px]">{st ? stageLabel(bundle.stages, st) : key === 'table' ? tt('Таблица') : key === 'live' ? tt('Рейтинг') : tt('Бонусы')}</span>
             {ph === 'open' && <span className="num text-[12px] text-fog">{progress(st)}</span>}
             {ph === 'open' && !on && <StageClock lockAt={st!.lock_at} />}
             {(ph === 'locked' || ph === 'finished') && (

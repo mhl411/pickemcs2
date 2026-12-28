@@ -10,12 +10,15 @@ import type {
   BonusQuestion,
   ClubInfo,
   ClubSettings,
+  Coin,
   QuarterDraw,
   QuarterInfo,
   QuarterQualifier,
   QuarterSettleSummary,
+  RankingSync,
   LeaderRow,
   LedgerRow,
+  LiveScore,
   MyEntry,
   PayoutAccount,
   Plan,
@@ -73,6 +76,12 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
   });
 
   const rpc = async <T = any>(fn: string, args?: Record<string, unknown>): Promise<T> => must(await sb.rpc(fn, args)) as T;
+
+  /** функция из более новой миграции: пока её нет на сервере, раздел просто не показывается */
+  const rpcMaybe = async <T = any>(fn: string, args?: Record<string, unknown>): Promise<T | null> => {
+    const res = await sb.rpc(fn, args);
+    return res.error?.code === 'PGRST202' ? null : (must(res) as T);
+  };
 
   const toSession = (s: any): Session | null =>
     s?.user ? { userId: s.user.id, email: s.user.email ?? null, createdAt: s.user.created_at, lastSignInAt: s.user.last_sign_in_at } : null;
@@ -149,6 +158,16 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     async leaderboard(seasonId, limit = 100) {
       const rows = await rpc<any[]>('season_leaderboard', { p_season_id: seasonId, p_limit: limit });
       return rows.map((r) => nums(r, ['rank', 'points', 'tournaments', 'perfect', 'accuracy_pct', 'prize_cents'])) as LeaderRow[];
+    },
+    async liveScore(tournamentId, leagueId) {
+      return rpcMaybe<LiveScore>('get_live_score', { p_tournament_id: tournamentId, p_league_id: leagueId ?? null });
+    },
+    async getCoin(tournamentId) {
+      return (await rpcMaybe<Coin[]>('get_coins', { p_tournament_id: tournamentId }))?.[0] ?? null;
+    },
+    async myCoins() {
+      const { data } = await sb.auth.getSession();
+      return data.session ? ((await rpcMaybe<Coin[]>('get_coins')) ?? []) : [];
     },
     async listPlans() {
       return (must(await sb.from('subscription_plans').select('*').order('sort')) as any[]).map((p) =>
@@ -363,6 +382,9 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       },
       async deleteTeam(id) {
         must(await sb.from('teams').delete().eq('id', id));
+      },
+      async syncRanking(start = false) {
+        return rpc<RankingSync>('admin_vrs_sync', { p_start: start });
       },
       async saveTournament(t) {
         const { id, settled_at: _s, carryover_out_cents: _o, ...rest } = t as any;

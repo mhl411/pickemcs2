@@ -18,6 +18,7 @@ import { roundLabel } from '../../lib/constants';
 import { TeamLogo } from '../../components/TeamLogo';
 import { Glyph } from '../../components/icons';
 import { matchTeams, setWinner, type PlayoffPicks } from './model';
+import { playoffLosers, playoffState } from './live';
 import { t as tt } from '../../i18n';
 
 /*
@@ -108,6 +109,12 @@ export function PlayoffBracket({
     const total = Math.max(0, ...matches.map((m) => m.round));
     return Array.from({ length: total }, (_, i) => matches.filter((m) => m.round === i + 1).sort((a, b) => a.slot - b.slot));
   }, [matches]);
+  const losers = useMemo(() => playoffLosers(matches), [matches]);
+  const actualOf = (m: PlayoffMatch): 'win' | 'loss' | null => {
+    const pick = picks[m.id];
+    const s = pick && locked ? playoffState(pick, m, losers) : null;
+    return s === 'hit' ? 'win' : s === 'miss' ? 'loss' : null;
+  };
   const total = rounds.length;
   const firstPairs = rounds[0]?.length ?? 0;
   const M = compact ? phoneMetrics(boxW || 330, total) : deskMetrics(boxW || 960, total, firstPairs);
@@ -133,7 +140,7 @@ export function PlayoffBracket({
       score={match.team_a && match.team_b && (teamId === match.team_a || teamId === match.team_b) ? (teamId === match.team_a ? match.score_a : match.score_b) : null}
       picked={!!teamId && picks[match.id] === teamId}
       eliminated={!!teamId && !!picks[match.id] && picks[match.id] !== teamId}
-      actual={match.winner && teamId && picks[match.id] === teamId ? (match.winner === teamId ? 'win' : 'loss') : null}
+      actual={teamId && picks[match.id] === teamId ? actualOf(match) : null}
       realWinner={!!match.winner && match.winner === teamId}
       locked={locked}
       results={results}
@@ -188,7 +195,7 @@ export function PlayoffBracket({
               team={picks[final.id] ? teams.get(picks[final.id]) ?? null : null}
               dropId={`win|${final.id}`}
               locked={locked}
-              actual={final.winner ? (final.winner === picks[final.id] ? 'win' : 'loss') : null}
+              actual={actualOf(final)}
               onClear={() => choose(final.id, picks[final.id])}
             />
           </Column>

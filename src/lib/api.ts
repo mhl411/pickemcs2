@@ -10,8 +10,10 @@ import type {
   BonusQuestion,
   ClubInfo,
   ClubSettings,
+  Coin,
   LeaderRow,
   LedgerRow,
+  LiveScore,
   MyEntry,
   PayoutAccount,
   PayoutMethod,
@@ -35,6 +37,7 @@ import type {
   QuarterInfo,
   QuarterQualifier,
   QuarterSettleSummary,
+  RankingSync,
   ResultBucket,
   RpcResult,
   Season,
@@ -65,6 +68,8 @@ export type PlayoffPayload = PlayoffPick[];
 export interface AdminApi {
   saveTeam(t: Partial<Team>): Promise<Team>;
   deleteTeam(id: string): Promise<void>;
+  /** состояние рейтинга Valve; start — проверить сейчас. Пока phase не idle, повторный вызов двигает загрузку */
+  syncRanking(start?: boolean): Promise<RankingSync>;
   saveTournament(t: Partial<Tournament>): Promise<Tournament>;
   deleteTournament(id: string): Promise<void>;
   saveStage(id: string, patch: Partial<Pick<Stage, 'name' | 'lock_at' | 'status' | 'team_count' | 'slots_30' | 'slots_adv' | 'slots_03'>>): Promise<void>;
@@ -135,6 +140,12 @@ export interface Api {
   getPool(tournamentId: string): Promise<PoolInfo>;
   listSeasons(): Promise<Season[]>;
   leaderboard(seasonId: string, limit?: number): Promise<LeaderRow[]>;
+  /** рейтинг турнира по ходу матчей, весь или одной лиги; null — на сервере нет миграции 0022 */
+  liveScore(tournamentId: string, leagueId?: string | null): Promise<LiveScore | null>;
+  /** монета турнира с заданиями (гостю — пустая); null — на сервере нет миграции 0022 */
+  getCoin(tournamentId: string): Promise<Coin | null>;
+  /** все свои монеты, новые турниры первыми */
+  myCoins(): Promise<Coin[]>;
   listPlans(): Promise<Plan[]>;
   listTiers(): Promise<TierConfig[]>;
   getClubSettings(): Promise<ClubSettings>;

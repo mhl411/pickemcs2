@@ -13,11 +13,12 @@ import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Button, Field, Loader, Tabs } from '../components/ui';
 import { Avatar, TierBadge } from '../components/club';
+import { CoinIcon, CoinShelf, bestCoin, coinTitle } from '../components/coin';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { FinanceHistoryView, PickemHistory, VERIFY_META, VerificationSteps, VerifyPill } from '../components/profile';
 import { ERROR_TEXT, PAYOUT_METHODS, TIER_META } from '../lib/constants';
 import { dateShort, money, num } from '../lib/format';
-import type { AccountSummary, PayoutMethod, RpcResult } from '../lib/types';
+import type { AccountSummary, Coin, PayoutMethod, RpcResult } from '../lib/types';
 import { t as tt, tr } from '../i18n';
 
 type Tab = 'history' | 'finance' | 'security' | 'subscription' | 'support';
@@ -37,6 +38,8 @@ export function AccountPage() {
 
   const account = useAsync(() => (session ? api.getMyAccount() : Promise.resolve(null)), [session?.userId, club?.steam_id, club?.status, sub.plan, sub.cancelAtPeriodEnd]);
   const history = useAsync(() => (session ? api.getMyPickemHistory() : Promise.resolve([])), [session?.userId]);
+  // монеты — витрина: если они не загрузились, профиль работает без них
+  const coins = useAsync(() => (session ? api.myCoins() : Promise.resolve([])), [session?.userId]);
   const teamsQ = useAsync(() => api.listTeams(), []);
   const teamMap = useMemo(() => new Map((teamsQ.data ?? []).map((t) => [t.id, t])), [teamsQ.data]);
   const finance = useAsync(() => (session ? api.getMyFinanceHistory() : Promise.resolve({ withdrawals: [], ledger: [] })), [session?.userId]);
@@ -66,7 +69,7 @@ export function AccountPage() {
 
       <BriefingLayout fit briefing={<AccountBriefing a={a} bonusPct={club?.season_bonus_pct ?? 0} />}>
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 lg:gap-3">
-          <ProfileHeader a={a} tierColor={tier?.color} />
+          <ProfileHeader a={a} tierColor={tier?.color} coin={bestCoin(coins.data ?? [])} />
 
           <section className="flex min-h-0 flex-1 flex-col rounded-md border border-line bg-carbon">
             <Tabs<Tab>
@@ -83,7 +86,14 @@ export function AccountPage() {
             />
             <div className="phone-scroll p-3 max-md:p-2">
               {tab === 'history' &&
-                (history.loading && !history.data ? <Loader /> : <PickemHistory rows={history.data ?? []} loadPicks={(id) => api.getMyStagePicks(id)} teams={teamMap} />)}
+                (history.loading && !history.data ? (
+                  <Loader />
+                ) : (
+                  <>
+                    <CoinShelf coins={coins.data ?? []} />
+                    <PickemHistory rows={history.data ?? []} loadPicks={(id) => api.getMyStagePicks(id)} teams={teamMap} />
+                  </>
+                ))}
               {tab === 'finance' &&
                 (finance.loading && !finance.data ? (
                   <Loader />
@@ -121,7 +131,7 @@ function VerifyDot({ s }: { s: AccountSummary['verification']['status'] }) {
 
 // ----------------------------------------------------------------- шапка / сводка профиля
 
-function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string }) {
+function ProfileHeader({ a, tierColor, coin }: { a: AccountSummary; tierColor?: string; coin: Coin | null }) {
   const m = a.membership;
   const active = a.club_active && m?.status === 'active';
   const subText = !m || m.status === 'none' || m.status === 'expired' ? tt('не подключена') : m.status === 'canceled' ? tt('отменена · доступ до {period_end}', { period_end: dateShort(m.period_end) }) : m.auto_renew ? tt('следующий период с {period_end}', { period_end: dateShort(m.period_end) }) : tt('активна до {period_end}', { period_end: dateShort(m.period_end) });
@@ -147,6 +157,7 @@ function ProfileHeader({ a, tierColor }: { a: AccountSummary; tierColor?: string
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate font-display text-[17px] font-semibold leading-none text-white sm:text-2xl">{a.username}</span>
+              {coin && <CoinIcon level={coin.level} className="h-5 w-5 sm:h-7 sm:w-7" label={`${coinTitle(coin.level)} · ${coin.name}`} />}
               <ProfileProBadge />
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:mt-1.5">

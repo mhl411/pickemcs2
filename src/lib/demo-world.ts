@@ -2,7 +2,7 @@
  * Генерация демо-турниров для локального режима: структура по формату (зеркало серверного
  * _tournament_bootstrap) и детерминированная симуляция швейцарки/плей-офф для «сыгранного» Major.
  */
-import type { PlayoffMatch, PlayoffPick, ResultBucket, Stage, StageStatus, SwissMatch, SwissPick, SwissResult, Tournament } from './types';
+import type { PlayoffMatch, PlayoffPick, ResultBucket, Stage, StageStatus, SwissMatch, SwissPick, SwissResult, Tournament, TournamentBundle } from './types';
 import { uuid } from './format';
 
 const DAY = 86_400_000;
@@ -166,4 +166,28 @@ export function playPlayoffs(matches: PlayoffMatch[], seeds: string[], strength:
     }
   }
   return picks;
+}
+
+/** Прогноз игрока витрины на закрытые этапы: «по силе» с собственным разбросом, одинаковый при каждом открытии */
+export function rivalPicks(b: TournamentBundle, stages: Stage[], strength: (id: string) => number, seed: number): { swiss: SwissPick[]; playoffs: PlayoffPick[] } {
+  const rand = rng(1009 * (seed + 1));
+  const swiss: SwissPick[] = [];
+  const playoffs: PlayoffPick[] = [];
+  for (const st of stages) {
+    if (st.kind === 'swiss') {
+      const own = new Map(b.stageTeams.filter((x) => x.stage_id === st.id).map((x) => [x.team_id, strength(x.team_id) + rand() * 9]));
+      swiss.push(...demoSwissPicks(st.id, [...own.keys()], (id) => own.get(id)!, st));
+      continue;
+    }
+    const picked = new Map<string, string>();
+    for (const m of b.matches.filter((x) => x.stage_id === st.id).sort((x, y) => x.round - y.round || x.slot - y.slot)) {
+      const from = b.matches.filter((x) => x.stage_id === st.id && x.round === m.round - 1 && Math.ceil(x.slot / 2) === m.slot).sort((x, y) => x.slot - y.slot);
+      const [a, z] = m.round === 1 ? [m.team_a, m.team_b] : from.map((x) => picked.get(x.id) ?? null);
+      if (!a || !z) continue;
+      const pick = strength(a) + rand() * 6 <= strength(z) + rand() * 6 ? a : z;
+      picked.set(m.id, pick);
+      playoffs.push({ match_id: m.id, team_id: pick });
+    }
+  }
+  return { swiss, playoffs };
 }

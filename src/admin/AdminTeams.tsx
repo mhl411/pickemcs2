@@ -8,7 +8,7 @@ import { TeamLogo } from '../components/TeamLogo';
 import { localLogo, localLogoCount } from '../lib/team-logos';
 import clsx from 'clsx';
 import { REGIONS } from '../lib/constants';
-import { ask } from '../lib/format';
+import { ask, dateShort, dateTime } from '../lib/format';
 import type { Region, Team } from '../lib/types';
 import { t as tt } from '../i18n';
 
@@ -21,8 +21,11 @@ export function AdminTeams() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  // поле рейтинга появляется, когда база знает колонку (миграция 0020)
-  const hasRank = !!teams.data?.some((t) => t.world_rank !== undefined);
+  const [checking, setChecking] = useState(false);
+  // рейтинг Valve появляется, когда база знает его колонки (миграция 0021)
+  const hasRank = !!teams.data?.some((t) => t.vrs_name !== undefined);
+  const ranking = useAsync(() => api.admin.syncRanking(), []);
+  const rk = ranking.data;
 
   const list = useMemo(
     () => (teams.data ?? []).filter((t) => !q || `${t.name} ${t.tag} ${t.region}`.toLowerCase().includes(q.toLowerCase())),
@@ -33,14 +36,40 @@ export function AdminTeams() {
     if (!edit) return;
     setBusy(true);
     try {
-      await api.admin.saveTeam({ ...edit, tag: edit.tag?.toUpperCase().trim(), name: edit.name?.trim(), logo_url: edit.logo_url?.trim() || null });
+      // место, состав и дату рейтинга заполняет база — отправляем только то, что правит человек
+      const { world_rank: _r, roster: _l, rank_date: _d, vrs_name, ...own } = edit;
+      void _r, _l, _d;
+      await api.admin.saveTeam({
+        ...own, tag: edit.tag?.toUpperCase().trim(), name: edit.name?.trim(), logo_url: edit.logo_url?.trim() || null,
+        ...(hasRank ? { vrs_name: vrs_name?.trim() || null } : {}),
+      });
       toast(tt('Команда сохранена'), 'success');
       setEdit(null);
-      await teams.reload();
+      await Promise.all([teams.reload(), ranking.reload()]);
     } catch (e) {
       fail(e);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const check = async () => {
+    setChecking(true);
+    try {
+      let s = await api.admin.syncRanking(true);
+      // ответ GitHub приходит в базу через несколько секунд: спрашиваем, пока загрузка не закончится
+      for (let i = 0; i < 15 && s.phase !== 'idle'; i++) {
+        await new Promise((r) => setTimeout(r, 2500));
+        s = await api.admin.syncRanking();
+      }
+      ranking.setData(s);
+      if (s.phase !== 'idle') toast(tt('GitHub ещё не ответил. Загрузка закончится сама, обновите страницу позже'));
+      else if (!s.error) toast(tt('Рейтинг проверен'), 'success');
+      await teams.reload();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -63,13 +92,27 @@ export function AdminTeams() {
         kicker={tt('Турниры / Pick\'Em · справочник · эмблем в проекте: {localLogoCount}', { localLogoCount })}
         title={tt('База команд')}
         right={
-          <div className="flex gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Link to="/admin/tournaments" className="inline-flex h-10 items-center rounded-sm border border-line px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">{tt('← К турнирам')}</Link>
-            <input className="field w-56" placeholder={tt('Поиск')} value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="field min-w-0 flex-1 sm:w-56 sm:flex-none" placeholder={tt('Поиск')} value={q} onChange={(e) => setQ(e.target.value)} />
             <Button onClick={() => setEdit({ ...blank })}>{tt('+ Команда')}</Button>
           </div>
         }
       />
+      {hasRank && rk && (
+        <Panel className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
+          <div className="min-w-0 max-w-[75ch] flex-1 basis-80 space-y-1 text-sm text-fog">
+            <p className="font-semibold text-white">{rk.file_date ? tt('Рейтинг Valve, {date}', { date: dateShort(`${rk.file_date}T12:00:00`) }) : tt('Рейтинг Valve ещё не загружен')}</p>
+            <p>
+              {rk.auto ? tt('База проверяет его сама каждые 6 часов.') : tt('Проверка по расписанию выключена: включите в Supabase расширения pg_cron и pg_net.')}{' '}
+              {rk.checked_at && tt('Последняя проверка: {time}.', { time: dateTime(rk.checked_at) })}
+            </p>
+            {rk.error && <p role="alert" className="text-red-300">{tt('Последняя загрузка не удалась ({error}). Показаны прошлые данные, повтор через час.', { error: rk.error })}</p>}
+            {rk.missing.length > 0 && <p className="text-mute">{tt('Нет в рейтинге: {names}', { names: rk.missing.join(', ') })}</p>}
+          </div>
+          <Button variant="outline" loading={checking} onClick={check}>{tt('Проверить сейчас')}</Button>
+        </Panel>
+      )}
       <Panel className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
@@ -77,7 +120,7 @@ export function AdminTeams() {
               <th className="label px-4 py-3 font-normal">{tt('Команда')}</th>
               <th className="label px-2 py-3 font-normal">{tt('Тег')}</th>
               <th className="label px-2 py-3 font-normal">{tt('Регион')}</th>
-              {hasRank && <th className="label px-2 py-3 font-normal">{tt('Место в мировом рейтинге')}</th>}
+              {hasRank && <th className="label px-2 py-3 font-normal">{tt('Место в рейтинге Valve')}</th>}
               <th className="label px-2 py-3 font-normal">{tt('Логотип')}</th>
               <th className="px-4 py-3" />
             </tr>
@@ -88,12 +131,15 @@ export function AdminTeams() {
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-3">
                     <TeamLogo team={t} size={32} />
-                    <span className="font-semibold text-white">{t.name}</span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-white">{t.name}</span>
+                      {!!t.roster?.length && <span className="block text-xs text-mute">{t.roster.join(', ')}</span>}
+                    </span>
                   </div>
                 </td>
                 <td className="px-2 py-2 font-mono text-fog">{t.tag}</td>
                 <td className="px-2 py-2 text-fog">{t.region}</td>
-                {hasRank && <td className="num px-2 py-2 text-fog">{t.world_rank != null ? `#${t.world_rank}` : '–'}</td>}
+                {hasRank && <td className="num px-2 py-2 text-fog">{t.rank_date && t.world_rank != null ? `#${t.world_rank}` : '–'}</td>}
                 <td className="max-w-[200px] truncate px-2 py-2 text-xs text-mute">
                   {t.logo_url ? (t.logo_url.startsWith('data:') ? tt('загружен (демо)') : t.logo_url) : localLogo(t) ? <span className="text-emerald">{tt('файл проекта')}</span> : tt('щит с тегом')}
                 </td>
@@ -138,16 +184,12 @@ export function AdminTeams() {
                 </div>
               </Field>
               {hasRank && (
-                <Field label={tt('Место в мировом рейтинге')} hint={tt('по HLTV; по нему стоят команды в таблице турнира')}>
-                  <input
-                    className="field num"
-                    inputMode="numeric"
-                    value={edit.world_rank ?? ''}
-                    onChange={(e) => {
-                      const v = e.target.value.replace(/\D/g, '').slice(0, 3);
-                      setEdit({ ...edit, world_rank: Number(v) || null });
-                    }}
-                  />
+                <Field
+                  label={tt('Название в рейтинге Valve')}
+                  hint={edit.world_rank != null ? tt('Сейчас: #{rank}. Пусто — поиск по нашему названию.', { rank: edit.world_rank }) : tt('Пусто — поиск по нашему названию.')}
+                >
+                  <input className="field" list="valve-names" maxLength={60} value={edit.vrs_name ?? ''} onChange={(e) => setEdit({ ...edit, vrs_name: e.target.value })} />
+                  <datalist id="valve-names">{rk?.names.map((n) => <option key={n} value={n} />)}</datalist>
                 </Field>
               )}
             </div>

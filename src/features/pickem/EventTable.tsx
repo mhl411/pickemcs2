@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useMemo, useState } from 'react';
 import type { PlayoffMatch, Stage, SwissMatch, Team, Tournament, TournamentBundle } from '../../lib/types';
 import { stageLabel } from '../../lib/constants';
-import { num } from '../../lib/format';
+import { dateShort, num } from '../../lib/format';
 import { TeamLogo } from '../../components/TeamLogo';
 import { RoundsTree } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
@@ -10,10 +10,13 @@ import { t as tt } from '../../i18n';
 
 /*
  * Турнирная таблица: структура страницы события на HLTV — швейцарка (схема по счёту или сводная таблица),
- * плей-офф и матч за 3-е место. Только просмотр: прогноз собирают на вкладках этапов.
+ * плей-офф, матч за 3-е место, команды с составами. Только просмотр: прогноз собирают на вкладках этапов.
  */
 
 const NOOP = () => {};
+
+/** Место в рейтинге Valve. Без даты рейтинга это старое место, внесённое вручную, — его не показываем */
+const place = (t: Team): number | null => (t.rank_date ? t.world_rank ?? null : null);
 
 export function EventTable({ bundle, teamMap, phone }: { bundle: TournamentBundle; teamMap: Map<string, Team>; phone: boolean }) {
   const swiss = bundle.stages.filter((s) => s.kind === 'swiss');
@@ -24,6 +27,7 @@ export function EventTable({ bundle, teamMap, phone }: { bundle: TournamentBundl
         <GroupPlay key={s.id} stage={s} bundle={bundle} teamMap={teamMap} phone={phone} />
       ))}
       {playoffs && <Playoffs stage={playoffs} bundle={bundle} teamMap={teamMap} phone={phone} />}
+      <Lineups bundle={bundle} teamMap={teamMap} />
     </div>
   );
 }
@@ -134,14 +138,14 @@ export function standings(teams: Team[], matches: SwissMatch[]): Row[] {
     return r;
   });
   const diff = (r: Row) => (r.rw ?? 0) - (r.rl ?? 0);
-  const rank = (r: Row) => r.team.world_rank ?? 999;
-  // при равенстве — мировой рейтинг, как на HLTV; если его нет, остаётся порядок посева (сортировка устойчивая)
+  const rank = (r: Row) => place(r.team) ?? 999;
+  // при равенстве — место в рейтинге; если его нет, остаётся порядок посева (сортировка устойчивая)
   return rows.sort((x, y) => y.w - x.w || x.l - y.l || diff(y) - diff(x) || rank(x) - rank(y));
 }
 
 function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: SwissMatch[]; cut: number; caption: string }) {
   const rows = useMemo(() => standings(teams, matches), [teams, matches]);
-  const ranked = rows.some((r) => r.team.world_rank != null);
+  const ranked = rows.some((r) => place(r.team) != null);
   // черта прохода появляется с первым результатом: до него порядок — это посев, а не места
   const line = cut && matches.some((m) => m.winner) ? cut - 1 : -1;
   const cols: [string, string][] = [
@@ -175,8 +179,8 @@ function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: S
                 <th scope="row" className="h-11 pl-3 text-left font-semibold text-white lg:pl-4">
                   <span className="flex min-w-0 items-center gap-2 lg:gap-2.5">
                     {ranked && (
-                      <span title={tt('Место в мировом рейтинге')} className="num w-[26px] shrink-0 text-[12px] font-medium text-mute lg:w-9 lg:text-[13px]">
-                        {r.team.world_rank != null ? `#${r.team.world_rank}` : '–'}
+                      <span title={tt('Место в рейтинге Valve')} className="num w-[26px] shrink-0 text-[12px] font-medium text-mute lg:w-9 lg:text-[13px]">
+                        {place(r.team) != null ? `#${place(r.team)}` : '–'}
                       </span>
                     )}
                     <TeamLogo team={r.team} size={26} />
@@ -261,5 +265,45 @@ function ThirdPlace({ t, matches, teamMap }: { t: Tournament; matches: PlayoffMa
         })}
       </div>
     </div>
+  );
+}
+
+// =============================================================================== команды и составы
+
+/** Участники всех этапов: место, состав. Раздел появляется, когда в базе есть рейтинг Valve */
+function Lineups({ bundle, teamMap }: { bundle: TournamentBundle; teamMap: Map<string, Team> }) {
+  const teams = useMemo(() => {
+    const seed = new Map<string, number>();
+    for (const x of bundle.stageTeams) if (!seed.has(x.team_id)) seed.set(x.team_id, x.seed ?? 99);
+    return [...seed.keys()]
+      .map((id) => teamMap.get(id))
+      .filter((x): x is Team => !!x)
+      .sort((a, b) => (place(a) ?? 999) - (place(b) ?? 999) || seed.get(a.id)! - seed.get(b.id)!);
+  }, [bundle.stageTeams, teamMap]);
+  const date = teams.reduce((d, t) => (t.rank_date && t.rank_date > d ? t.rank_date : d), '');
+  if (!date) return null;
+  return (
+    <section aria-labelledby="table-lineups">
+      <div className="mb-3">
+        <Title id="table-lineups">{tt('Команды и составы')}</Title>
+        <p className="mt-1 text-[13px] leading-snug text-mute">{tt('Места и составы — по рейтингу Valve, {date}', { date: dateShort(`${date}T12:00:00`) })}</p>
+      </div>
+      <div className="board overflow-hidden">
+        <ul className="-mb-px -mr-px grid sm:grid-cols-2 xl:grid-cols-4">
+          {teams.map((t) => (
+            <li key={t.id} className="min-w-0 border-b border-r border-line p-3 lg:p-4">
+              <div className="flex items-center gap-2.5">
+                <TeamLogo team={t} size={28} />
+                <h3 className="min-w-0 flex-1 truncate text-[14px] font-semibold text-white">{t.name}</h3>
+                <span title={tt('Место в рейтинге Valve')} className="num shrink-0 text-[13px] font-medium text-mute">{place(t) != null ? `#${place(t)}` : '–'}</span>
+              </div>
+              <p className={clsx('mt-2 break-words text-[13px] leading-relaxed', t.roster?.length ? 'text-fog' : 'text-mute')}>
+                {t.roster?.length ? t.roster.join(' · ') : tt('Состава в рейтинге нет')}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

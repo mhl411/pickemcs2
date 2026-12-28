@@ -18,7 +18,7 @@ const BUCKETS: { key: Exclude<SwissBucket, 'eliminated'>; label: string }[] = [
 ];
 
 /**
- * Точка подключения внешней статистики карт (HLTV / собственный парсер).
+ * Точка подключения внешней статистики карт (официальный API с правом на показ).
  * Пока источника нет — возвращает null, и блок карт не показывается (без выдуманных цифр).
  */
 export async function fetchMapStats(_teamId: string): Promise<{ map: string; winrate: number }[] | null> {

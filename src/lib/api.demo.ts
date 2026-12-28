@@ -37,6 +37,8 @@ import type {
   TenureTier,
   TierConfig,
   Tournament,
+  TournamentBundle,
+  LiveRow,
   Withdrawal,
   QuarterDraw,
   QuarterQualifier,
@@ -46,15 +48,16 @@ import { uuid } from './format';
 import { demoInfo } from './demo-catalog';
 import { QUARTER_PRIZE_CENTS, quarterOf, quarterPhase, quarterShare } from './quarter';
 import { DEFAULT_TIER_PCTS, tierDistribution } from './tiers';
-import { stageClosed, stagePhase } from './stage-phase';
-import { createStructure, demoSwissPicks, playPlayoffs, simulateSwiss } from './demo-world';
+import { stageClosed, stagePhase, stageStarted } from './stage-phase';
+import { createStructure, demoSwissPicks, playPlayoffs, rivalPicks, simulateSwiss } from './demo-world';
+import { coinOf, liveScore, pickStates } from '../features/pickem/live';
 
 type QuestionRow = Omit<BonusQuestion, 'options'>;
 
 type DemoQuarter = Omit<QuarterDraw, 'phase' | 'pool_cents' | 'zero_count' | 'one_count' | 'total_weight'> & { awards: QuarterQualifier[] | null };
 
 interface DemoDB {
-  v: 13;
+  v: 14;
   teams: Team[];
   seasons: Season[];
   tournaments: Tournament[];
@@ -110,8 +113,45 @@ const TEAMS: [string, string, Region, string][] = [
 /** PGL Bucharest 2027: посев по VRS от 5 октября 2026, квалификанты — 15 и 16 */
 const PGL_BUCHAREST_2027 = ['TS', 'LGC', 'VIT', 'MOUZ', 'G2', 'FLC', 'FUR', 'FUT', 'AUR', 'AST', 'BB', 'MIBR', 'B8', 'NEM', 'BBL', 'BCA'];
 
-/** Мировой рейтинг со страницы события на HLTV, 23 декабря 2026 */
-const WORLD_RANK: Record<string, number> = { FUR: 1, MOUZ: 2, VIT: 3, TS: 4, FUT: 6, G2: 7, AUR: 9, BB: 10, FLC: 11, NEM: 14, LGC: 15, AST: 17, B8: 21, MIBR: 23, BBL: 39, BCA: 54 };
+/** Рейтинг и составы Valve от 7 декабря 2026 (в рабочей базе обновляются сами, миграция 0021) */
+const VALVE_DATE = '2026-12-07';
+const VALVE: Record<string, [number, string]> = {
+  VIT: [3, 'flameZ, jL, mezii, ropz, ZywOo'],
+  MOUZ: [1, 'PR, Spinx, torzsi, xelex, xertioN'],
+  TS: [5, 'donk, magixx, sh1ro, tN1R, zont1x'],
+  NAVI: [7, 'Aleksib, b1t, iM, makazze, w0nderful'],
+  FAZE: [31, 'frozen, JBOEN, jcobbb, Neityu, Twistzz'],
+  G2: [11, 'HeavyGod, huNter-, MATYS, NertZ, r1nkle'],
+  MGLZ: [9, '910, bLitz, cobrazera, nin9, Techno'],
+  AUR: [6, 'Jimpphat, kyxsan, Wicadia, woxic, XANTARES'],
+  FUR: [2, 'FalleN, KSCERATO, molodoy, YEKINDAR, yuurih'],
+  FLC: [8, 'karrigan, kyousuke, m0NESY, NiKo, TeSeS'],
+  AST: [17, 'phzy, ryu, siuhy, Staehr'],
+  TL: [19, 'EliGE, Jorko, JT, malbsMd, NAF'],
+  PAIN: [58, 'biguzera, Rkzinho, saffee, snow, Tatu'],
+  VP: [33, 'AquaRS, b1st, mir, Patsi, tO0RO'],
+  HER: [24, 'Brollan, Chr1zN, MartinezSa, nilo, susp'],
+  MIBR: [21, 'insani, LNZ, nqz, tomaszin, venomzera'],
+  LGC: [16, 'arT, dumau, latto, n1ssim, try'],
+  BIG: [20, 'blameF, faveN, gr1ks, JDC, tabseN'],
+  GL: [40, 'FL4MUS, hypex, REZ, shalfey, Tauson'],
+  EF: [26, 'jottAAA, Kvem, MisteM, regali, soulfly'],
+  LVG: [44, 'C4LLM3SU3, EmiliaQAQ, Starry, Westmelon, z4KR'],
+  TYL: [60, 'JamYoung, Jee, Mercury, Moseyuh, Zero'],
+  NRG: [56, 'Grim, hallzerk, Jeorge, nitr0, Sonic'],
+  B8: [23, 'alex666, esenthial, kensizor, npl, s1zzi'],
+  WC: [41, 'Cxzi, fr3nd, HexT, nEMANHA, reck'],
+  M80: [28, 'JBa, Lake, s1n, slaxz-, Swisher'],
+  IMP: [36, 'chelo, decenty, noway, saadzin, VINI'],
+  FLY: [25, 'aliStair, INS, jks, nettik, Vexite'],
+  OG: [144, 'bodyy, Chucky, Ex3rcice, nut nut, spooke'],
+  SAW: [50, 'ewjerkz, Jayy2s, krazy, MUTiRiS, story'],
+  FUT: [10, 'dem0n, dziugss, Krabeni, SunPayus, xfl0ud'],
+  BB: [4, 'Boombl4, d1Ledez, Magnojez, S1ren, zorte'],
+  NEM: [12, 'KaiR0N-, khaN, robo, syph0, Xant3r'],
+  BBL: [42, 'IceBerg, leakz, MistR, NickyB, salazar'],
+  BCA: [47, 'Brain47, Demho, ex1st, Prism, Qlocuu'],
+};
 
 const QUESTIONS: [string, number, string[]][] = [
   ['MVP турнира', 5, ['ZywOo', 'donk', 'm0NESY', 'sh1ro', 'ropz', 'Другой игрок']],
@@ -190,8 +230,8 @@ function seed(): DemoDB {
   const now = Date.now();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const db: DemoDB = {
-    v: 13,
-    teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null, world_rank: WORLD_RANK[tag] ?? null })),
+    v: 14,
+    teams: TEAMS.map(([name, tag, region, color]) => ({ id: uuid(), name, tag, region, color, logo_url: null, vrs_name: null, world_rank: VALVE[tag]?.[0] ?? null, roster: VALVE[tag]?.[1].split(', ') ?? null, rank_date: VALVE[tag] ? VALVE_DATE : null })),
     seasons: [{
       id: uuid(), name: 'Сезон 1 · Зима 2026/27', starts_at: new Date(monthStart).toISOString(),
       ends_at: new Date(monthStart + 120 * DAY).toISOString(), status: 'active', prize_fund_cents: 250000, rollover_cents: 48210,
@@ -314,7 +354,7 @@ function load(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDB;
-      if (db.v === 13) return db;
+      if (db.v === 14) return db;
     }
   } catch {
     /* повреждённые данные — пересоздаём */
@@ -420,6 +460,25 @@ export function createDemoApi(): Api {
   const teamById = (id: string) => db.teams.find((t) => t.id === id);
   const seasonOf = (t: Tournament) => db.seasons.find((x) => x.id === t.season_id) ?? db.seasons[0];
 
+  const bundleOf = (tournament: Tournament): TournamentBundle => {
+    const stages = db.stages.filter((s) => s.tournament_id === tournament.id).sort((a, b) => a.ord - b.ord);
+    const ids = stages.map((s) => s.id);
+    return {
+      tournament,
+      stages,
+      stageTeams: db.stageTeams.filter((st) => ids.includes(st.stage_id)).sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0)),
+      swissResults: db.swissResults.filter((r) => ids.includes(r.stage_id)),
+      matches: db.matches.filter((m) => ids.includes(m.stage_id)).sort((a, b) => a.round - b.round || a.slot - b.slot),
+      swissMatches: db.swissMatches.filter((m) => ids.includes(m.stage_id)).sort((a, b) => a.round - b.round || a.ord - b.ord),
+      questions: db.questions
+        .filter((q) => q.tournament_id === tournament.id)
+        .sort((a, b) => a.ord - b.ord)
+        .map((q) => ({ ...q, options: db.options.filter((o) => o.question_id === q.id).sort((a, b) => a.ord - b.ord) })),
+    };
+  };
+  const NO_PICKS = { swiss: [], playoffs: [], bonus: [] };
+  const coinFor = (t: Tournament) => coinOf(bundleOf(t), (db.session && db.entries[t.id]) || NO_PICKS, seasonOf(t), stageStarted);
+
   const demoHistory = (): PickemHistoryRow[] =>
     Object.entries(db.entries)
       .map(([tid, e]) => {
@@ -427,30 +486,13 @@ export function createDemoApi(): Api {
         if (!t) return null;
         const se = seasonOf(t);
         const stages = db.stages.filter((st) => st.tournament_id === tid).sort((a, b) => a.ord - b.ord);
+        const states = pickStates(bundleOf(t), e, se, stageStarted);
         const hist: PickemStageHistory[] = stages.map((st) => {
-          if (st.kind === 'swiss') {
-            const picks = e.swiss.filter((p) => p.stage_id === st.id);
-            const res = (p: SwissPick) => db.swissResults.find((r) => r.stage_id === st.id && r.team_id === p.team_id);
-            const decided = picks.filter((p) => res(p));
-            const ok = decided.filter((p) => res(p)!.bucket === p.bucket);
-            const mult = se.stage_multipliers[Math.min(st.ord, 3) - 1] ?? 1;
-            const pts = ok.reduce((n, p) => n + (p.bucket === '3-0' ? se.pts_swiss_30 : p.bucket === 'advance' ? se.pts_swiss_advance : se.pts_swiss_03) * mult, 0);
-            return { stage_id: st.id, ord: st.ord, name: st.name, kind: st.kind, status: st.status, lock_at: st.lock_at,
-              slots: st.slots_30 + st.slots_adv + st.slots_03, picks: picks.length, decided: decided.length, correct: ok.length, points: pts };
-          }
-          const ms = db.matches.filter((m) => m.stage_id === st.id);
-          const final = Math.max(0, ...ms.map((m) => m.round));
-          const picks = e.playoffs.filter((p) => ms.some((m) => m.id === p.match_id));
-          const mOf = (p: PlayoffPick) => ms.find((m) => m.id === p.match_id)!;
-          const decided = picks.filter((p) => mOf(p).winner);
-          const ok = decided.filter((p) => mOf(p).winner === p.team_id);
-          const mult = se.stage_multipliers[2] ?? 1;
-          const pts = ok.reduce((n, p) => {
-            const rd = mOf(p).round;
-            return n + (rd === final ? se.pts_playoff_final : rd === final - 1 ? se.pts_playoff_sf : se.pts_playoff_qf) * mult;
-          }, 0);
+          const mine = states.filter((p) => p.stage_id === st.id);
+          const ok = mine.filter((p) => p.state === 'hit');
           return { stage_id: st.id, ord: st.ord, name: st.name, kind: st.kind, status: st.status, lock_at: st.lock_at,
-            slots: ms.length, picks: picks.length, decided: decided.length, correct: ok.length, points: pts };
+            slots: st.kind === 'swiss' ? st.slots_30 + st.slots_adv + st.slots_03 : db.matches.filter((m) => m.stage_id === st.id).length,
+            picks: mine.length, decided: ok.length + mine.filter((p) => p.state === 'miss').length, correct: ok.length, points: ok.reduce((n, p) => n + p.value, 0) };
         });
         const qs = e.bonus.map((b) => ({ b, q: db.questions.find((q) => q.id === b.question_id) }));
         const bOk = qs.filter(({ b, q }) => q && !q.is_void && q.correct_option_id === b.option_id);
@@ -472,6 +514,9 @@ export function createDemoApi(): Api {
     const e = db.entries[st.tournament_id] ?? { swiss: [], playoffs: [], bonus: [] };
     const tm = (id: string) => teamById(id) ?? { name: '?', tag: '?', color: '#888' };
     const order = { '3-0': 1, advance: 2, '0-3': 3 } as const;
+    const tour = db.tournaments.find((x) => x.id === st.tournament_id)!;
+    const states = pickStates(bundleOf(tour), e, seasonOf(tour), stageStarted).filter((p) => p.stage_id === stageId);
+    const verdict = (own?: { state: string }) => (own?.state === 'hit' ? true : own?.state === 'miss' ? false : null);
     return {
       stage: { id: st.id, name: st.name, kind: st.kind, status: st.status, lock_at: st.lock_at },
       swiss: e.swiss
@@ -479,7 +524,7 @@ export function createDemoApi(): Api {
         .map((p) => {
           const actual = db.swissResults.find((r) => r.stage_id === stageId && r.team_id === p.team_id)?.bucket ?? null;
           const t = tm(p.team_id);
-          return { team_id: p.team_id, team: t.name, tag: t.tag, color: t.color, bucket: p.bucket, actual, correct: actual ? actual === p.bucket : null };
+          return { team_id: p.team_id, team: t.name, tag: t.tag, color: t.color, bucket: p.bucket, actual, correct: verdict(states.find((x) => x.team_id === p.team_id)) };
         })
         .sort((a, b) => order[a.bucket] - order[b.bucket] || a.team.localeCompare(b.team)),
       playoffs: e.playoffs
@@ -489,7 +534,7 @@ export function createDemoApi(): Api {
           const t = tm(p.team_id);
           return { match_id: m.id, round: m.round, slot: m.slot, team_id: p.team_id, team: t.name, tag: t.tag, color: t.color,
             winner_id: m.winner, winner: m.winner ? tm(m.winner).name : null, score_a: m.score_a, score_b: m.score_b,
-            correct: m.winner ? m.winner === p.team_id : null };
+            correct: verdict(states.find((x) => x.match_id === m.id)) };
         })
         .sort((a, b) => a.round - b.round || a.slot - b.slot),
     };
@@ -543,20 +588,7 @@ export function createDemoApi(): Api {
     async getBundle(slug) {
       const tournament = db.tournaments.find((t) => t.slug === slug);
       if (!tournament) return delay(null);
-      const stages = db.stages.filter((s) => s.tournament_id === tournament.id).sort((a, b) => a.ord - b.ord);
-      const ids = stages.map((s) => s.id);
-      return delay({
-        tournament,
-        stages,
-        stageTeams: db.stageTeams.filter((st) => ids.includes(st.stage_id)).sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0)),
-        swissResults: db.swissResults.filter((r) => ids.includes(r.stage_id)),
-        matches: db.matches.filter((m) => ids.includes(m.stage_id)).sort((a, b) => a.round - b.round || a.slot - b.slot),
-        swissMatches: db.swissMatches.filter((m) => ids.includes(m.stage_id)).sort((a, b) => a.round - b.round || a.ord - b.ord),
-        questions: db.questions
-          .filter((q) => q.tournament_id === tournament.id)
-          .sort((a, b) => a.ord - b.ord)
-          .map((q) => ({ ...q, options: db.options.filter((o) => o.question_id === q.id).sort((a, b) => a.ord - b.ord) })),
-      });
+      return delay(bundleOf(tournament));
     },
     async listTeams() {
       return delay([...db.teams].sort((a, b) => a.name.localeCompare(b.name)));
@@ -592,6 +624,44 @@ export function createDemoApi(): Api {
         accuracy_pct: Math.round((52 + points / 13 + perfect * 3) * 10) / 10, prize_cents: Math.max(0, Math.round(points * 14 + perfect * 4200 - 2600)) * 10,
       }));
       return delay(rows);
+    },
+    async liveScore(tid, leagueId) {
+      const t = db.tournaments.find((x) => x.id === tid);
+      if (!t) throw new Error('TOURNAMENT_NOT_FOUND');
+      const league = leagueId ? (db.leagues ?? []).find((l) => l.id === leagueId) : null;
+      if (leagueId && !league?.members.includes(db.session?.userId ?? '')) throw new Error('LEAGUE_NOT_FOUND');
+      const b = bundleOf(t);
+      const started = b.stages.filter(stageStarted);
+      if (!started.length) return delay({ phase: 'before' as const, players: 0, rows: [], me: null });
+      const strength = (id: string) => db.teams.findIndex((x) => x.id === id);
+      // соперники витрины: в реальной базе это прогнозы игроков
+      const all = LEADERS.map(([username], i) => {
+        const user_id = username === 'demo_player' ? 'demo-user' : `u-${i}`;
+        const entry = user_id === 'demo-user' ? (db.entries[tid] ?? NO_PICKS) : { ...rivalPicks(b, started, strength, i), bonus: [] };
+        return { user_id, username, score: liveScore(b, entry, seasonOf(t), stageStarted), coin: coinOf(b, entry, seasonOf(t), stageStarted).level };
+      }).filter((x) => x.score && (!league || league.members.includes(x.user_id)));
+      const rows: LiveRow[] = all.map(({ user_id, username, score, coin }) => ({
+        rank: 1 + all.filter((x) => x.score!.points > score!.points || (x.score!.points === score!.points && x.score!.correct > score!.correct)).length,
+        user_id, username, avatar_url: null, points: score!.points, correct: score!.correct, alive: score!.alive, missed: score!.missed, coin,
+      }));
+      rows.sort((x, y) => x.rank - y.rank || y.alive - x.alive || x.username.localeCompare(y.username));
+      const mine = db.session ? rows.find((r) => r.user_id === 'demo-user') : undefined;
+      const max = all.find((x) => x.user_id === 'demo-user')?.score?.max_points ?? 0;
+      return delay({
+        phase: t.settled_at ? ('final' as const) : ('live' as const), players: rows.length, rows,
+        me: mine ? { rank: mine.rank, points: mine.points, max_points: max, correct: mine.correct, alive: mine.alive, missed: mine.missed } : null,
+      });
+    },
+    async getCoin(tid) {
+      const t = db.tournaments.find((x) => x.id === tid);
+      if (!t) throw new Error('TOURNAMENT_NOT_FOUND');
+      return delay(coinFor(t));
+    },
+    async myCoins() {
+      if (!db.session) return delay([]);
+      return delay(
+        db.tournaments.filter((t) => db.entries[t.id]).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map(coinFor).filter((x) => x.level),
+      );
     },
     async listPlans() {
       // тариф Pro (миграция 0016) — добавляется и в уже сохранённую демо-базу
@@ -1043,6 +1113,14 @@ export function createDemoApi(): Api {
         if (db.stageTeams.some((s) => s.team_id === id)) throw new Error('Команда участвует в турнире');
         db.teams = db.teams.filter((t) => t.id !== id);
         commit();
+      },
+      async syncRanking() {
+        // в демо рейтинг не скачивается: показываем снимок
+        const now = new Date().toISOString();
+        return delay({
+          phase: 'idle' as const, file_date: VALVE_DATE, checked_at: now, updated_at: now, error: null, auto: true,
+          missing: db.teams.filter((t) => t.world_rank == null).map((t) => t.name).sort(), names: db.teams.filter((t) => t.world_rank != null).map((t) => t.name).sort(),
+        });
       },
       async saveTournament(t) {
         if (t.id) {

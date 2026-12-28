@@ -17,8 +17,29 @@ export interface Team {
   logo_url: string | null;
   region: Region;
   color: string;
-  /** место в мировом рейтинге HLTV (миграция 0020), вносится вручную */
+  /** место в рейтинге Valve; место, состав и дату база обновляет сама (миграция 0021) */
   world_rank?: number | null;
+  roster?: string[] | null;
+  /** на какую дату рейтинг, YYYY-MM-DD */
+  rank_date?: string | null;
+  /** название в рейтинге Valve, если автоматически команда не находится */
+  vrs_name?: string | null;
+}
+
+/** Загрузка рейтинга Valve: RPC admin_vrs_sync */
+export interface RankingSync {
+  /** idle — ничего не грузится; list и file — шаги загрузки */
+  phase: 'idle' | 'list' | 'file';
+  file_date: string | null;
+  checked_at: string | null;
+  updated_at: string | null;
+  error: string | null;
+  /** проверка по расписанию включена (pg_cron и pg_net) */
+  auto: boolean;
+  /** наши команды, которых нет в рейтинге */
+  missing: string[];
+  /** все названия из рейтинга — подсказки для поля vrs_name */
+  names: string[];
 }
 
 export interface Season {
@@ -201,6 +222,58 @@ export interface MyEntry {
   playoffs: PlayoffPick[];
   bonus: BonusAnswer[];
   score: EntryScore | null;
+}
+
+/** Рейтинг турнира по ходу матчей (RPC get_live_score, миграция 0022) */
+export interface LiveMe {
+  rank: number;
+  points: number;
+  /** сколько выйдет, если сыграет всё, что ещё в игре */
+  max_points: number;
+  correct: number;
+  alive: number;
+  /** мимо, вместе с пустыми слотами закрытых этапов */
+  missed: number;
+}
+export interface LiveRow extends Omit<LiveMe, 'max_points'> {
+  user_id: string;
+  username: string;
+  avatar_url: string | null;
+  coin: CoinLevel | null;
+}
+export interface LiveScore {
+  /** before — ни один этап ещё не закрыт, live — идут матчи, final — турнир рассчитан */
+  phase: 'before' | 'live' | 'final';
+  players: number;
+  rows: LiveRow[];
+  me: LiveMe | null;
+}
+
+/** Монета турнира (RPC get_coins, миграция 0022): значок за точность, без денег и подарков */
+export type CoinLevel = 'bronze' | 'silver' | 'gold' | 'diamond';
+export interface CoinTask {
+  /** start — сохранить прогноз, fill — заполнить этап, hit — угадать в швейцарке, round — угадать в раунде плей-офф */
+  key: 'start' | 'fill' | 'hit' | 'round';
+  stage_id: string | null;
+  round: number | null;
+  need: number;
+  total: number;
+  have: number;
+  /** failed — этап закрыт, и выполнить уже нельзя */
+  state: 'done' | 'todo' | 'failed';
+}
+export interface Coin {
+  tournament_id: string;
+  slug: string;
+  name: string;
+  starts_at: string;
+  settled: boolean;
+  level: CoinLevel | null;
+  done: number;
+  total: number;
+  silver_at: number;
+  gold_at: number;
+  tasks: CoinTask[];
 }
 
 export interface PoolTier {

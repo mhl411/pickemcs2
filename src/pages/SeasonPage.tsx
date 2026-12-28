@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { Fragment, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
@@ -44,7 +44,8 @@ export function SeasonPage() {
   // бейдж PRO в общей таблице
   const flags = useAsync(() => api.proFlags((board.data ?? []).map((r) => r.user_id)), [board.data]);
   const isPro = (id: string) => !!flags.data?.has(id);
-  const [view, setView] = useState<SeasonView>('all');
+  const [params] = useSearchParams();
+  const [view, setView] = useState<SeasonView>(params.get('view') === 'leagues' ? 'leagues' : 'all');
 
   if (seasons.loading && !seasons.data) return <Loader />;
   if (!season) return <Empty title={tt('Сезон ещё не начался')} />;

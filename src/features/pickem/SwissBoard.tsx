@@ -18,6 +18,7 @@ import type { ResultBucket, Stage, SwissBucket, SwissMatch, Team } from '../../l
 import { TeamLogo } from '../../components/TeamLogo';
 import { Glyph } from '../../components/icons';
 import { bucketOfSlotId, findTeam, placeTeam, removeTeam, type SwissSlots } from './model';
+import { swissRecords, swissState } from './live';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { t as tt, tr } from '../../i18n';
 
@@ -128,11 +129,19 @@ export function SwissBoard({
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // отметка ставится, как только исход ясен: 3:0 закрывает первое поражение, 0:3 — первая победа
+  const records = useMemo(() => (groups ? new Map() : swissRecords(matches)), [groups, matches]);
   const verdictOf = (id: string | null, bucket: SwissBucket): Verdict => {
-    if (!id || !results.size || !results.has(id)) return undefined;
-    return results.get(id) === bucket ? 'hit' : 'miss';
+    if (!id || !locked) return undefined;
+    const s = swissState(bucket, results.get(id), records.get(id));
+    return s === 'hit' || s === 'miss' ? s : undefined;
   };
-  const showActual = showResults && results.size > 0;
+  const recordOf = (id: string | null) => {
+    const r = id && locked ? records.get(id) : undefined;
+    return r ? `${r.w}:${r.l}` : undefined;
+  };
+  // пока этап не доигран, на доске остаётся свой прогноз с отметками
+  const showActual = showResults && results.size > 0 && results.size >= teams.length;
   const armed = !locked && !!(selected || dragging);
   const selectedTeam = selected ? byId.get(selected) : undefined;
   const selectedAt = selected ? findTeam(slots, selected) : null;
@@ -247,6 +256,7 @@ export function SwissBoard({
                         selected={!!id && id === selected}
                         lifted={!!id && id === dragging}
                         verdict={verdictOf(id, bucket)}
+                        record={recordOf(id)}
                         onTap={() => {
                           if (locked) return;
                           if (selected && selected !== id) place(selected, bucket, i);
@@ -427,6 +437,7 @@ function PickSlot({
   selected,
   lifted,
   verdict,
+  record,
   onTap,
   onRemove,
 }: {
@@ -441,6 +452,8 @@ function PickSlot({
   selected: boolean;
   lifted: boolean;
   verdict: Verdict;
+  /** победы и поражения команды на закрытом этапе */
+  record?: string;
   onTap: () => void;
   onRemove: () => void;
 }) {
@@ -463,7 +476,7 @@ function PickSlot({
             onDoubleClick={() => !locked && onRemove()}
             aria-pressed={selected}
             aria-disabled={locked}
-            aria-label={`${label}: ${team.name}`}
+            aria-label={`${label}: ${team.name}${record ? `, ${record}` : ''}`}
             title={team.name}
             className={clsx(
               'press flex w-full min-w-0 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-sm border bg-ink/60 sm:gap-2',
@@ -476,6 +489,7 @@ function PickSlot({
             <TileFace team={team} size={size} />
           </button>
           <VerdictMark verdict={verdict} />
+          {record && <span className="num pointer-events-none absolute left-1.5 top-1.5 hidden text-[11px] font-bold leading-none text-fog sm:block" aria-hidden>{record}</span>}
           {!locked && (
             <button
               type="button"

@@ -20,6 +20,9 @@ export function stagePhase(s: Pick<Stage, 'status' | 'lock_at'>, now = Date.now(
 /** Стейдж закрыт для правки (всё, кроме OPEN) */
 export const stageClosed = (s: Pick<Stage, 'status' | 'lock_at'>) => stagePhase(s) !== 'open';
 
+/** Приём закрыт, матчи идут или закончились: только такие этапы входят в живой счёт */
+export const stageStarted = (s: Pick<Stage, 'status' | 'lock_at'>) => ['locked', 'finished'].includes(stagePhase(s));
+
 export const PHASE_META: Record<StagePhase, { label: string; short: string; tone: string }> = {
   upcoming: { get label() { return tt('Ожидает итогов предыдущего этапа'); }, short: 'SOON', tone: 'text-sky border-sky/40 bg-sky/10' },
   open: { get label() { return tt('Приём прогнозов открыт'); }, short: 'OPEN', tone: 'text-emerald border-emerald/40 bg-emerald/10' },
