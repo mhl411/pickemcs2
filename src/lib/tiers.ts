@@ -4,20 +4,20 @@
  */
 import type { PoolTier } from './types';
 import { t as tt } from '../i18n';
+import { plural } from './format';
 
 export const DEFAULT_TIER_PCTS = [40, 25, 17, 13, 5];
 
-/** Подпись тира 0–5 ошибок (переводится при каждом вызове — язык можно сменить на лету) */
+/** «3 ошибки»: подпись тира 0–5 и любого большего числа (переводится при каждом вызове — язык можно сменить на лету) */
 export function tierLabel(i: number): string {
-  return [tt('0 ошибок'), tt('1 ошибка'), tt('2 ошибки'), tt('3 ошибки'), tt('4 ошибки'), tt('5 ошибок')][i] ?? tt('{errors} ошибок', { errors: i });
+  return [tt('0 ошибок'), tt('1 ошибка'), tt('2 ошибки'), tt('3 ошибки'), tt('4 ошибки'), tt('5 ошибок')][i] ?? `${i} ${plural(i, [tt('ошибка'), tt('ошибки'), tt('ошибок')])}`;
 }
 
 export const TIER_TONE = ['#F59E0B', '#10B981', '#34D399', '#60A5FA', '#A78BFA', '#7d8899'] as const;
 
 /** Подпись тира по числу ошибок после щита */
 export function errorTierLabel(errors: number | null | undefined): string {
-  if (errors == null) return '—';
-  return errors <= 5 ? tierLabel(errors) : tt('{errors} ошибок', { errors });
+  return errors == null ? '—' : tierLabel(errors);
 }
 
 /** pool из entry_scores → подпись (tier0…tier4, старые grand/master) */

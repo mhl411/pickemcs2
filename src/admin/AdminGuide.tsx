@@ -1,4 +1,4 @@
-import { SectionTitle, Panel } from '../components/ui';
+import { Button, SectionTitle, Panel } from '../components/ui';
 import { openWelcome, useGuideChapters } from '../components/guide';
 import { t as tt, tr } from '../i18n';
 
@@ -11,7 +11,7 @@ export function AdminGuide() {
         kicker={tt('Как играть · предпросмотр')}
         title={tt('Гид и приветствие')}
         right={
-          <button onClick={openWelcome} className="h-10 rounded border border-line-2 px-3 text-xs font-bold uppercase tracking-wider text-fog hover:border-gold/60">{tt('Открыть приветствие')}</button>
+          <Button size="sm" variant="outline" className="h-10" onClick={openWelcome}>{tt('Открыть приветствие')}</Button>
         }
       />
       <p className="text-sm text-mute">{tt('Цена подписки, бонусы стажа, фонд сезона и приз за 1-е место подставляются из настроек «Клубная подписка» и «Сезонный рейтинг» — меняйте их там. Приветствие показывается при входе, пока игрок не отметит «Больше не показывать».')}</p>

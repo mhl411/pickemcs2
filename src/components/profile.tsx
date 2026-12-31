@@ -1,11 +1,12 @@
 import clsx from 'clsx';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Modal, Spinner } from './ui';
+import { LoadError, Loader, Modal } from './ui';
 import { TeamLogo } from './TeamLogo';
 import { TIER_TONE, errorTierLabel } from '../lib/tiers';
 import { PAYOUT_METHODS, WITHDRAWAL_STATUS } from '../lib/constants';
 import { dateShort, dateTime, money, num } from '../lib/format';
+import { stagePhase, type StagePhase } from '../lib/stage-phase';
 import type {
   AccountVerification,
   FinanceHistory,
@@ -16,7 +17,7 @@ import type {
   TournamentStatus,
   VerificationStatus,
 } from '../lib/types';
-import { CheckMark } from './icons';
+import { CheckMark, Glyph } from './icons';
 import { t as tt, tr } from '../i18n';
 
 /*
@@ -43,7 +44,8 @@ const T_STATUS: Record<TournamentStatus, { label: string; tone: string }> = {
   finished: { get label() { return tt('Завершён'); }, tone: 'text-fog border-line-2 bg-white/[0.03]' },
 };
 
-const ST_STATUS: Record<string, string> = { get draft() { return tt('черновик'); }, get open() { return tt('открыт'); }, get locked() { return tt('закрыт'); }, get settled() { return tt('рассчитан'); } };
+/** Чем этап занят сейчас: у открытого этапа с прошедшим сроком уже идут матчи */
+const PHASE: Record<StagePhase, string> = { get upcoming() { return tt('скоро'); }, get open() { return tt('приём открыт'); }, get locked() { return tt('идут матчи'); }, get finished() { return tt('завершён'); } };
 
 export const VERIFY_META: Record<VerificationStatus, { label: string; tone: string; hint: string }> = {
   verified: { get label() { return tt('Аккаунт проверен'); }, tone: 'text-emerald border-emerald/40 bg-emerald/10', get hint() { return tt('Steam подтверждён, реквизиты уникальны — заявки идут без задержек.'); } },
@@ -91,15 +93,23 @@ export function PickemHistory({
   linkTournaments?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(rows[0]?.entry_id ?? null);
-  const [picks, setPicks] = useState<{ title: string; data: StagePickDetail | null; error?: string } | null>(null);
+  const [picks, setPicks] = useState<{ title: string; stageId: string; data?: StagePickDetail; error?: unknown } | null>(null);
+  /** окно закрыли или открыли другой этап — опоздавший ответ не нужен */
+  const asked = useRef(0);
 
   const openPicks = async (title: string, stageId: string) => {
-    setPicks({ title, data: null });
+    const id = ++asked.current;
+    const put = (part: { data?: StagePickDetail; error?: unknown }) => id === asked.current && setPicks({ title, stageId, ...part });
+    put({});
     try {
-      setPicks({ title, data: await loadPicks(stageId) });
-    } catch (e) {
-      setPicks({ title, data: null, error: e instanceof Error ? e.message : String(e) });
+      put({ data: await loadPicks(stageId) });
+    } catch (error) {
+      put({ error });
     }
+  };
+  const closePicks = () => {
+    asked.current++;
+    setPicks(null);
   };
 
   if (!rows.length) {
@@ -155,7 +165,7 @@ export function PickemHistory({
                       <div key={s.stage_id} className="rounded-sm border border-line bg-ink/60 px-2.5 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-display text-sm font-semibold uppercase tracking-[0.04em] text-white">{labels.get(s.stage_id)}</span>
-                          <span className="text-[12px] text-mute">{ST_STATUS[s.status] ?? s.status}</span>
+                          <span className="text-[12px] text-mute">{PHASE[s.phase ?? stagePhase(s)]}</span>
                         </div>
                         <div className="mt-1 flex items-baseline justify-between gap-2 text-xs">
                           <span className="text-mute">
@@ -181,7 +191,7 @@ export function PickemHistory({
                   {r.settled ? (
                     <span>{tr('Ошибок {v}{v2} · тир {v3}{v4} · в сезон {v5} очк.{v6}', { v: <b className="text-fog">{r.mistakes}</b>, v2: r.shield_used && <span className="text-sky">{tr(' → защита → {effective_mistakes}', { effective_mistakes: r.effective_mistakes })}</span>, v3: <b style={{ color: r.effective_mistakes != null && r.effective_mistakes <= 5 ? TIER_TONE[r.effective_mistakes] : undefined }}>
                         {r.is_club ? errorTierLabel(r.effective_mistakes) : tt('без подписки')}
-                      </b>, v4: r.prize_cents > 0 && <b className="text-emerald"> · {money(r.prize_cents)}</b>, v5: <b className="text-gold">{pts(r.season_points)}</b>, v6: r.is_club && r.effective_mistakes === 5 && <span className="text-sky">{tt(' (вкл. бонус за 5 ошибок)')}</span> })}</span>
+                      </b>, v4: r.prize_cents > 0 && <b className="text-emerald"> · {money(r.prize_cents)}</b>, v5: <b className="text-gold">{pts(r.season_points)}</b>, v6: r.is_club && ((r.tier_bonus_points ?? 0) > 0 ? <span className="text-sky">{tt(', из них {n} — бонус за 5 ошибок', { n: pts((r.tier_bonus_points ?? 0) * (r.multiplier ?? 1)) })}</span> : r.tier_bonus_points == null && r.effective_mistakes === 5 && <span className="text-sky">{tt(' (вкл. бонус за 5 ошибок)')}</span>) })}</span>
                   ) : (
                     <span>{tt('Турнир ещё не рассчитан — очки предварительные, без бонуса стажа.')}</span>
                   )}
@@ -195,14 +205,14 @@ export function PickemHistory({
         );
       })}
 
-      <Modal open={!!picks} onClose={() => setPicks(null)} title={picks?.title ?? ''} wide>
-        {!picks?.data && !picks?.error && (
-          <div className="flex justify-center py-6">
-            <Spinner className="h-6 w-6" />
-          </div>
+      <Modal open={!!picks} onClose={closePicks} title={picks?.title ?? ''} wide>
+        {picks?.data ? (
+          <StagePicksView d={picks.data} teams={teams} />
+        ) : picks?.error ? (
+          <LoadError title={tt('Прогноз не загрузился')} error={picks.error} retry={() => openPicks(picks.title, picks.stageId)} />
+        ) : (
+          <Loader />
         )}
-        {picks?.error && <div className="text-sm text-red-300">{tr('Не удалось загрузить прогноз: {error}', { error: picks.error })}</div>}
-        {picks?.data && <StagePicksView d={picks.data} teams={teams} />}
       </Modal>
     </div>
   );
@@ -230,7 +240,7 @@ const BUCKET_LABEL: Record<string, string> = { '3-0': '3-0', advance: '3-1 / 3-2
 /** Сохранённый прогноз этапа: слот → команда → фактический итог */
 export function StagePicksView({ d, teams }: { d: StagePickDetail; teams?: Map<string, Team> }) {
   const mark = (c: boolean | null) =>
-    c === null ? <span className="text-mute">{tt('ждём')}</span> : c ? <span className="text-emerald">{tt('✓ верно')}</span> : <span className="text-red-300">{tt('✕ мимо')}</span>;
+    c === null ? <span className="text-mute">{tt('ждём')}</span> : c ? <span className="inline-flex items-center gap-1 text-emerald"><Glyph name="check" className="h-3.5 w-3.5" />{tt('верно')}</span> : <span className="inline-flex items-center gap-1 text-red-300"><Glyph name="close" className="h-3.5 w-3.5" />{tt('мимо')}</span>;
   const team = (name: string, tag: string, color: string, id?: string) => (
     <span className="flex min-w-0 items-center gap-2">
       <TeamLogo team={(id && teams?.get(id)) || { name, tag, color, logo_url: null }} size={24} />
@@ -244,7 +254,7 @@ export function StagePicksView({ d, teams }: { d: StagePickDetail; teams?: Map<s
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-x-4 text-xs text-mute">
-        <span>{tr('Статус этапа: {v}', { v: <b className="text-fog">{ST_STATUS[d.stage?.status ?? ''] ?? d.stage?.status}</b> })}</span>
+        <span>{tr('Статус этапа: {v}', { v: <b className="text-fog">{d.stage ? PHASE[stagePhase(d.stage)] : '—'}</b> })}</span>
         <span>{tr('Верно: {v}/{v2} из {total}', { v: <b className="num text-gold">{ok}</b>, v2: known || '—', total })}</span>
         {d.stage && <span>{tr('Закрытие: {lock_at}', { lock_at: dateTime(d.stage.lock_at) })}</span>}
       </div>
@@ -304,7 +314,7 @@ export function FinanceHistoryView({ data, onCopy }: { data: FinanceHistory; onC
                   {w.priority && <span className="text-[11px] font-bold uppercase text-sky">{tt('приоритет')}</span>}
                 </span>
                 <span className="text-right text-[11px] text-mute">{dateTime(w.created_at)}</span>
-                <span className="min-w-0 truncate text-[11px] text-mute">
+                <span className="min-w-0 break-words text-[11px] text-mute">
                   {method(w.method)} · <span className="font-mono text-fog">{w.details_masked}</span>
                 </span>
                 <button
@@ -331,7 +341,7 @@ export function FinanceHistoryView({ data, onCopy }: { data: FinanceHistory; onC
               <div key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-white">{LEDGER_LABEL[l.kind] ?? l.kind}</span>
-                  <span className="block truncate text-[11px] text-mute">
+                  <span className="block text-[11px] leading-snug text-mute">
                     {l.tournament ?? l.season ?? (l.withdrawal_id ? tt('заявка #{slice}', { slice: l.withdrawal_id.slice(0, 8) }) : '—')} · {dateTime(l.created_at)}
                   </span>
                 </span>

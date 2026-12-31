@@ -14,7 +14,7 @@ import {
   type CollisionDetection,
 } from '@dnd-kit/core';
 import type { PlayoffMatch, Team } from '../../lib/types';
-import { roundLabel } from '../../lib/constants';
+import { roundLabel, shortRound } from '../../lib/constants';
 import { TeamLogo } from '../../components/TeamLogo';
 import { Glyph } from '../../components/icons';
 import { matchTeams, setWinner, type PlayoffPicks } from './model';
@@ -51,11 +51,6 @@ function phoneMetrics(width: number, rounds: number): Metrics {
 
 const MCtx = createContext<Metrics>(DESKTOP);
 const useM = () => useContext(MCtx);
-
-/** Короткие подписи раундов для узкой сетки */
-function shortRound(round: number, total: number): string {
-  return [tt('Финал'), 'SF', 'QF', '1/8'][total - round] ?? `R${round}`;
-}
 
 function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
@@ -168,7 +163,7 @@ export function PlayoffBracket({
       <MCtx.Provider value={M}>
       <div className={clsx(compact && 'flex h-full min-h-0 flex-col')}>
       {!firstReady && (
-        <div className={clsx('text-sky', compact ? 'mb-2 shrink-0 text-[12px] leading-snug' : 'mb-4 text-[13px]')}>{tt('Пары первого раунда определятся после предыдущего этапа.')}</div>
+        <div className={clsx('text-sky', compact ? 'mb-2 shrink-0 text-[12px] leading-snug' : 'mb-4 text-[13px]')}>{(locked && lockedNote) || tt('Пары плей-офф ещё не определены')}</div>
       )}
       <div ref={boxRef} className={clsx(compact ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'no-scrollbar overflow-x-auto pb-1')}>
         <div className="relative mx-auto flex w-fit" style={{ minWidth: COL_W * (total + 1) + LINK_W * total }}>
@@ -176,7 +171,13 @@ export function PlayoffBracket({
             <div key={ri} className="flex">
               <Column title={compact ? shortRound(ri + 1, total) : roundLabel(ri + 1, total)} height={height}>
                 {list.map((m, i) => {
-                  const [a, b] = matchTeams(matches, picks, m);
+                  let [a, b] = matchTeams(matches, picks, m);
+                  // страховка меняет один матч закрытой сетки: новой команды может не быть среди своих победителей прошлого раунда
+                  const pick = locked ? picks[m.id] : undefined;
+                  if (pick && pick !== a && pick !== b) {
+                    if (pick === m.team_b) b = pick;
+                    else a = pick;
+                  }
                   const feeders = ri > 0 ? rounds[ri - 1].filter((q) => Math.ceil(q.slot / 2) === m.slot) : [];
                   return (
                     <Pair key={m.id} top={centerOf(i + 1, list.length)} final={ri === total - 1}>
@@ -381,8 +382,8 @@ function Champion({
         className={clsx(
           'flex flex-col items-center justify-center gap-1 rounded-md border text-center transition-colors duration-150',
           isOver ? 'border-gold bg-gold/15' : team ? 'border-gold bg-gold/[0.08]' : 'border-dashed border-line-2',
-          actual === 'win' && 'border-emerald',
-          actual === 'loss' && 'border-ruby',
+          actual === 'win' && '!border-emerald !bg-emerald/10',
+          actual === 'loss' && '!border-ruby !bg-ruby/10',
         )}
       >
         {team ? (

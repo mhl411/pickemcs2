@@ -1,8 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Glyph } from './icons';
 import { t as tt } from '../i18n';
+import { useDialog } from '../hooks/useDialog';
+import { useApp } from '../lib/app-context';
+import { errorText } from '../lib/errors';
+import { ask, fromLocalInput, num, toLocalInput } from '../lib/format';
 
 type Variant = 'gold' | 'ghost' | 'danger' | 'emerald' | 'outline';
 
@@ -87,6 +92,38 @@ export function Loader({ label = tt('Загрузка…') }: { label?: string }
   );
 }
 
+/** Данные не пришли: это не «пусто» — говорим об ошибке и даём повторить */
+export function LoadError({ error, retry, title, className }: { error?: unknown; retry: () => unknown; title?: string; className?: string }) {
+  const { club } = useApp();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div role="alert" className={clsx('flex flex-wrap items-center justify-between gap-3 rounded-md border border-ruby/40 bg-ruby/10 px-4 py-3', className)}>
+      <div className="min-w-0 text-sm">
+        <div className="font-semibold text-white">{title ?? tt('Не удалось загрузить')}</div>
+        {!!error && <div className="mt-0.5 text-[13px] text-red-200">{errorText(error, !!club?.is_admin)}</div>}
+      </div>
+      <Button
+        size="sm"
+        variant="outline"
+        loading={busy}
+        onClick={async () => {
+          setBusy(true);
+          await retry();
+          setBusy(false);
+        }}
+      >
+        {tt('Повторить')}
+      </Button>
+    </div>
+  );
+}
+
+/** Результат useAsync: ошибка → LoadError, ещё не пришло → загрузка, пришло → содержимое */
+export function Loaded<T>({ of: q, title, children }: { of: { data: T | undefined; error: unknown; reload: () => unknown }; title?: string; children: (data: T) => ReactNode }) {
+  if (q.data !== undefined) return <>{children(q.data)}</>;
+  return q.error ? <LoadError error={q.error} retry={q.reload} title={title} /> : <Loader />;
+}
+
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-md border border-dashed border-line-2 px-6 py-12 text-center">
@@ -106,6 +143,116 @@ export function Field({ label, hint, children, className }: { label: string; hin
   );
 }
 
+interface InputBase {
+  className?: string;
+  disabled?: boolean;
+  placeholder?: string;
+  'aria-label'?: string;
+}
+
+/** Поле с текстом ошибки под ним. Пока в поле ошибка, onChange не вызывается, а formOk() не пускает к сохранению */
+function Checked({ error, className, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { error: string | null }) {
+  const id = useId();
+  return (
+    <>
+      <input {...rest} className={clsx(className ?? 'field', error && 'border-ruby/70')} aria-invalid={!!error} aria-describedby={error ? id : undefined} />
+      {error && (
+        <span id={id} className="mt-1 block text-xs text-red-300">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * Число: принимает и точку, и запятую, не ломает набор «24.99».
+ * scale — сколько единиц хранения в одной показанной: центы → доллары 100, базисные пункты → проценты 100.
+ * min и max — в показанных единицах; digits — знаков после запятой; optional — пустое поле это null.
+ */
+export function NumberField({
+  value,
+  onChange,
+  scale = 1,
+  digits = scale === 1 ? 0 : 2,
+  min = 0,
+  max,
+  optional,
+  ...rest
+}: InputBase & { value: number | null | undefined; onChange: (v: any) => void; scale?: number; digits?: number; min?: number; max?: number; optional?: boolean }) {
+  const show = (v: number | null | undefined) => (v == null ? '' : String(Number((v / scale).toFixed(digits))));
+  const parse = (text: string): { v?: number | null; error: string | null } => {
+    const s = text.replace(/\s/g, '').replace(',', '.');
+    if (!s) return optional ? { v: null, error: null } : { error: tt('Заполните поле') };
+    const n = Number(s);
+    if (!/^-?\d*\.?\d*$/.test(s) || !Number.isFinite(n)) return { error: tt('Введите число') };
+    if ((s.split('.')[1] ?? '').length > digits) return { error: digits ? tt('Не больше {n} знаков после запятой', { n: digits }) : tt('Нужно целое число') };
+    if (n < min || (max != null && n > max)) return { error: max == null ? tt('Не меньше {min}', { min: num(min) }) : tt('От {min} до {max}', { min: num(min), max: num(max) }) };
+    return { v: Number((n * scale).toFixed(scale === 1 ? digits : 0)), error: null };
+  };
+  const [raw, setRaw] = useState(() => show(value));
+  const [seen, setSeen] = useState(value);
+  // значение сменилось снаружи (сохранили, открыли другую запись), а не этим вводом
+  if (!Object.is(seen, value)) {
+    setSeen(value);
+    if (parse(raw).v !== value) setRaw(show(value));
+  }
+  const { error } = parse(raw);
+  return (
+    <Checked
+      {...rest}
+      inputMode={digits ? 'decimal' : 'numeric'}
+      autoComplete="off"
+      value={raw}
+      error={rest.disabled ? null : error}
+      onChange={(e) => {
+        setRaw(e.target.value);
+        const r = parse(e.target.value);
+        if (r.error === null && r.v !== value) onChange(r.v);
+      }}
+      onBlur={() => error === null && setRaw(show(parse(raw).v))}
+    />
+  );
+}
+
+/** Дата и время в поясе устройства; наружу — ISO. optional — пустое поле это null */
+export function DateTimeField({ value, onChange, optional, ...rest }: InputBase & { value: string | null | undefined; onChange: (iso: any) => void; optional?: boolean }) {
+  const [raw, setRaw] = useState(() => toLocalInput(value));
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (fromLocalInput(raw) !== value) setRaw(toLocalInput(value));
+  }
+  const iso = fromLocalInput(raw);
+  const error = !raw ? (optional ? null : tt('Укажите дату и время')) : iso ? null : tt('Проверьте дату: год — от 2020 до 2099');
+  return (
+    <Checked
+      {...rest}
+      type="datetime-local"
+      min="2020-01-01T00:00"
+      max="2099-12-31T23:59"
+      value={raw}
+      error={rest.disabled ? null : error}
+      onChange={(e) => {
+        const v = e.target.value;
+        setRaw(v);
+        const next = fromLocalInput(v);
+        if (next ? next !== value : !v && optional && value != null) onChange(next);
+      }}
+    />
+  );
+}
+
+/**
+ * Можно ли сохранять: ищет поле с ошибкой в ближайшем [data-form] вокруг кнопки и переводит на него фокус.
+ * Вызывать в начале обработчика: if (!formOk(e.currentTarget)) return;
+ */
+export function formOk(from: Element): boolean {
+  const bad = (from.closest('[data-form]') ?? from.parentElement)?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
+  bad?.focus();
+  return !bad;
+}
+
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
@@ -113,9 +260,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex items-center gap-3 text-sm text-fog"
+      className="flex items-center gap-3 text-left text-sm text-fog"
     >
-      <span className={clsx('relative h-6 w-11 rounded-full border transition', checked ? 'border-gold bg-gold/30' : 'border-line bg-ink')}>
+      <span className={clsx('relative h-6 w-11 shrink-0 rounded-full border transition', checked ? 'border-gold bg-gold/30' : 'border-line bg-ink')}>
         <span
           className={clsx('absolute top-0.5 h-4.5 w-4.5 rounded-full transition-all', checked ? 'left-[22px] bg-gold' : 'left-0.5 bg-mute')}
         />
@@ -131,26 +278,26 @@ export function Modal({
   title,
   children,
   wide,
+  dirty,
+  sticky,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   wide?: boolean;
+  /** внутри есть несохранённый ввод: перед закрытием спросить */
+  dirty?: boolean;
+  /** щелчок мимо окна его не закрывает: случайного ответа быть не должно */
+  sticky?: boolean;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
+  const close = () => {
+    if (!dirty || ask(tt('Закрыть без сохранения? Введённое пропадёт.'))) onClose();
+  };
+  const box = useDialog(open, close);
 
-  return (
+  // в конец body: окно внутри окна не должно зависеть от размеров первого
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -159,9 +306,11 @@ export function Modal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          onMouseDown={(e) => !sticky && e.target === e.currentTarget && close()}
         >
           <motion.div
+            ref={box}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -170,13 +319,13 @@ export function Modal({
             exit={{ transform: 'translateY(12px)', opacity: 0, transition: { duration: 0.16 } }}
             transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
             className={clsx(
-              'panel tac-corners max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-5 safe-bottom sm:rounded-b-md sm:p-6',
+              'panel tac-corners max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-5 outline-none safe-bottom sm:rounded-b-md sm:p-6',
               wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
             )}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <h3 className="font-display text-lg text-white">{title}</h3>
-              <button onClick={onClose} className="press -mr-2 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-sm text-mute hover:bg-white/5 hover:text-white" aria-label={tt('Закрыть')}>
+              <button type="button" onClick={close} className="press -mr-2 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-sm text-mute hover:bg-white/5 hover:text-white" aria-label={tt('Закрыть')}>
                 <Glyph name="close" className="h-5 w-5" />
               </button>
             </div>
@@ -184,7 +333,8 @@ export function Modal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

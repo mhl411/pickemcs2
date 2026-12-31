@@ -8,29 +8,33 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "build:docs": "tsc -b && node scripts/seo/build-docs.mjs",
-    "typecheck": "tsc -b --noEmit",
-    "test:db": "bash supabase/tests/run_local.sh",
+    "typecheck": "tsc -b --noEmit && tsc -p tsconfig.test.json",
+    "test": "npm run test:unit && npm run test:db",
+    "test:unit": "node --import tsx --test \"tests/unit/*.test.ts\"",
+    "test:db": "node --import tsx --test \"tests/db/*.test.ts\"",
+    "test:db:pg": "bash supabase/tests/run_local.sh",
     "i18n:check": "node scripts/i18n/extract.cjs && node scripts/i18n/check.cjs",
     "build:artifact": "tsc -b && VITE_ROUTER=memory vite build --base ./ --outDir artifact --emptyOutDir"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.121.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.43.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.8",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "~5.9.3",
     "vite": "^7.3.8"
   }

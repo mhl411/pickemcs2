@@ -3,15 +3,17 @@ import clsx from 'clsx';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LangSwitcher } from './LangSwitcher';
 import { CookieBanner, SiteFooter } from './SiteFooter';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { takeNext } from '../lib/next';
+import { forgetSent, takeNext } from '../lib/next';
+import { emailLink } from '../seo/boot';
 import { SupportChatWidget } from './SupportChat';
 import { SECTIONS } from '../lib/constants';
 import { useApp } from '../lib/app-context';
 import { api } from '../lib/api';
-import { money } from '../lib/format';
+import { money, plural } from '../lib/format';
 import { TierIcon } from './club';
+import { Button, Modal, Spinner } from './ui';
 import { Glyph, SectionIcon, UserIcon } from './icons';
 import { TIER_META } from '../lib/constants';
 import { t as tt, tr } from '../i18n';
@@ -144,38 +146,70 @@ export function ScrollReset() {
   return null;
 }
 
+/** «8 месяцев подряд» — выслуга в шапке и профиле */
+export const streakText = (n: number) => plural(n, [tt('{n} месяц подряд', { n }), tt('{n} месяца подряд', { n }), tt('{n} месяцев подряд', { n })]);
+
+/** Вместо данных, которые не пришли: сказать об этом и дать повторить */
+function RetryChip({ text, onRetry }: { text: string; onRetry: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => {
+        setBusy(true);
+        void onRetry().finally(() => setBusy(false));
+      }}
+      title={tt('Повторить')}
+      aria-label={`${text}. ${tt('Повторить')}`}
+      className="press flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-ruby/40 bg-ruby/10 px-2.5 text-[12px] font-semibold text-red-200 hover:border-ruby/70"
+    >
+      {busy ? <Spinner className="h-3.5 w-3.5" /> : <Glyph name="refresh" className="h-3.5 w-3.5" />}
+      {text}
+    </button>
+  );
+}
+
 function HeaderClub() {
-  const { session, club } = useApp();
+  const { session, club, ready, authError, clubError, refreshClub, retryAuth } = useApp();
+  const balance = club?.wallet.available_cents ?? 0;
   if (!session) {
+    if (authError) return <RetryChip text={tt('Нет связи')} onRetry={retryAuth} />;
+    if (!ready) return <span className="h-9 w-[76px] rounded-sm border border-line bg-carbon" role="status" aria-label={tt('Загрузка…')} />;
     return (
       <Link to="/login" className="press flex h-9 items-center rounded-sm border border-line-2 bg-carbon-2 px-3.5 font-display text-[13px] text-white hover:border-fog/50">{tt('Войти')}</Link>
     );
   }
   return (
     <div className="flex items-center gap-1.5">
-      <Link
-        to="/club"
-        className={clsx(
-          'press flex h-9 items-stretch overflow-hidden rounded-sm border bg-carbon hover:border-line-2',
-          club?.gold_frame ? 'border-gold/70' : 'border-line',
-        )}
-        title={tt('Ранг стажа и призовой баланс')}
-      >
-        <span className="flex items-center gap-1.5 px-2">
-          {club?.tier ? <TierIcon tier={club.tier} className="h-5 w-5" /> : <span className="h-2 w-2 rounded-full bg-mute" />}
-          <span className="hidden leading-none sm:block">
-            <span className="block text-[12px] font-semibold" style={{ color: club?.tier ? TIER_META[club.tier].color : '#7d8899' }}>
-              {club?.tier ? TIER_META[club.tier].title : tt('Без клуба')}
+      {club ? (
+        <Link
+          to="/club"
+          className={clsx('press flex h-9 items-stretch overflow-hidden rounded-sm border bg-carbon hover:border-line-2', club.gold_frame ? 'border-gold/70' : 'border-line')}
+          title={tt('Ранг стажа и призовой баланс')}
+        >
+          <span className="flex items-center gap-1.5 px-2">
+            {club.tier ? <TierIcon tier={club.tier} className="h-5 w-5" /> : <span className="h-2 w-2 rounded-full bg-mute" />}
+            <span className="hidden leading-none sm:block">
+              <span className="block text-[12px] font-semibold" style={{ color: club.tier ? TIER_META[club.tier].color : '#7d8899' }}>
+                {club.tier ? TIER_META[club.tier].title : tt('Без клуба')}
+              </span>
+              <span className="mt-0.5 block text-[11px] text-mute">{streakText(club.streak_months)}</span>
             </span>
-            <span className="mt-0.5 block text-[11px] text-mute">{tr('{v} мес. подряд', { v: club?.streak_months ?? 0 })}</span>
+            <span className="num whitespace-nowrap text-xs font-bold text-white sm:hidden">{tr('{v}м', { v: club.streak_months })}</span>
           </span>
-          <span className="num whitespace-nowrap text-xs font-bold text-white sm:hidden">{tr('{v}м', { v: club?.streak_months ?? 0 })}</span>
-        </span>
-        <span className="flex flex-col justify-center border-l border-line bg-ink px-2.5 text-right leading-none">
-          <span className="hidden text-[11px] text-mute sm:block">{tt('Баланс')}</span>
-          <span className="num text-sm font-bold text-emerald">{money(club?.wallet.available_cents ?? 0)}</span>
-        </span>
-      </Link>
+          <span className="flex flex-col justify-center border-l border-line bg-ink px-2.5 text-right leading-none">
+            <span className="hidden text-[11px] text-mute sm:block">{tt('Баланс')}</span>
+            <span className="num hidden text-sm font-bold text-emerald sm:block">{money(balance)}</span>
+            {/* от 10 000 $ на телефоне без центов: иначе кнопка профиля уезжает за край. Точная сумма — в профиле */}
+            <span className="num text-sm font-bold text-emerald sm:hidden">{money(balance < 1_000_000 ? balance : Math.floor(balance / 100) * 100)}</span>
+          </span>
+        </Link>
+      ) : clubError ? (
+        <RetryChip text={tt('Не загрузилось')} onRetry={refreshClub} />
+      ) : (
+        <span className="h-9 w-[92px] rounded-sm border border-line bg-carbon sm:w-[190px]" role="status" aria-label={tt('Загрузка…')} />
+      )}
       <button
         onClick={openWelcome}
         className="press hidden h-9 w-9 shrink-0 place-items-center rounded-sm border border-line bg-carbon text-mute hover:border-line-2 hover:text-white min-[430px]:grid"
@@ -197,28 +231,96 @@ function HeaderClub() {
       >
         <UserIcon />
       </NavLink>
-      {club?.is_admin && (
+      {/* пока код второго фактора не введён, is_admin ложно, — а вводят его как раз в админке */}
+      {(club?.is_admin || club?.second_factor) && (
         <Link to="/admin/tournaments" className="press hidden h-9 items-center rounded-sm px-2.5 text-[13px] font-medium text-mute hover:text-white md:flex">{tt('Админ')}</Link>
       )}
     </div>
   );
 }
 
-/** После входа по ссылке из письма — вернуть игрока туда, откуда он ушёл на вход (например, в поддержку) */
+/**
+ * После входа по ссылке из письма — вернуть игрока туда, откуда он ушёл на вход (например, в поддержку).
+ * Если письмо запрашивали не в этом браузере, сначала спрашиваем: по чужой ссылке игрок незаметно оказался бы в чужом аккаунте.
+ */
 function PostLoginReturn() {
-  const { session } = useApp();
+  const { session, ready, toast, fail } = useApp();
   const nav = useNavigate();
-  const { pathname } = useLocation();
+  const [busy, setBusy] = useState(false);
+  const link = api.foreignLink?.() ?? null;
+  const answer = async (yes: boolean) => {
+    setBusy(true);
+    emailLink.ok = yes; // страницу с вопросом могли перезагрузить, а ключей в адресе уже не было
+    try {
+      await api.answerLink?.(yes);
+      if (!yes) toast(tt('Ссылка больше не действует'));
+    } catch (e) {
+      emailLink.ok = false;
+      fail(e);
+    }
+    setBusy(false);
+  };
   useEffect(() => {
-    // на странице входа возврат делает сама страница (демо-вход); здесь — вход по ссылке из письма
-    if (!session || pathname.endsWith('/login')) return;
+    if (!session || link !== null) return;
+    forgetSent();
+    // только вкладка, открытая самой ссылкой: остальные тоже узнают о входе, но уводить их со страницы нельзя.
+    // Страница входа, которая ждала в другой вкладке, уходит с себя сама
+    if (!emailLink.ok) return;
+    emailLink.ok = false;
     const next = takeNext();
     if (next) nav(next, { replace: true });
-  }, [session, nav]); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
+  }, [session, link, nav]);
+  return (
+    <Modal sticky open={ready && link !== null} onClose={() => !busy && void answer(false)} title={tt('Войти по ссылке из письма?')}>
+      <div className="space-y-2 text-sm leading-relaxed text-fog">
+        <p>{tr('Это вход в аккаунт {v}. Письмо запросили не в этом браузере: если адрес не ваш, не входите — вы окажетесь в чужом аккаунте.', { v: <b className="wrap-anywhere text-white">{link}</b> })}</p>
+        {session && <p>{tr('Вы вошли как {v}', { v: <b className="wrap-anywhere text-white">{session.email}</b> })}</p>}
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button loading={busy} onClick={() => void answer(true)}>{tt('Войти')}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => void answer(false)}>{tt('Не входить')}</Button>
+      </div>
+    </Modal>
+  );
 }
 
-export function SiteLayout() {
+/** Полоса под шапкой: то, что касается всех разделов сразу */
+function AccountNotice() {
+  const { session, club, ready, authError } = useApp();
+  // библиотека входа повторяет запрос до минуты: всё это время страницы просто «загружаются»
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (ready) return setSlow(false);
+    const t = setTimeout(() => setSlow(true), 7000);
+    return () => clearTimeout(t);
+  }, [ready]);
+  const text = slow
+    ? tt('Сервер входа долго не отвечает. Проверьте интернет — попытки продолжаются.')
+    : !session && authError
+      ? tt('Не удалось проверить вход: сервер не отвечает. Ваши прогнозы и баланс на месте — они появятся, когда связь вернётся.')
+      : club?.is_banned
+        ? tt('Аккаунт заблокирован: прогнозы, оплата и вывод недоступны. Если это ошибка, напишите в поддержку.')
+        : null;
+  if (!text) return null;
+  return (
+    <div role="alert" className="shrink-0 border-b border-ruby/40 bg-[#2a1114] text-red-100">
+      <div className="safe-x mx-auto flex max-w-[1640px] items-start gap-2 py-1.5 text-[12px] leading-snug sm:text-[13px]">
+        <Glyph name="warn" className="mt-px h-4 w-4 shrink-0" />
+        <span>
+          {text}
+          {club?.is_banned && (
+            <Link to="/support" className="ms-1.5 whitespace-nowrap font-semibold text-white underline underline-offset-2">
+              {tt('Написать в поддержку')}
+            </Link>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** children — вместо раздела из маршрута (заглушки админки) */
+export function SiteLayout({ children }: { children?: ReactNode }) {
   const loc = useLocation();
   return (
     <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
@@ -237,11 +339,12 @@ export function SiteLayout() {
           </div>
         </div>
       </header>
+      <AccountNotice />
       {/* вкладки открываются десятки раз за визит — переход без анимации */}
-      <div id="app-scroll" className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
-        <main key={loc.pathname.split('/')[1]} className="safe-x mx-auto h-full max-w-[1640px] py-2.5 lg:py-4">
+      <div id="app-scroll" className="relative min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
+        <main key={loc.pathname.split('/')[1]} className="safe-x mx-auto h-full max-w-[1640px] py-2.5 short:h-auto lg:py-4">
           <ErrorBoundary key={loc.pathname}>
-            <Outlet />
+            {children ?? <Outlet />}
           </ErrorBoundary>
         </main>
       </div>
@@ -259,7 +362,7 @@ export function DemoBanner() {
     <div className="relative z-50 shrink-0 border-b border-line bg-carbon-2 text-fog">
       <div className="safe-x mx-auto flex max-w-[1640px] items-center gap-2 py-1 text-[11px] sm:text-[12px]">
         <Glyph name="info" className="h-3.5 w-3.5 shrink-0 text-sky" />
-        <span className="truncate">{tr('Демо-режим: данные в браузере, расчёт призов и вывод недоступны. Подключите Supabase в <0>.env</0>.', {}, [<code className="font-mono" />])}</span>
+        <span className="truncate">{tr('Демо-режим: данные хранятся в этом браузере, деньги ненастоящие, вывода нет. Подключите Supabase в <0>.env</0>.', {}, [<code className="font-mono" />])}</span>
       </div>
     </div>
   );

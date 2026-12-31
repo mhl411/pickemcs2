@@ -53,7 +53,7 @@ export function SectionIcon({ name, className }: { name: SectionKey | 'payment';
   );
 }
 
-export type GlyphName = 'check' | 'close' | 'arrow' | 'refresh' | 'info' | 'lock' | 'unlock' | 'share' | 'chevron' | 'shield' | 'help' | 'warn';
+export type GlyphName = 'check' | 'close' | 'arrow' | 'refresh' | 'info' | 'lock' | 'unlock' | 'share' | 'chevron' | 'shield' | 'help' | 'warn' | 'edit';
 
 const GLYPHS: Record<GlyphName, string> = {
   check: 'm5 12.5 4.5 4.5L19 7.5',
@@ -68,6 +68,7 @@ const GLYPHS: Record<GlyphName, string> = {
   shield: 'M12 3 19 6v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6ZM8.8 12.2l2.3 2.3 4.2-4.6',
   help: 'M9 9.2A3 3 0 1 1 13.2 12c-.8.4-1.2 1-1.2 1.9v.4M12 17.6v.1',
   warn: 'M12 4 21 19.5H3ZM12 10v4.5M12 16.8v.1',
+  edit: 'M4 20v-4L15.5 4.5l4 4L8 20ZM13 7l4 4',
 };
 
 /** Служебные знаки интерфейса одним штрихом — вместо символов ✓ ✕ ▸ ↻ из шрифта */

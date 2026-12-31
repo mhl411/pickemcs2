@@ -91,10 +91,11 @@ export function pickStates(b: TournamentBundle, e: Entry, se: Scoring, closed: C
 
 const slotsOf = (b: TournamentBundle, st: Stage) => (st.kind === 'swiss' ? st.slots_30 + st.slots_adv + st.slots_03 : b.matches.filter((m) => m.stage_id === st.id).length);
 
-/** Счёт игрока по закрытым этапам; null — в закрытых этапах прогноза нет */
+/** Счёт игрока по закрытым этапам; null — закрытых этапов нет или игрок ничего не выбрал: ни команд в них, ни ответов на вопросы */
 export function liveScore(b: TournamentBundle, e: Entry, se: Scoring, closed: Closed): Omit<LiveMe, 'rank'> | null {
   const ps = pickStates(b, e, se, closed).filter((p) => p.state !== 'open');
-  if (!ps.length) return null;
+  const answered = e.bonus.some((a) => b.questions.some((q) => q.id === a.question_id));
+  if (!b.stages.some(closed) || (!ps.length && !answered)) return null;
   const sum = (s: PickState) => ps.reduce((n, p) => (p.state === s ? n + p.value : n), 0);
   const count = (s: PickState) => ps.filter((p) => p.state === s).length;
   const byId = new Map<string, BonusQuestion>(b.questions.map((q) => [q.id, q]));

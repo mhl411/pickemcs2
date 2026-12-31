@@ -3,6 +3,12 @@
 @source not "../CLAUDE.md";
 @source not "../PRODUCT.md";
 @source not "../DESIGN.md";
+/* готовые сборки: иначе стили зависели бы от прошлого выпуска */
+@source not "../docs";
+@source not "../dist-demo";
+
+/* низкий экран: телефон боком, маленькое окно, крупный масштаб */
+@custom-variant short (@media (max-height: 560px));
 
 /*
  * CS2 Major hub — строгая тема: графит и сталь, тонкие технические рамки,
@@ -221,6 +227,49 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+/* на низком экране в один экран ничего не помещается: листается вся вкладка целиком (#app-scroll) */
+@media (max-height: 560px) {
+  .phone-fit {
+    height: auto;
+  }
+  .phone-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+/* профиль на телефоне: шапка и вкладки занимают почти весь экран, на список оставалось 40–90px — листаем страницу целиком */
+@media (max-width: 767px) and (max-height: 860px) {
+  .account-fit {
+    height: auto;
+  }
+  .account-fit .phone-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* «Поддержка» в профиле: поле ввода уходило под нижний край. На телефоне любой высоты листаем страницу целиком, на широком экране чат занимает остаток вкладки */
+@media (max-width: 767px) {
+  .account-fit:has(.support-tab) {
+    height: auto;
+  }
+  .account-fit:has(.support-tab) .phone-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (min-width: 768px) and (min-height: 561px) {
+  .support-tab {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  .support-tab > .chat-inline {
+    flex: 1 1 0px;
+    height: auto;
+    min-height: 280px;
+  }
 }
 
 @keyframes slot-in {

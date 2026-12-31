@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
 import { openWelcome, useGuideChapters, useGuideFacts } from '../components/guide';
 import { money, num } from '../lib/format';
-import { t as tt, tr } from '../i18n';
+import { t as tt } from '../i18n';
 
 /** Вкладка «Как играть»: полный разбор механик; на телефоне — главы-чипы и одна прокручиваемая панель */
 export function GuidePage() {
@@ -18,12 +18,12 @@ export function GuidePage() {
   const briefing = (
     <Briefing
       title={tt('Коротко о главном')}
-      headline={<>{tr('Подписка {price}/мес · 90% банка — игрокам', { price: f.price })}</>}
+      headline={tt('Подписка · {price} / {period}', { price: f.price, period: f.period })}
       points={[<>{tt('Угадай этапы турнира — меньше ошибок, больше приз.')}</>, <>{tt('Стаж подписки даёт бонус к очкам и защиту от ошибки.')}</>, <>{tt('Очки копятся в сезон — топ делит фонд.')}</>]}
       rewardLabel={tt('Что можно забрать')}
       reward={
         <>
-          <RewardRow label={tt('Куш за 0 ошибок')} value={tt('{v}% банка + перенос', { v: f.pcts[0] })} accent />
+          <RewardRow label={tt('Куш за 0 ошибок')} value={tt('{v}% призового фонда + перенос', { v: f.pcts[0] })} accent />
           <RewardRow label={tt('1–4 ошибки')} value={`${f.pcts.slice(1).join(' / ')}%`} />
           <RewardRow label={tt('Бонус стажа')} value={tt('до +{maxBonus}%', { maxBonus: num(f.maxBonus) })} />
           {f.firstPrize > 0 && <RewardRow label={tt('Чемпион сезона')} value={money(f.firstPrize)} accent />}
@@ -68,7 +68,7 @@ export function GuidePage() {
               role="tabpanel"
               aria-labelledby={`tab-${c.id}`}
               hidden={c.id !== cur.id}
-              className="phone-scroll max-w-[72ch] text-[15px] leading-relaxed text-fog"
+              className="phone-scroll max-w-[72ch] text-[15px] leading-relaxed text-fog max-lg:pb-16"
             >
               <h2 className="mb-3 font-display text-[20px] text-white sm:text-[26px]">{c.title}</h2>
               {c.body}

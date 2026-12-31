@@ -1,17 +1,23 @@
 import clsx from 'clsx';
-import { useCountdown } from '../hooks/useCountdown';
+import { useEffect, useState } from 'react';
+import { serverNow } from '../lib/stage-phase';
 import { Glyph } from './icons';
 import { t as tt } from '../i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
- * Обратный отсчёт до закрытия приёма. Без рамки и анимации: это рабочие данные, а не украшение.
+ * Обратный отсчёт до закрытия приёма по часам сервера. Без рамки и анимации: это рабочие данные, а не украшение.
  * Последний час — красный. Сервер всё равно проверяет lock_at сам.
  */
 export function LockClock({ lockAt, forcedLocked, className }: { lockAt: string; forcedLocked?: boolean; className?: string }) {
-  const c = useCountdown(lockAt);
-  if (forcedLocked || c.done) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, Date.parse(lockAt) - serverNow() || 0);
+  if (forcedLocked || !left) {
     return (
       <span className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-red-300', className)}>
         <Glyph name="lock" className="h-[0.9em] w-[0.9em]" />
@@ -19,10 +25,11 @@ export function LockClock({ lockAt, forcedLocked, className }: { lockAt: string;
       </span>
     );
   }
+  const days = Math.floor(left / 86_400_000);
   return (
-    <span className={clsx('num whitespace-nowrap font-bold', c.total < 3_600_000 ? 'text-red-300' : 'text-white', className)} aria-live="off">
-      {c.days > 0 && tt('{days}д ', { days: c.days })}
-      {pad(c.hours)}:{pad(c.minutes)}:{pad(c.seconds)}
+    <span className={clsx('num whitespace-nowrap font-bold', left < 3_600_000 ? 'text-red-300' : 'text-white', className)} aria-live="off">
+      {days > 0 && tt('{days}д ', { days })}
+      {pad(Math.floor(left / 3_600_000) % 24)}:{pad(Math.floor(left / 60_000) % 60)}:{pad(Math.floor(left / 1000) % 60)}
     </span>
   );
 }

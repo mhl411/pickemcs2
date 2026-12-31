@@ -9,8 +9,13 @@ export interface ConsentState {
 }
 
 const KEY = 'pickem.consent';
+const env = import.meta.env as Record<string, string | undefined> | undefined;
+
+/** Заданы ключи Google. Без них сайт ничего, кроме необходимого, не хранит — и спрашивать согласие не о чем */
+export const ANALYTICS_ENABLED = !!(env?.VITE_GA_ID || env?.VITE_GADS_ID);
 
 export function readConsent(): ConsentState | null {
+  if (!ANALYTICS_ENABLED) return { v: 1, analytics: false, ads: false, ts: '' };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;

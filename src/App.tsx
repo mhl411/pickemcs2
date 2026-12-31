@@ -1,12 +1,13 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 // VITE_ROUTER=memory — для встраивания в песочницы (iframe без управляемого URL)
 const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : BrowserRouter;
 import { MotionConfig } from 'framer-motion';
-import { AppProvider } from './lib/app-context';
+import { AppProvider, useApp } from './lib/app-context';
+import { notePlace } from './lib/next';
 import { SiteLayout } from './components/Layout';
-import { Loader } from './components/ui';
+import { LoadError, Loader } from './components/ui';
 import { TournamentsPage } from './pages/TournamentsPage';
 import { TournamentPage } from './features/pickem/TournamentPage';
 import { SeasonPage } from './pages/SeasonPage';
@@ -28,8 +29,28 @@ const lazyEl = (el: ReactNode) => <Suspense fallback={<Loader />}>{el}</Suspense
 import { routerBase } from './seo/boot';
 import { URL_ROUTING } from './seo/config';
 
-// админка грузится отдельным чанком
+// админка грузится отдельным чанком — и только админу
 const AdminApp = lazy(() => import('./admin/AdminApp'));
+
+/**
+ * Гостя отправляет войти, остальным отвечает «страница не найдена»: код админки они даже не скачивают.
+ * Это удобство, а не защита — права проверяет сервер. second_factor приходит только админам: код вводят уже в админке.
+ */
+function AdminGate() {
+  const { ready, session, club, authError, clubError, refreshClub, retryAuth } = useApp();
+  if (club?.is_admin || club?.second_factor) return lazyEl(<AdminApp />);
+  if (session && !club && clubError) return <SiteLayout><LoadError error={clubError} retry={refreshClub} /></SiteLayout>;
+  if (!session && authError) return <SiteLayout><LoadError error={authError} retry={retryAuth} /></SiteLayout>;
+  if (!ready || (session && !club)) return <Loader />;
+  return session ? <SiteLayout><NotFoundPage /></SiteLayout> : <Navigate to="/login" replace />;
+}
+
+/** Запоминает, откуда ушли на вход, — одно место для всех кнопок «Войти» */
+function PlaceTracker() {
+  const { pathname, search } = useLocation();
+  useEffect(() => notePlace(pathname + search), [pathname, search]);
+  return null;
+}
 
 export function App() {
   // смена языка перемонтирует маршруты (адрес сохраняется) — все тексты, включая константы-геттеры, пересчитываются
@@ -39,6 +60,7 @@ export function App() {
       <AppProvider>
         {/* реальные URL: basename /{язык}; смена языка перемонтирует роутер с новым basename, путь сохраняется */}
         <Router key={URL_ROUTING ? lang : 'memory'} basename={URL_ROUTING ? routerBase(lang) : undefined}>
+          <PlaceTracker />
           {/* песочница: перемонтируются только маршруты — текущий экран сохраняется */}
           <Routes key={URL_ROUTING ? 'routes' : lang}>
             <Route element={<SiteLayout />}>
@@ -60,14 +82,7 @@ export function App() {
               <Route path="terms" element={lazyEl(<LegalPage doc="terms" />)} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
-            <Route
-              path="admin/*"
-              element={
-                <Suspense fallback={<Loader />}>
-                  <AdminApp />
-                </Suspense>
-              }
-            />
+            <Route path="admin/*" element={<AdminGate />} />
           </Routes>
         </Router>
       </AppProvider>

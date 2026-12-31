@@ -3,6 +3,8 @@
  * Деньги считает и начисляет только сервер (миграция 0013: admin_settle_quarter_draw).
  */
 import type { QuarterPhase } from './types';
+import { t as tt } from '../i18n';
+import { plural } from './format';
 
 export const QUARTER_PRIZE_CENTS = 1_000_000;
 
@@ -18,6 +20,16 @@ export function quarterShare(pool: number, weight: number, totalWeight: number):
   return totalWeight > 0 ? Math.floor((pool * weight) / totalWeight) : 0;
 }
 
+/**
+ * Доля одного игрока в строке «0 ошибок» или «1 ошибка»: сколько он получит, если квартал закончится сейчас.
+ * Строка пуста — считаем, как если бы в ней появился один игрок: иначе сумма долей больше самого фонда.
+ */
+export const quarterRowShare = (pool: number, weight: number, count: number, totalWeight: number) =>
+  quarterShare(pool, weight, count > 0 ? totalWeight : totalWeight + weight);
+
+/** «2 доли» */
+export const sharesText = (n: number) => plural(n, [tt('{n} доля', { n }), tt('{n} доли', { n }), tt('{n} долей', { n })]);
+
 /** Доля прошедшего времени квартала, 0…1 */
 export function quarterProgress(startsAt: string, endsAt: string, now = Date.now()): number {
   const a = Date.parse(startsAt);
@@ -25,10 +37,9 @@ export function quarterProgress(startsAt: string, endsAt: string, now = Date.now
   return Math.min(1, Math.max(0, (now - a) / Math.max(1, b - a)));
 }
 
-/** Квартал, в который попадает дата: [начало, конец) и подпись «Q4 2026» */
+/** Квартал, в который попадает дата: [начало, конец) и подпись «Q4 2026». Границы — по UTC, как на сервере */
 export function quarterOf(d: Date) {
-  const q = Math.floor(d.getMonth() / 3);
-  const start = new Date(d.getFullYear(), q * 3, 1);
-  const end = new Date(d.getFullYear(), q * 3 + 3, 1);
-  return { title: `Q${q + 1} ${d.getFullYear()}`, starts_at: start.toISOString(), ends_at: end.toISOString() };
+  const y = d.getUTCFullYear();
+  const q = Math.floor(d.getUTCMonth() / 3);
+  return { title: `Q${q + 1} ${y}`, starts_at: new Date(Date.UTC(y, q * 3, 1)).toISOString(), ends_at: new Date(Date.UTC(y, q * 3 + 3, 1)).toISOString() };
 }

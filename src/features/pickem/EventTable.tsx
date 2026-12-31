@@ -1,9 +1,11 @@
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
-import type { PlayoffMatch, Stage, SwissMatch, Team, Tournament, TournamentBundle } from '../../lib/types';
+import type { PlayoffMatch, ResultBucket, Stage, SwissMatch, SwissResult, Team, Tournament, TournamentBundle } from '../../lib/types';
 import { stageLabel } from '../../lib/constants';
 import { dateShort, num } from '../../lib/format';
 import { TeamLogo } from '../../components/TeamLogo';
+import { Glyph } from '../../components/icons';
+import { Loader } from '../../components/ui';
 import { RoundsTree } from './SwissBoard';
 import { PlayoffBracket } from './PlayoffBracket';
 import { t as tt } from '../../i18n';
@@ -21,6 +23,8 @@ const place = (t: Team): number | null => (t.rank_date ? t.world_rank ?? null : 
 export function EventTable({ bundle, teamMap, phone }: { bundle: TournamentBundle; teamMap: Map<string, Team>; phone: boolean }) {
   const swiss = bundle.stages.filter((s) => s.kind === 'swiss');
   const playoffs = bundle.stages.find((s) => s.kind === 'playoffs');
+  // названия команд ещё не пришли: «состав не определён» было бы неправдой
+  if (!teamMap.size && bundle.stageTeams.length) return <Loader />;
   return (
     <div className="space-y-8 pb-4 lg:space-y-10">
       {swiss.map((s) => (
@@ -49,6 +53,7 @@ function GroupPlay({ stage, bundle, teamMap, phone }: { stage: Stage; bundle: To
     [bundle.stageTeams, stage.id, teamMap],
   );
   const matches = useMemo(() => bundle.swissMatches.filter((m) => m.stage_id === stage.id), [bundle.swissMatches, stage.id]);
+  const results = useMemo(() => bundle.swissResults.filter((r) => r.stage_id === stage.id), [bundle.swissResults, stage.id]);
   const groups = stage.variant === 'groups';
   const [chosen, setChosen] = useState<'tree' | 'table' | null>(null);
   // до жеребьёвки схема пуста, а на телефоне она шире экрана — там начинаем со сводной таблицы
@@ -85,15 +90,16 @@ function GroupPlay({ stage, bundle, teamMap, phone }: { stage: Stage; bundle: To
           <RoundsTree teams={teams} matches={matches} />
         </div>
       ) : (
-        <GroupTables stage={stage} teams={teams} matches={matches} />
+        <GroupTables stage={stage} teams={teams} matches={matches} results={results} caption={stageLabel(bundle.stages, stage)} />
       )}
     </section>
   );
 }
 
 /** Швейцарка — одна таблица; групповой этап — по таблице на группу, когда известны матчи */
-function GroupTables({ stage, teams, matches }: { stage: Stage; teams: Team[]; matches: SwissMatch[] }) {
-  if (stage.variant !== 'groups' || !matches.length) return <Standings teams={teams} matches={matches} cut={stage.variant === 'groups' ? 0 : 8} caption={stage.name} />;
+function GroupTables({ stage, teams, matches, results, caption }: { stage: Stage; teams: Team[]; matches: SwissMatch[]; results: SwissResult[]; caption: string }) {
+  const groups = stage.variant === 'groups';
+  if (!groups || !matches.length) return <Standings teams={teams} matches={matches} results={results} groups={groups} caption={caption} />;
   const pools = [...new Set(matches.map((m) => m.pool))].sort();
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -103,7 +109,7 @@ function GroupTables({ stage, teams, matches }: { stage: Stage; teams: Team[]; m
         return (
           <div key={p} className="min-w-0">
             <h3 className="mb-2 text-[14px] font-semibold text-fog">{tt('Группа {p}', { p })}</h3>
-            <Standings teams={teams.filter((t) => ids.has(t.id))} matches={ms} cut={0} caption={tt('Группа {p}', { p })} />
+            <Standings teams={teams.filter((t) => ids.has(t.id))} matches={ms} results={results} groups caption={tt('Группа {p}', { p })} />
           </div>
         );
       })}
@@ -118,15 +124,24 @@ interface Row {
   /** раунды на всех картах; null — счёт по раундам не внесён */
   rw: number | null;
   rl: number | null;
+  /** внесённый итог этапа */
+  result?: ResultBucket;
+  /** итог внесён, а матчей к нему нет: ни счёта, ни раундов мы не знаем */
+  unplayed: boolean;
 }
+
+/** 3 победы — проход, 3 поражения — вылет */
+const recordOf = (w: number, l: number): ResultBucket | undefined => (w >= 3 ? (l ? 'advance' : '3-0') : l >= 3 ? (w ? 'eliminated' : '0-3') : undefined);
+/** Место в таблице для итога без матчей: 3:1 и 3:2, 1:3 и 2:3 по нему не различить — ставим между ними */
+const AS_RECORD: Record<ResultBucket, [number, number]> = { '3-0': [3, 0], advance: [3, 1.5], eliminated: [1.5, 3], '0-3': [0, 3] };
 
 /** Bo1 хранит раунды прямо в счёте матча, у серий они лежат отдельно */
 const roundsOf = (m: SwissMatch, side: 'a' | 'b'): number | null => (side === 'a' ? m.rounds_a : m.rounds_b) ?? (m.best_of === 1 ? (side === 'a' ? m.score_a : m.score_b) : null);
 
-export function standings(teams: Team[], matches: SwissMatch[]): Row[] {
+export function standings(teams: Team[], matches: SwissMatch[], results: SwissResult[] = [], groups = false): Row[] {
   const plus = (x: number | null, y: number | null) => (x == null || y == null ? null : x + y);
   const rows = teams.map((team) => {
-    const r: Row = { team, w: 0, l: 0, rw: 0, rl: 0 };
+    const r: Row = { team, w: 0, l: 0, rw: 0, rl: 0, result: results.find((x) => x.team_id === team.id)?.bucket, unplayed: false };
     for (const m of matches) {
       if (!m.winner || (m.team_a !== team.id && m.team_b !== team.id)) continue;
       const me = m.team_a === team.id ? 'a' : 'b';
@@ -134,6 +149,11 @@ export function standings(teams: Team[], matches: SwissMatch[]): Row[] {
       else r.l++;
       r.rw = plus(r.rw, roundsOf(m, me));
       r.rl = plus(r.rl, roundsOf(m, me === 'a' ? 'b' : 'a'));
+    }
+    // внесённый итог важнее матчей — так же считает и сервер. В группе корзина не говорит о счёте, поэтому сверяем её только без матчей
+    if (r.result && (groups ? r.w + r.l === 0 : recordOf(r.w, r.l) !== r.result)) {
+      const [w, l] = AS_RECORD[r.result];
+      return { ...r, w, l, rw: null, rl: null, unplayed: true };
     }
     return r;
   });
@@ -143,11 +163,11 @@ export function standings(teams: Team[], matches: SwissMatch[]): Row[] {
   return rows.sort((x, y) => y.w - x.w || x.l - y.l || diff(y) - diff(x) || rank(x) - rank(y));
 }
 
-function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: SwissMatch[]; cut: number; caption: string }) {
-  const rows = useMemo(() => standings(teams, matches), [teams, matches]);
+function Standings({ teams, matches, results, groups, caption }: { teams: Team[]; matches: SwissMatch[]; results: SwissResult[]; groups: boolean; caption: string }) {
+  const rows = useMemo(() => standings(teams, matches, results, groups), [teams, matches, results, groups]);
   const ranked = rows.some((r) => place(r.team) != null);
   // черта прохода появляется с первым результатом: до него порядок — это посев, а не места
-  const line = cut && matches.some((m) => m.winner) ? cut - 1 : -1;
+  const line = !groups && (results.length || matches.some((m) => m.winner)) ? Math.floor(teams.length / 2) - 1 : -1;
   const cols: [string, string][] = [
     [tt('М'), tt('Сыграно матчей')],
     [tt('РВ'), tt('Раундов выиграно')],
@@ -173,7 +193,8 @@ function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: S
         <tbody>
           {rows.map((r, i) => {
             const d = r.rw == null || r.rl == null ? null : r.rw - r.rl;
-            const state = cut && r.w >= 3 ? 'in' : cut && r.l >= 3 ? 'out' : null;
+            const fate = r.result ?? (groups ? undefined : recordOf(r.w, r.l));
+            const state = !fate ? null : fate === '3-0' || fate === 'advance' ? 'in' : 'out';
             return (
               <tr key={r.team.id} className={clsx('border-b last:border-b-0', i === line ? 'border-b-2 border-emerald/50' : 'border-line')}>
                 <th scope="row" className="h-11 pl-3 text-left font-semibold text-white lg:pl-4">
@@ -188,12 +209,12 @@ function Standings({ teams, matches, cut, caption }: { teams: Team[]; matches: S
                     {state && <span className="sr-only">{state === 'in' ? tt('прошли') : tt('выбыли')}</span>}
                   </span>
                 </th>
-                <td className="num text-right text-fog">{r.w + r.l}</td>
+                <td className="num text-right text-fog">{r.unplayed ? '–' : r.w + r.l}</td>
                 <td className="num text-right text-fog">{r.rw == null ? '–' : num(r.rw)}</td>
                 <td className="num text-right text-fog">{r.rl == null ? '–' : num(r.rl)}</td>
                 <td className="num text-right text-fog">{d == null ? '–' : d > 0 ? `+${d}` : d < 0 ? `−${-d}` : 0}</td>
                 <td className={clsx('num whitespace-nowrap pr-3 text-right font-bold lg:pr-4', state === 'in' ? 'text-emerald' : state === 'out' ? 'text-red-300' : 'text-white')}>
-                  {r.w}:{r.l}
+                  {Number.isInteger(r.w + r.l) ? `${r.w}:${r.l}` : <Glyph name={state === 'in' ? 'check' : 'close'} className="ml-auto h-4 w-4" />}
                 </td>
               </tr>
             );

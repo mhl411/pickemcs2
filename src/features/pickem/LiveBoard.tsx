@@ -5,10 +5,12 @@ import { api } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { useAsync } from '../../hooks/useAsync';
 import type { Coin, CoinTask, League, LiveMe, LiveRow, LiveScore, TournamentBundle } from '../../lib/types';
-import { Button, Empty, Loader } from '../../components/ui';
+import { Empty, Loader, LoadError } from '../../components/ui';
 import { Avatar } from '../../components/club';
 import { Glyph } from '../../components/icons';
 import { COIN_LEVELS, CoinIcon, coinTitle } from '../../components/coin';
+import { ProBadge } from '../../components/pro';
+import { isBlocked } from '../../lib/billing';
 import { roundLabel, stageLabel } from '../../lib/constants';
 import { dateTime, num, plural } from '../../lib/format';
 import { rememberNext } from '../../lib/next';
@@ -21,22 +23,19 @@ import { t as tt, tr } from '../../i18n';
 
 const taskWord = (n: number) => `${n} ${plural(n, [tt('задание'), tt('задания'), tt('заданий')])}`;
 
-export function LiveBoard({ bundle, live, coin, error, onRetry, wide }: { bundle: TournamentBundle; live: LiveScore | null; coin: Coin | null; error: boolean; onRetry: () => void; wide: boolean }) {
+export function LiveBoard({ bundle, live, coin, error, onRetry, wide }: { bundle: TournamentBundle; live: LiveScore | null; coin: Coin | null; error: unknown; onRetry: () => unknown; wide: boolean }) {
   const { session } = useApp();
-  const [league, setLeague] = useState('');
+  const [chosen, setLeague] = useState('');
+  const league = session ? chosen : ''; // вышел из аккаунта — лиги больше не видны
   const leagues = useAsync(() => (session ? api.myLeagues() : Promise.resolve([] as League[])), [session?.userId]);
-  // лига обновляется вместе с общей таблицей: live меняется при каждом опросе
-  const own = useAsync(() => (league ? api.liveScore(bundle.tournament.id, league) : Promise.resolve(null)), [league, live]);
+  // лига обновляется вместе с общей таблицей: live меняется при каждом опросе. Другая лига — другие данные: строки прошлой сразу убираются
+  const own = useAsync(() => (league ? api.liveScore(bundle.tournament.id, league) : Promise.resolve(null)), [bundle.tournament.id, session?.userId, league], [live]);
   const board = league ? (own.data ?? null) : live;
-  const failed = league ? !!own.error && !own.data : error && !live;
+  // бейдж PRO: список перечитывается, только когда в таблице сменились игроки
+  const ids = (board?.rows ?? []).map((r) => r.user_id);
+  const flags = useAsync(() => api.proFlags(ids), [], [ids.join()]);
 
-  if (failed)
-    return (
-      <Empty title={tt('Рейтинг не загрузился')}>
-        <Button variant="outline" size="sm" onClick={league ? own.reload : onRetry}>{tt('Повторить')}</Button>
-      </Empty>
-    );
-  if (!live) return <Loader />;
+  if (!live) return error ? <LoadError title={tt('Рейтинг не загрузился')} error={error === true ? undefined : error} retry={onRetry} /> : <Loader />;
 
   const before = live.phase === 'before';
   const firstLock = [...bundle.stages].sort((a, b) => a.ord - b.ord)[0]?.lock_at;
@@ -59,7 +58,9 @@ export function LiveBoard({ bundle, live, coin, error, onRetry, wide }: { bundle
             <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 className="font-display text-[18px] leading-none text-white lg:text-[22px]">{live.phase === 'final' ? tt('Итоговый рейтинг') : tt('Рейтинг турнира')}</h2>
               {session &&
-                (leagues.data?.length ? (
+                (leagues.error && !leagues.data ? (
+                  <button type="button" onClick={() => void leagues.reload()} className="press ml-auto min-h-10 text-[13px] text-fog underline decoration-line-2 underline-offset-4 hover:text-white">{tt('Лиги не загрузились · Повторить')}</button>
+                ) : leagues.data?.length ? (
                   <select className="field ml-auto h-10 w-auto max-w-full py-0 !text-[14px] max-sm:!text-[16px]" value={league} onChange={(e) => setLeague(e.target.value)} aria-label={tt('Кого показать')}>
                     <option value="">{tt('Все игроки')}</option>
                     {leagues.data.map((l) => (
@@ -72,7 +73,13 @@ export function LiveBoard({ bundle, live, coin, error, onRetry, wide }: { bundle
                   )
                 ))}
             </div>
-            {!board ? <Loader /> : <Table board={board} userId={session?.userId ?? null} />}
+            {board ? (
+              <Table board={board} userId={session?.userId ?? null} pro={flags.data} slug={bundle.tournament.slug} />
+            ) : own.error ? (
+              <LoadError title={tt('Рейтинг не загрузился')} error={own.error} retry={own.reload} />
+            ) : (
+              <Loader />
+            )}
           </>
         )}
       </section>
@@ -82,12 +89,12 @@ export function LiveBoard({ bundle, live, coin, error, onRetry, wide }: { bundle
 
 // ---------------------------------------------------------------------------- таблица
 
-function Table({ board, userId }: { board: LiveScore; userId: string | null }) {
+function Table({ board, userId, pro, slug }: { board: LiveScore; userId: string | null; pro?: Set<string>; slug: string }) {
   const live = board.phase === 'live';
   const listed = board.rows.some((r) => r.user_id === userId);
   return (
     <>
-      <MyScore board={board} loggedIn={!!userId} />
+      <MyScore board={board} loggedIn={!!userId} slug={slug} />
       {!board.rows.length ? (
         <Empty title={tt('В таблице пока никого')}>{tt('На закрытые этапы никто не сохранил прогноз.')}</Empty>
       ) : (
@@ -104,7 +111,7 @@ function Table({ board, userId }: { board: LiveScore; userId: string | null }) {
           </thead>
           <tbody>
             {board.rows.map((r) => (
-              <PlayerRow key={r.user_id} r={r} live={live} mine={r.user_id === userId} />
+              <PlayerRow key={r.user_id} r={r} live={live} mine={r.user_id === userId} pro={pro?.has(r.user_id)} />
             ))}
           </tbody>
           {board.me && !listed && (
@@ -116,13 +123,13 @@ function Table({ board, userId }: { board: LiveScore; userId: string | null }) {
       )}
       <p className="mt-3 text-[12px] leading-snug text-mute">
         {board.players > board.rows.length && <>{tt('Показаны первые {n} из {total}.', { n: board.rows.length, total: num(board.players) })} </>}
-        {tt('В рейтинге все, кто сохранил прогноз. Приз и сезонный зачёт — только с подпиской.')}
+        {tt('В рейтинге все, кто сохранил прогноз. Место — по очкам, приз — по числу ошибок. Приз и сезонный зачёт — только с подпиской.')}
       </p>
     </>
   );
 }
 
-function PlayerRow({ r, live, mine, self }: { r: LiveRow; live: boolean; mine: boolean; self?: boolean }) {
+function PlayerRow({ r, live, mine, self, pro }: { r: LiveRow; live: boolean; mine: boolean; self?: boolean; pro?: boolean }) {
   return (
     <tr className={clsx('border-b border-line/70', mine && 'bg-gold/10')}>
       <td className="num py-2.5 pl-1 pr-2 font-bold text-fog lg:pl-3">{r.rank}</td>
@@ -135,6 +142,7 @@ function PlayerRow({ r, live, mine, self }: { r: LiveRow; live: boolean; mine: b
           )}
           <span className="truncate font-semibold text-white">{r.username}</span>
           {r.coin && <CoinIcon level={r.coin} className="h-4 w-4" label={coinTitle(r.coin)} />}
+          {pro && <ProBadge />}
           {mine && !self && <span className="shrink-0 text-[12px] font-semibold text-gold">{tt('вы')}</span>}
         </span>
       </td>
@@ -147,12 +155,19 @@ function PlayerRow({ r, live, mine, self }: { r: LiveRow; live: boolean; mine: b
 }
 
 /** Своя строка крупнее: место, очки и три счётчика */
-function MyScore({ board, loggedIn }: { board: LiveScore; loggedIn: boolean }) {
+function MyScore({ board, loggedIn, slug }: { board: LiveScore; loggedIn: boolean; slug: string }) {
+  const { club } = useApp();
   const me = board.me;
   if (!loggedIn)
     return (
       <p className="mb-3 text-[13px] text-fog">
-        {tr('<0>Войди</0>, чтобы видеть своё место.', {}, [<Link to="/login" onClick={() => rememberNext(`${location.pathname}?tab=live`)} className="text-gold underline-offset-2 hover:underline" />])}
+        {tr('<0>Войди</0>, чтобы видеть своё место.', {}, [<Link to="/login" onClick={() => rememberNext(`/tournaments/${slug}?tab=live`)} className="text-gold underline-offset-2 hover:underline" />])}
+      </p>
+    );
+  if (!me && isBlocked(club))
+    return (
+      <p className="mb-3 text-[13px] text-fog">
+        {tr('Аккаунт заблокирован: оплата, игра за призы и вывод недоступны. <0>Напишите в поддержку</0>, если это ошибка.', {}, [<Link to="/support" className="text-white underline underline-offset-2" />])}
       </p>
     );
   if (!me) return <p className="mb-3 text-[13px] text-fog">{tt('На закрытые этапы твоего прогноза нет, поэтому места в таблице пока нет.')}</p>;

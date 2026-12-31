@@ -57,7 +57,7 @@ export function faqItems(): { q: string; a: string }[] {
   return [
     {
       q: tt("Что такое CS2 Pick'Em Club?"),
-      a: tt("Платформа Pick'Em по турнирам Counter-Strike 2: вы угадываете, кто пройдёт этапы и выиграет плей-офф, получаете очки в сезонный рейтинг и разыгрываете призы за точность. Ставок с коэффициентами нет."),
+      a: tt("Платформа Pick'Em по турнирам Counter-Strike 2: вы угадываете, кто пройдёт этапы и выиграет плей-офф, получаете очки в сезонный рейтинг и призы за точность. Ставок с коэффициентами нет."),
     },
     {
       q: tt("Как собрать прогноз Pick'Em?"),
@@ -65,19 +65,19 @@ export function faqItems(): { q: string; a: string }[] {
     },
     {
       q: tt('Когда закрываются прогнозы?'),
-      a: tt('У каждого этапа свой дедлайн (lock): до него сетку можно менять, после — она замораживается. Следующий этап открывается, когда известны его участники.'),
+      a: tt('У каждого этапа свой дедлайн (lock): до него сетку можно менять, после — она замораживается. Исключение — «Страховка пика» на тарифе Pro. Следующий этап открывается, когда известны его участники.'),
     },
     {
       q: tt('Как считаются очки и ошибки?'),
-      a: tt('Ошибка — неверная или пустая команда в слоте; ошибки всех этапов турнира суммируются. Чем меньше ошибок, тем выше приз: 90% банка турнира делится по ступеням 0–4 ошибок, за ровно 5 ошибок начисляются очки сезона.'),
+      a: tt('Ошибка — неверная или пустая команда в слоте; ошибки всех этапов турнира суммируются. Призовой фонд турнира делится по ступеням 0–4 ошибок: чем меньше ошибок, тем больше доля ступени, а внутри ступени её делят поровну. За ровно 5 ошибок при полностью заполненной сетке — бонусные очки сезона.'),
     },
     {
       q: tt('Кто играет на призы?'),
-      a: tt('Игроки с Клубной подпиской за $19,99 в месяц. Стаж подписки даёт до +30% к очкам сезона и «Защиту от 1 ошибки»; отмена подписки сбрасывает стаж.'),
+      a: tt('Игроки, у которых Клубная подписка активна на первый дедлайн турнира. Стаж подписки даёт бонус к очкам сезона и «Защиту от 1 ошибки»; отмена подписки сбрасывает стаж сразу.'),
     },
     {
       q: tt('Что такое Кубок $10 000?'),
-      a: tt('Квартальный розыгрыш: раз в 3 месяца $10 000 делят VIP-игроки, закрывшие хотя бы один турнир на 0 или 1 ошибку. Если претендентов нет, фонд переходит в следующий квартал.'),
+      a: tt('Квартальный фонд: раз в 3 месяца $10 000 делят по долям игроки с подпиской, у которых в этом квартале есть турнир с 0 или 1 ошибкой. Подписка должна быть активна на первый дедлайн этого турнира и в последний день квартала.'),
     },
   ];
 }
@@ -116,14 +116,14 @@ function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament' | 'post'>): Om
       };
     case 'cup':
       return {
-        title: tt("Кубок $10 000 — квартальный розыгрыш CS2 Pick'Em"),
-        description: tt("Раз в 3 месяца $10 000 делят VIP-игроки, закрывшие турнир Counter-Strike 2 в Pick'Em на 0 или 1 ошибку. Условия, таймер квартала и претенденты."),
+        title: tt("Кубок $10 000 — квартальный фонд CS2 Pick'Em"),
+        description: tt("Раз в 3 месяца $10 000 делят игроки с подпиской, закрывшие турнир Counter-Strike 2 с 0 или 1 ошибкой. Условия, таймер квартала и претенденты."),
         path: 'cup/', canonicalPath: 'cup/', noindex: false, crumb: tt('Кубок $10 000'),
       };
     case 'club':
       return {
-        title: tt("Клубная подписка CS2 Pick'Em — $19,99 в месяц"),
-        description: tt('Major Club Pass: игра на призы во всех турнирах CS2, 90% банка игрокам, бонус к очкам за стаж до +30% и «Защита от 1 ошибки».'),
+        title: tt("Клубная подписка CS2 Pick'Em — призы и бонус за стаж"),
+        description: tt('Major Club Pass: игра на призы в турнирах CS2, бонус к очкам сезона за стаж, «Защита от 1 ошибки» и вывод выигрыша.'),
         path: 'club/', canonicalPath: 'club/', noindex: false, crumb: tt('Клубная подписка'),
       };
     case 'payment':
@@ -147,7 +147,7 @@ function sectionMeta(kind: Exclude<SeoRoute['kind'], 'tournament' | 'post'>): Om
     case 'blog':
       return {
         title: tt("Блог CS2 Pick'Em — гайды и разборы турниров"),
-        description: tt("Гайды и разборы по Pick'Em Counter-Strike 2: стратегия швейцарской системы, слоты 3-0 и 0-3, Кубок $10 000 и советы для сезонного рейтинга."),
+        description: tt("Гайды и разборы по Pick'Em Counter-Strike 2: стратегия швейцарской системы, слоты 3-0 и 0-3 и правила Кубка $10 000."),
         path: 'blog/', canonicalPath: 'blog/', noindex: false, crumb: tt('Блог'),
       };
     case 'privacy':
@@ -195,16 +195,19 @@ export function buildMeta(route: SeoRoute, lang: Lang, site: string): PageMeta {
 
     if (route.kind === 'tournament') {
       const t = route.t;
-      const teams = t.teams?.length ?? (t.format === 'single_elim' ? t.playoff_size : 16);
       const loc = t.location ? tt(t.location) : null;
       const online = !!loc && /online|онлайн/i.test(t.location ?? '');
       const title = clip(tt("{name} — прогнозы CS2 Pick'Em", { name: t.name }), 60);
+      // числа команд здесь нет: состав собирается по ходу турнира, а размер этапа меняется в админке
       const description = clip(
-        tt("{name}{loc}: Pick'Em по Counter-Strike 2 — {format}, {teams} команд. {status}. Сетку можно менять до дедлайна этапа.", {
-          name: t.name, loc: loc ? ` (${loc})` : '', format: formatLabel(t), teams, status: statusLabel(t),
-        }),
+        [
+          tt("{name}{loc}: Pick'Em по Counter-Strike 2 — {format}. {status}.", { name: t.name, loc: loc ? ` (${loc})` : '', format: formatLabel(t), status: statusLabel(t) }),
+          ...(t.status === 'upcoming' || t.status === 'open' ? [tt('Сетку можно менять до дедлайна этапа.')] : []),
+        ].join(' '),
         160,
       );
+      // «Бухарест · LAN» — пометка для игроков, в адресе площадки она лишняя
+      const place = loc?.split('·').map((x) => x.trim()).filter((x) => x && !/^lan$/i.test(x)).join(', ');
       const path = `tournaments/${t.slug}/`;
       graph.push(
         {
@@ -217,9 +220,8 @@ export function buildMeta(route: SeoRoute, lang: Lang, site: string): PageMeta {
           startDate: t.starts_at,
           endDate: t.ends_at,
           eventStatus: 'https://schema.org/EventScheduled',
-          eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/MixedEventAttendanceMode',
-          location: online ? { '@type': 'VirtualLocation', url: abs(site, lang, path) } : { '@type': 'Place', name: loc ?? t.name },
-          organizer: { '@id': org['@id'] },
+          eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
+          location: online ? { '@type': 'VirtualLocation', url: abs(site, lang, path) } : { '@type': 'Place', name: place || t.name, ...(place ? { address: place } : {}) },
           image: `${site}/og/og-1200x630.png`,
           inLanguage: HREFLANG[lang],
           ...(t.teams?.length ? { competitor: t.teams.map((name) => ({ '@type': 'SportsTeam', name, sport: 'Counter-Strike 2' })) } : {}),
@@ -305,14 +307,18 @@ export function headTags(meta: PageMeta, lang: Lang, site: string): HeadTag[] {
   return tags;
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Текст и значения атрибутов в HTML и XML */
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** HTML для пререндера; JSON-LD экранирует «<», чтобы текст не мог закрыть <script> */
+/** JSON внутри <script>: ни один знак не должен закрыть тег или оборвать строку, смысл JSON при этом не меняется */
+export const escJson = (json: string) => json.replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+/** HTML для пререндера */
 export function renderHead(meta: PageMeta, tags: HeadTag[]): string {
   const lines = [`<title>${esc(meta.title)}</title>`];
   for (const t of tags) {
     const attrs = Object.entries({ ...t.attrs, 'data-seo': '' }).map(([k, v]) => (v === '' ? k : `${k}="${esc(v)}"`)).join(' ');
-    if (t.tag === 'script') lines.push(`<script ${attrs}>${(t.json ?? '').replace(/</g, '\\u003c')}</script>`);
+    if (t.tag === 'script') lines.push(`<script ${attrs}>${escJson(t.json ?? '')}</script>`);
     else lines.push(`<${t.tag} ${attrs} />`);
   }
   return lines.join('\n    ');

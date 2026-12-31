@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const CYR = /[А-Яа-яЁё]/;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-const files = walk('src').filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes('src/i18n/'));
+const files = walk('src').filter((f) => /\.(ts|tsx)$/.test(f) && !f.startsWith(path.join('src', 'i18n')));
 const map = new Map();
 const add = (s, f) => {
   const core = s.trim();

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -7,11 +7,11 @@ import { useAsync } from '../hooks/useAsync';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useSeo } from '../seo/useSeo';
 import { Briefing, BriefingLayout, RewardRow } from '../components/Briefing';
-import { Button, Loader } from '../components/ui';
+import { Button, LoadError, Loader } from '../components/ui';
 import { SectionIcon } from '../components/icons';
 import { dateShort, money } from '../lib/format';
-import type { PaymentIntent, PaymentKind, PaymentMethod, Plan } from '../lib/types';
-import { checkoutConsent, periodShort } from '../lib/billing';
+import type { PaymentIntent, PaymentKind, PaymentMethod } from '../lib/types';
+import { checkoutConsent, currentPlan, isBlocked, isMember, paymentEffect, periodShort, pickPlan } from '../lib/billing';
 import { t as tt, tr, useLang } from '../i18n';
 
 /** Группы способов в порядке показа */
@@ -69,7 +69,7 @@ const KIND_TONE: Record<PaymentKind, string> = {
 
 export function PaymentPage() {
   useSeo({ kind: 'payment' });
-  const { session, club, refreshClub, toast, fail } = useApp();
+  const { session, ready, club, sub, clubError, refreshClub, toast, fail } = useApp();
   const { lang } = useLang();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -81,7 +81,7 @@ export function PaymentPage() {
   const [busy, setBusy] = useState(false);
 
   const activePlans = (plans.data ?? []).filter((p) => p.is_active);
-  const plan: Plan | undefined = activePlans.find((p) => p.code === params.get('plan')) ?? activePlans[0];
+  const { plan, unknown: planUnknown } = pickPlan(activePlans, params.get('plan'), currentPlan(activePlans, club, sub));
   const region = LANG_REGION[lang];
 
   // группы: внутри «Локальных» сначала способы региона текущего языка
@@ -109,12 +109,16 @@ export function PaymentPage() {
   }, [methods.data, picked]);
 
   const intentId = params.get('intent') ?? params.get('intent_id');
-  if (intentId) return <PaymentResult id={intentId} onDone={() => { setParams({}); refreshClub(); }} />;
+  if (intentId) return <PaymentResult id={intentId} onDone={(code) => { setParams(code ? { plan: code } : {}); void refreshClub(); }} />;
 
-  if ((plans.loading && !plans.data) || (methods.loading && !methods.data)) return <Loader />;
+  if (!ready || (session && !club && !clubError)) return <Loader />;
+  if (!plans.data || !methods.data) {
+    const q = !plans.data && plans.error ? plans : methods;
+    return q.error ? <LoadError error={q.error} retry={q.reload} title={tt('Не удалось загрузить тарифы и способы оплаты')} /> : <Loader />;
+  }
+  const blocked = isBlocked(club);
 
   const pay = async () => {
-    if (!session) return nav('/login');
     if (!plan || !selected?.is_enabled) return;
     setBusy(true);
     try {
@@ -123,6 +127,7 @@ export function PaymentPage() {
         window.location.href = url;
         return;
       }
+      if (api.mode !== 'demo') throw new Error('PAYMENT_METHOD_UNAVAILABLE');
       // демо: оплата проходит сразу
       toast(tt('Оплата прошла'), 'success');
       await refreshClub();
@@ -134,8 +139,24 @@ export function PaymentPage() {
     }
   };
 
-  const renews = club?.status === 'active' && club.period_end;
   const periodLabel = plan ? periodShort(plan) : '';
+  // что даст оплата именно этому игроку: когда начнётся период, что будет с Pro и со стажем
+  const effect = plan && club ? paymentEffect(plan, club) : null;
+  const streak = effect?.streak ?? (isMember(club) ? 'continues' : 'starts');
+  const until = dateShort(effect?.until);
+  const outcome = effect && [
+    !effect.proUntil
+      ? effect.after
+        ? tt('Новый период начнётся {after}, сразу после оплаченного, и продлится до {until}.', { after: dateShort(effect.after), until })
+        : tt('Подписка будет действовать до {until}.', { until })
+      : plan!.level !== 'pro'
+        ? tt('Pro останется до {pro}, дальше до {until} — Base.', { pro: dateShort(effect.proUntil), until })
+        : club?.level === 'pro'
+          ? tt('Pro продлится до {pro}, дальше до {until} — Base.', { pro: dateShort(effect.proUntil), until })
+          : tt('Pro включится сразу и будет действовать до {pro}, дальше до {until} — Base: оплаченные дни не пропадут.', { pro: dateShort(effect.proUntil), until }),
+    streak === 'restarts' && tt('Стаж начнётся заново.'),
+    streak === 'continues' && tt('Стаж продолжится.'),
+  ].filter(Boolean).join(' ');
 
   const briefing = (
     <Briefing
@@ -145,6 +166,7 @@ export function PaymentPage() {
         <>{tt('Выберите способ: карта, криптовалюта, кошелёк, локальный метод или перевод.')}</>,
         <>{tr('Сумму считает <0>сервер</0> по тарифу — у платёжной системы будет та же сумма.', {}, [<b className="text-white" />])}</>,
         <>{tt('Подписка включается сама, как только платёжная система подтвердит оплату.')}</>,
+        <>{tt('На призы турнира играют те, у кого подписка активна на его первый дедлайн. Оплаченная позже действует со следующего турнира.')}</>,
       ]}
       rewardLabel={tt('К оплате')}
       reward={
@@ -156,8 +178,8 @@ export function PaymentPage() {
             </div>
             <div className="mt-2">
               <RewardRow label={tt('Тариф')} value={plan.title} />
-              <RewardRow label={tt('Стаж')} value={renews ? tt('продлится без сброса') : tt('+{n} мес.', { n: plan.period_months })} accent />
-              {renews && <RewardRow label={tt('Новый период — после')} value={dateShort(club!.period_end)} />}
+              <RewardRow label={tt('Стаж')} value={streak === 'continues' ? tt('продлится без сброса') : streak === 'restarts' ? tt('начнётся заново') : tt('+{n} мес.', { n: plan.period_months })} accent />
+              {effect?.after && !(plan.level === 'pro' && club?.level !== 'pro') && <RewardRow label={tt('Новый период — после')} value={dateShort(effect.after)} />}
             </div>
           </>
         ) : (
@@ -170,29 +192,28 @@ export function PaymentPage() {
   const tile = (m: PaymentMethod) => {
     const on = picked === m.code;
     const popular = !!region && m.regions.includes(region);
+    const Tag = m.is_enabled ? 'button' : 'div';
     return (
-      <button
+      <Tag
         key={m.code}
-        type="button"
-        onClick={() => setPicked(m.code)}
-        aria-pressed={on}
+        {...(m.is_enabled ? { type: 'button' as const, onClick: () => setPicked(m.code), 'aria-pressed': on } : {})}
         className={clsx(
-          'relative flex h-12 min-w-0 items-center gap-2 rounded border px-2.5 text-left transition-colors',
-          on ? 'border-gold bg-gold/10' : 'border-line bg-carbon hover:border-[#3a475d]',
-          !m.is_enabled && !on && 'opacity-60',
+          'relative flex min-h-12 min-w-0 items-center gap-2 rounded border px-2.5 py-1 text-left transition-colors',
+          on ? 'border-gold bg-gold/10' : 'border-line',
+          m.is_enabled && !on && 'bg-carbon hover:border-[#3a475d]',
         )}
       >
         <KindIcon kind={m.kind} className={clsx('h-5 w-5 shrink-0', KIND_TONE[m.kind])} />
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13px] font-semibold text-white">{m.title}</span>
+          <span className={clsx('block break-words text-[13px] font-semibold', m.is_enabled ? 'text-white' : 'text-fog')}>{m.title}</span>
           {(m.network || popular) && (
-            <span className="block truncate text-[12px] text-mute">{m.network ?? tt('Популярно')}</span>
+            <span className="block break-words text-[12px] text-mute">{m.network ?? tt('Популярно')}</span>
           )}
         </span>
         {!m.is_enabled && (
           <span className="shrink-0 rounded-sm border border-white/10 px-1 py-px text-[12px] font-semibold text-mute">{tt('Скоро')}</span>
         )}
-      </button>
+      </Tag>
     );
   };
 
@@ -200,13 +221,13 @@ export function PaymentPage() {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px] lg:leading-none">{tt('Оплата подписки')}</h1>
       {activePlans.length > 1 && (
-        <div className="flex gap-1" role="radiogroup" aria-label={tt('Тариф')}>
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tt('Тариф')}>
           {activePlans.map((p) => (
             <button
               key={p.code}
               role="radio"
               aria-checked={p.code === plan?.code}
-              onClick={() => setParams({ plan: p.code })}
+              onClick={() => setParams({ plan: p.code }, { replace: true })}
               className={clsx('press min-h-9 whitespace-nowrap rounded-sm border px-3 text-[13px] font-semibold', p.code === plan?.code ? 'border-gold text-gold' : 'border-line text-mute')}
             >
               {p.title}
@@ -217,10 +238,20 @@ export function PaymentPage() {
     </div>
   );
 
-  const notice = !anyEnabled && (
-    <div className="flex items-start gap-2 rounded border border-gold/30 bg-gold/[0.06] px-3 py-2 text-[12px] leading-snug text-fog">
-      <span className="mt-1 h-1.5 w-1.5 shrink-0 bg-gold" aria-hidden />
-      <span>{tt('Приём платежей подключается. Все способы ниже станут доступны сразу после подключения платёжной системы.')}</span>
+  const notes: ReactNode[] = [
+    planUnknown && tt('Тарифа из этой ссылки нет в продаже — показан другой. Проверьте его перед оплатой.'),
+    blocked
+      ? tr('Аккаунт заблокирован: оплата, игра за призы и вывод недоступны. <0>Напишите в поддержку</0>, если это ошибка.', {}, [<Link to="/support" className="text-white underline underline-offset-2" />])
+      : !anyEnabled && [tt('Приём платежей ещё подключается — оплатить подписку пока нельзя.'), groups.length > 0 && tt('Способы ниже заработают после подключения платёжной системы.')].filter(Boolean).join(' '),
+  ].filter(Boolean);
+  const notice = notes.length > 0 && (
+    <div className="space-y-1.5">
+      {notes.map((n, i) => (
+        <div key={i} className="flex items-start gap-2 rounded border border-gold/30 bg-gold/[0.06] px-3 py-2 text-[13px] leading-snug text-fog">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-gold" aria-hidden />
+          <span>{n}</span>
+        </div>
+      ))}
     </div>
   );
 
@@ -240,8 +271,11 @@ export function PaymentPage() {
     </p>
   );
 
-  const payBar = (
+  // платить нечем или нельзя — кнопки нет вовсе: почему, сказано выше
+  const payBar = anyEnabled && !blocked && (
     <div>
+    {!!club && outcome && <p className="mb-1.5 text-[13px] leading-snug text-fog">{outcome}</p>}
+    {!!session && !club && <LoadError error={clubError} retry={refreshClub} title={tt('Не удалось загрузить вашу подписку')} className="mb-1.5" />}
     <div className="flex items-center gap-3 rounded-md border border-gold/40 bg-carbon p-2.5 lg:p-3">
       <div className="min-w-0 flex-1 leading-tight">
         <div className="truncate text-[13px] text-mute">
@@ -253,10 +287,10 @@ export function PaymentPage() {
         <Button
           className="h-11 min-w-[150px] px-4"
           loading={busy}
-          disabled={!plan || !selected?.is_enabled}
+          disabled={!plan || !selected}
           onClick={pay}
         >
-          {selected && !selected.is_enabled ? tt('Скоро') : tt('Оплатить')}
+          {tt('Оплатить')}
         </Button>
       ) : (
         <Link to="/login" className="flex h-11 min-w-[150px] items-center justify-center press rounded-sm bg-gold px-4 font-display text-[14px] font-semibold uppercase text-ink">{tt('Войти и оплатить')}</Link>
@@ -273,7 +307,7 @@ export function PaymentPage() {
         <div className="shrink-0">{briefing}</div>
         <div className="shrink-0">{header}</div>
         {notice && <div className="shrink-0">{notice}</div>}
-        <div className="grid shrink-0 gap-1" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }} role="tablist" aria-label={tt('Способы оплаты')}>
+        <div className="grid shrink-0 gap-1" style={{ gridTemplateColumns: `repeat(${groups.length || 1}, minmax(0, 1fr))` }} role="tablist" aria-label={tt('Способы оплаты')}>
           {groups.map((x) => (
             <button
               key={x.key}
@@ -288,7 +322,7 @@ export function PaymentPage() {
           ))}
         </div>
         <div className="phone-scroll grid content-start grid-cols-2 gap-1.5">{g?.items.map(tile)}</div>
-        <div className="shrink-0">{payBar}</div>
+        {payBar && <div className="shrink-0">{payBar}</div>}
       </div>
     );
   }
@@ -318,62 +352,109 @@ export function PaymentPage() {
   );
 }
 
-/** Возврат от платёжной системы: ждём подтверждение вебхука и показываем итог */
-function PaymentResult({ id, onDone }: { id: string; onDone: () => void }) {
-  const [intent, setIntent] = useState<PaymentIntent | null | undefined>(undefined);
-  const [tries, setTries] = useState(0);
-  const { refreshClub } = useApp();
+const TRIES = 30;
 
+/**
+ * Возврат от платёжной системы: ждём подтверждение вебхука и показываем итог.
+ * Деньги к этому моменту могли уже списаться, поэтому сбой запроса — не «платёж не найден»: спрашиваем дальше
+ * и нигде не зовём платить второй раз.
+ */
+function PaymentResult({ id, onDone }: { id: string; onDone: (planCode?: string) => void }) {
+  const { session, ready, authError, retryAuth, refreshClub } = useApp();
+  /** null — у этого игрока такого платежа нет; undefined — ещё не знаем */
+  const [intent, setIntent] = useState<PaymentIntent | null | undefined>(undefined);
+  const [error, setError] = useState<unknown>(null);
+  const [stopped, setStopped] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [round, setRound] = useState(0);
+  const uid = session?.userId;
+  const again = () => setRound((n) => n + 1);
+
+  // спрашиваем раз в 4 секунды, около двух минут
   useEffect(() => {
+    if (!uid) return;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return setIntent(null);
     let alive = true;
-    api.getPaymentIntent(id).then(
-      (r) => alive && setIntent(r),
-      () => alive && setIntent(null),
-    );
+    let timer: ReturnType<typeof setTimeout>;
+    let left = TRIES;
+    const check = async () => {
+      let r: PaymentIntent | null | undefined;
+      let err: unknown = null;
+      setAsking(true);
+      try {
+        r = await api.getPaymentIntent(id);
+      } catch (e) {
+        err = e;
+      }
+      if (!alive) return;
+      setAsking(false);
+      setError(err);
+      if (r !== undefined) setIntent(r);
+      // платёж, чьё время вышло, могут подтвердить и позже: сами больше не спрашиваем, но дальше можно проверить
+      if (!err && r?.status === 'expired') return setStopped(true);
+      if (!err && r?.status !== 'pending') return;
+      if (--left > 0) timer = setTimeout(check, 4000);
+      else setStopped(true);
+    };
+    setStopped(false);
+    void check();
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
-  }, [id, tries]);
+  }, [id, uid, round]);
 
-  // pending: опрашиваем статус до ~2 минут
+  // перестали спрашивать, а игрок вернулся на вкладку — проверим ещё раз
   useEffect(() => {
-    if (intent?.status !== 'pending' || tries >= 30) return;
-    const t = setTimeout(() => setTries((n) => n + 1), 4000);
-    return () => clearTimeout(t);
-  }, [intent, tries]);
+    if (!stopped) return;
+    const on = () => document.visibilityState === 'visible' && again();
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [stopped]);
 
+  const paid = intent?.status === 'paid';
   useEffect(() => {
-    if (intent?.status === 'paid') refreshClub();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [intent?.status]);
+    if (paid) void refreshClub();
+  }, [paid, refreshClub]);
 
-  if (intent === undefined) return <Loader />;
+  if (!ready) return <Loader />;
+  if (!session && authError) return <div className="mx-auto max-w-md py-6"><LoadError title={tt('Не удалось проверить вход')} error={authError} retry={retryAuth} /></div>;
+  if (session && intent === undefined && !error) return <Loader />;
 
-  const state =
-    intent === null
-      ? { tone: 'border-line', title: tt('Платёж не найден'), text: tt('Проверьте ссылку или начните оплату заново.') }
-      : intent.status === 'paid'
-        ? { tone: 'border-emerald/50', title: tt('Оплата прошла'), text: tt('Клубная подписка активна. Спасибо!') }
-        : intent.status === 'pending'
-          ? { tone: 'border-gold/50', title: tt('Ждём подтверждение'), text: tries >= 30 ? tt('Платёжная система ещё не подтвердила оплату. Статус обновится сам — загляните позже.') : tt('Платёжная система подтверждает оплату. Обычно это занимает до минуты.') }
-          : { tone: 'border-ruby/50', title: tt('Платёж не прошёл'), text: tt('Деньги не списаны или будут возвращены платёжной системой. Попробуйте другой способ.') };
+  const support = <Link to="/support" className="press inline-flex h-10 items-center rounded-sm border border-line-2 bg-carbon-2 px-4 font-display text-[14px] font-semibold uppercase text-fog hover:text-white">{tt('Написать в поддержку')}</Link>;
+  const methods = <Button variant="outline" onClick={() => onDone(intent?.plan_code)}>{tt('К способам оплаты')}</Button>;
+  const recheck = <Button variant="outline" loading={asking} onClick={again}>{tt('Проверить ещё раз')}</Button>;
+  const mismatch = intent?.status === 'failed' && !!intent.failure?.includes('AMOUNT_MISMATCH');
+  const state: { tone: string; title: string; text: string; actions: ReactNode } = !session
+    ? {
+        tone: 'border-gold/50', title: tt('Войдите, чтобы увидеть платёж'), text: tt('Статус оплаты виден только в вашем аккаунте. Если деньги уже списаны, второй раз не платите.'),
+        actions: <Link to="/login" className="press flex h-10 items-center rounded-sm bg-gold px-4 font-display text-[14px] font-semibold uppercase text-ink">{tt('Войти')}</Link>,
+      }
+    : intent === undefined
+      ? { tone: 'border-gold/50', title: tt('Статус платежа не загрузился'), text: stopped ? tt('Сервер не отвечает. Второй раз не платите: если деньги списаны, подписка включится сама.') : tt('Сервер не ответил, спрашиваем ещё раз. Второй раз не платите: если деньги списаны, подписка включится сама.'), actions: stopped && recheck }
+      : intent === null
+        ? { tone: 'border-line', title: tt('Платёж не найден'), text: tt('В этом аккаунте такого платежа нет. Если деньги списаны, второй раз не платите — напишите в поддержку.'), actions: <>{support}{methods}</> }
+        : paid
+          ? { tone: 'border-emerald/50', title: tt('Оплата прошла'), text: tt('Клубная подписка активна. Спасибо!'), actions: <Link to="/club" className="press flex h-10 items-center rounded-sm bg-gold px-4 font-display text-[14px] font-semibold uppercase text-ink">{tt('К подписке')}</Link> }
+          : intent.status === 'pending'
+            ? { tone: 'border-gold/50', title: tt('Ждём подтверждение'), text: stopped ? tt('Платёжная система ещё не подтвердила оплату. Второй раз не платите: подписка включится сама, как только придёт подтверждение.') : tt('Платёжная система подтверждает оплату. Обычно это занимает до минуты.'), actions: <>{stopped && recheck}{methods}</> }
+            : mismatch
+              ? { tone: 'border-ruby/50', title: tt('Сумма платежа не совпала'), text: tt('Платёжная система прислала не ту сумму, что в тарифе, поэтому подписка не включилась. Второй раз не платите — напишите в поддержку, платёж проверят вручную.'), actions: support }
+              : intent.status === 'expired'
+                ? { tone: 'border-ruby/50', title: tt('Время на оплату вышло'), text: tt('Если деньги уже списаны, второй раз не платите: подписка включится, когда платёжная система подтвердит платёж. Если нет — начните оплату заново.'), actions: <>{recheck}{methods}</> }
+                : { tone: 'border-ruby/50', title: tt('Платёж не прошёл'), text: tt('Деньги не списаны или будут возвращены платёжной системой. Попробуйте другой способ.'), actions: methods };
 
   return (
     <div className="mx-auto max-w-md py-6">
       <div className={clsx('rounded-md border bg-carbon p-5', state.tone)} role="status" aria-live="polite">
         <div className="flex items-center gap-2">
-          <SectionIcon name="payment" className="h-5 w-5 text-gold" />
+          <SectionIcon name="payment" className="h-5 w-5 shrink-0 text-gold" />
           <h1 className="font-display text-[22px] leading-tight text-white">{state.title}</h1>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-fog">{state.text}</p>
         {intent && <div className="num mt-3 text-[13px] text-mute">{money(intent.amount_cents, intent.currency)} · {dateShort(intent.created_at)}</div>}
-        <div className="mt-4 flex gap-2">
-          {intent?.status === 'paid' ? (
-            <Link to="/club" className="flex h-10 items-center press rounded-sm bg-gold px-4 font-display text-[14px] font-semibold uppercase text-ink">{tt('К подписке')}</Link>
-          ) : (
-            <Button variant="outline" onClick={onDone}>{tt('К способам оплаты')}</Button>
-          )}
-        </div>
+        {(mismatch || (session && !intent)) && <div className="mt-2 break-all text-[12px] text-mute">{tt('Номер платежа для поддержки: {id}', { id: id.slice(0, 60) })}</div>}
+        {state.actions && <div className="mt-4 flex flex-wrap gap-2">{state.actions}</div>}
       </div>
     </div>
   );

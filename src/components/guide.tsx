@@ -2,11 +2,14 @@ import { useLocation } from 'react-router-dom';
 import { readConsent } from '../analytics/consent';
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAsync } from '../hooks/useAsync';
+import { useDialog } from '../hooks/useDialog';
+import { periodShort } from '../lib/billing';
 import { money, num } from '../lib/format';
+import { QUARTER_PRIZE_CENTS, sharesText } from '../lib/quarter';
 import { DEFAULT_TIER_PCTS } from '../lib/tiers';
 import { Glyph } from './icons';
 import { t as tt, tr } from '../i18n';
@@ -15,7 +18,7 @@ import { faqItems } from '../seo/meta';
 
 /*
  * Приветствие при входе и общие данные гида «Как играть».
- * Все цифры (цена подписки, бонусы стажа, фонд сезона и приз за 1-е место) берутся из базы,
+ * Все цифры (цена подписки, бонусы стажа, фонд сезона, приз за 1-е место, фонд и доли Кубка) берутся из базы,
  * доли тиров — по умолчанию лестницы 0–4 ошибок (точные значения каждого турнира — в его банке).
  */
 
@@ -46,12 +49,17 @@ export function useGuideFacts() {
   const plans = useAsync(() => api.listPlans(), []);
   const tiers = useAsync(() => api.listTiers(), []);
   const seasons = useAsync(() => api.listSeasons(), []);
-  const plan = (plans.data ?? []).filter((p) => p.is_active).sort((a, b) => a.sort - b.sort)[0];
-  const season = (seasons.data ?? []).find((s) => s.status === 'active') ?? seasons.data?.[0];
+  const cup = useAsync(() => api.getQuarterDraw(), []);
+  const active = (plans.data ?? []).filter((p) => p.is_active).sort((a, b) => a.sort - b.sort);
+  const plan = active.find((p) => p.level !== 'pro') ?? active[0];
+  const shown = (seasons.data ?? []).filter((s) => s.status !== 'draft');
+  const season = shown.find((s) => s.status === 'active') ?? shown[0];
   const fund = season ? season.prize_fund_cents + season.rollover_cents : 0;
   const t = (k: string) => tiers.data?.find((x) => x.tier === k);
   return {
-    price: plan ? money(plan.price_cents, plan.currency) : '19,99 $',
+    // пока цена не пришла — прочерк, а не чужая цифра
+    price: plan ? money(plan.price_cents, plan.currency) : '—',
+    period: periodShort(plan ?? { period_months: 1 }),
     tiers: tiers.data ?? [],
     shieldFrom: t('elite')?.min_months ?? 4,
     legendFrom: t('legend')?.min_months ?? 7,
@@ -61,6 +69,9 @@ export function useGuideFacts() {
     firstPrize: season ? Math.floor((fund * (season.payout_table[0] ?? 0)) / 100) : 0,
     paidPlaces: season?.payout_table.length ?? 10,
     pcts: DEFAULT_TIER_PCTS,
+    cupPrize: money(cup.data?.draw?.prize_cents ?? QUARTER_PRIZE_CENTS),
+    cupShares: [cup.data?.draw?.weight_zero ?? 2, cup.data?.draw?.weight_one ?? 1] as const,
+    cupCarries: cup.data?.draw?.carry_unclaimed ?? true,
   };
 }
 
@@ -128,16 +139,15 @@ export function WelcomeHost({ auto = true }: { auto?: boolean }) {
 export const openWelcome = () => window.dispatchEvent(new Event('pickem:welcome'));
 
 function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const box = useDialog(open, onClose);
+  // содержимое — отдельно: пока окно закрыто, его данные не запрашиваются
+  return <AnimatePresence>{open && <WelcomeWindow key="welcome" box={box} onClose={onClose} />}</AnimatePresence>;
+}
+
+function WelcomeWindow({ box, onClose }: { box: Ref<HTMLDivElement>; onClose: () => void }) {
   const nav = useNavigate();
   const f = useGuideFacts();
   const [hide, setHide] = useState(() => store.get(HIDE_KEY) === '1');
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
 
   const toggleHide = (v: boolean) => {
     setHide(v);
@@ -158,45 +168,45 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
       icon: 'tournaments',
       title: tt('Что делать'),
       body: (
-        <>{tr('Открой этап и разложи команды по слотам <0>3-0</0>, <1>3-1/3-2</1>, <2>0-3</2> (в плей-офф — победителей) до заморозки. Дальше следи за итогами.', {}, [<b className="text-white" />, <b className="text-white" />, <b className="text-white" />])}</>
+        <>{tr('Открой этап и разложи команды по слотам <0>3-0</0>, <1>3-1/3-2</1>, <2>0-3</2> (в плей-офф — победителей) до заморозки. Дальше следи за итогами.', {}, [<b className="whitespace-nowrap text-white" />, <b className="whitespace-nowrap text-white" />, <b className="whitespace-nowrap text-white" />])}</>
       ),
     },
     {
       icon: 'club',
-      title: tt('Подписка · {price}/мес', { price: f.price }),
+      title: tt('Подписка · {price} / {period}', { price: f.price, period: f.period }),
       body: (
-        <>{tr('Игра за деньги во всех турнирах — <0>90% банка</0> идёт игрокам. Каждый месяц подряд растит стаж: <1>Contender → Veteran → Elite → Legend</1> — до <2>+{maxBonus}%</2> к очкам, с {shieldFrom} мес. <3>защита от 1 ошибки</3>. Отмена <4>сбрасывает</4> стаж.', { maxBonus: num(f.maxBonus), shieldFrom: f.shieldFrom }, [<b className="text-white" />, <span className="whitespace-nowrap text-fog" />, <b className="text-emerald" />, <b className="text-sky" />, <b className="text-red-300" />])}</>
+        <>{tr('<0>Призы</0> во всех открытых турнирах: подписка должна быть активна на первый дедлайн. Каждый оплаченный месяц подряд растит стаж: <1>Contender → Veteran → Elite → Legend</1> — до <2>+{maxBonus}%</2> к очкам, с {shieldFrom} мес. <3>защита от 1 ошибки</3>. Отмена сразу <4>сбрасывает</4> стаж.', { maxBonus: num(f.maxBonus), shieldFrom: f.shieldFrom }, [<b className="text-white" />, <span className="whitespace-nowrap text-fog" />, <b className="text-emerald" />, <b className="text-sky" />, <b className="text-red-300" />])}</>
       ),
     },
     {
       icon: 'season',
       title: tt('Призы'),
       body: (
-        <>{tr('<0>Куш за 0 ошибок</0> — {v}% банка; если никто не угадал, он копится в следующий турнир. За 1–4 ошибки — {join}%. Очки идут в сезон: топ-{paidPlaces} делит фонд{v2}.', { v: f.pcts[0], join: f.pcts.slice(1).join(' / '), paidPlaces: f.paidPlaces, v2: f.firstPrize > 0 && <>{tr(', чемпиону — {v}', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</> }, [<b className="text-gold" />])}</>
+        <>{tr('<0>Куш за 0 ошибок</0> — {v}% призового фонда; если никто не угадал, он копится в следующий турнир. За 1–4 ошибки — {join}%. Очки идут в сезон: топ-{paidPlaces} делит фонд{v2}.', { v: f.pcts[0], join: f.pcts.slice(1).join(' / '), paidPlaces: f.paidPlaces, v2: f.firstPrize > 0 && <>{tr(', чемпиону — {v}', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</> }, [<b className="text-gold" />])}</>
       ),
     },
     {
       icon: 'cup',
-      title: tt('Кубок $10 000'),
-      body: <>{tr('Раз в квартал — розыгрыш <0>$10 000</0> среди VIP-игроков, закрывших хотя бы один турнир на 0 или 1 ошибку.', {}, [<b className="text-gold" />])}</>,
+      title: tt('Кубок {prize}', { prize: f.cupPrize }),
+      body: <>{tr('Раз в квартал фонд <0>{prize}</0> по долям делят игроки с подпиской, у которых есть турнир с 0 или 1 ошибкой.', { prize: f.cupPrize }, [<b className="text-gold" />])}</>,
     },
   ];
 
   return (
-    <AnimatePresence>
-      {open && (
         <motion.div
           className="fixed inset-0 z-[95] flex items-end justify-center bg-black/80 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="welcome-title"
         >
           <motion.div
-            className="tac-corners relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-md border border-line-2 bg-carbon shadow-2xl sm:rounded-md"
+            ref={box}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="welcome-title"
+            className="tac-corners relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-md border border-line-2 bg-carbon shadow-2xl outline-none sm:rounded-md"
             initial={{ transform: 'translateY(24px)', opacity: 0 }}
             animate={{ transform: 'translateY(0px)', opacity: 1 }}
             exit={{ transform: 'translateY(12px)', opacity: 0, transition: { duration: 0.16 } }}
@@ -239,8 +249,6 @@ function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => void })
             </div>
           </motion.div>
         </motion.div>
-      )}
-    </AnimatePresence>
   );
 }
 
@@ -264,7 +272,7 @@ export function useGuideChapters(): GuideChapter[] {
       title: tt('Что это за сайт'),
       body: list([
         <>{tt('Pick\'Em-хаб турниров CS2 в духе Major: прогнозы по этапам, призы за точность и сезонная гонка.')}</>,
-        <>{tt('Ставок на коэффициенты нет — побеждает тот, кто ошибся меньше всех.')}</>,
+        <>{tt('Ставок с коэффициентами нет: призы получают те, кто ошибся меньше.')}</>,
       ]),
     },
     {
@@ -272,9 +280,9 @@ export function useGuideChapters(): GuideChapter[] {
       title: tt('Как собрать прогноз'),
       nav: tt('Прогноз'),
       body: list([
-        <>{tt('Турнир идёт по этапам: Этап I → II → III → Плей-офф. У каждого свой таймер заморозки.')}</>,
+        <>{tt('Турнир идёт по этапам: у Major это Этап I → II → III → Плей-офф, у других — группы или швейцарка и плей-офф либо сразу плей-офф. У каждого этапа свой таймер заморозки.')}</>,
         <>{tr('В открытом этапе разложи команды: <0>3-0</0> (без поражений), <1>3-1 / 3-2</1> (прошли), <2>0-3</2> (без побед). В плей-офф — победителей каждой пары до чемпиона.', {}, [<b className="text-white" />, <b className="text-white" />, <b className="text-white" />])}</>,
-        <>{tt('Нажми «Зафиксировать». Менять сетку можно до заморозки этапа.')}</>,
+        <>{tt('Нажми «Зафиксировать». Менять сетку можно до заморозки этапа. Исключение — «Страховка пика» на тарифе Pro: она меняет прогноз и после, но до начала матча.')}</>,
         <>{tt('Следующий этап открывается, когда известны его участники — после итогов предыдущего.')}</>,
         <>{tt('Пропустил этап — его слоты засчитаются ошибками, но в турнире ты остаёшься.')}</>,
         <>{tt('Когда этап закрыт, вкладка «Рейтинг» после каждого матча показывает, сколько ты угадал и какое у тебя место: среди всех или в своей лиге.')}</>,
@@ -288,7 +296,7 @@ export function useGuideChapters(): GuideChapter[] {
         <div className="space-y-2">
           {list([
             <>{tt('Ошибка — неверная или пустая команда в слоте. Ошибки всех этапов турнира складываются.')}</>,
-            <>{tt('Банк турнира = взнос каждого игрока с подпиской, 90% идёт в призы.')}</>,
+            <>{tt('Призовой фонд турнира — доля взносов игроков с подпиской и перенос с прошлых турниров. Сумма и доля указаны на странице турнира.')}</>,
           ])}
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line text-center text-[12px] sm:grid-cols-6">
             {[tt('0 ошибок'), tt('1 ошибка'), tt('2 ошибки'), tt('3 ошибки'), tt('4 ошибки'), tt('5 ошибок')].map((l, i) => (
@@ -302,19 +310,20 @@ export function useGuideChapters(): GuideChapter[] {
             <>{tt('Приз тира делится поровну между всеми, кто в нём оказался.')}</>,
             <>{tr('<0>Куш за 0 ошибок</0>: если никто не угадал всё, сумма копится и добавляется к кушу следующего турнира.', {}, [<b className="text-gold" />])}</>,
             <>{tt('Пустой тир 1–3 ошибок передаёт деньги следующему тиру, пустой тир 4 ошибок — в куш следующего турнира.')}</>,
-            <>{tt('За ровно 5 ошибок — бонус сезонных очков вместо денег.')}</>,
+            <>{tt('За ровно 5 ошибок при полностью заполненной сетке — бонус сезонных очков вместо денег.')}</>,
+            <>{tt('На призы играют те, у кого подписка активна на первый дедлайн турнира. Подписка, оформленная позже, действует со следующего.')}</>,
           ])}
         </div>
       ),
     },
     {
       id: 'club',
-      title: tt('Подписка и стаж · {price}/мес', { price: f.price }),
+      title: tt('Подписка и стаж · {price} / {period}', { price: f.price, period: f.period }),
       nav: tt('Подписка и стаж'),
       body: (
         <div className="space-y-2">
           {list([
-            <>{tt('Подписка открывает игру за деньги во всех турнирах месяца, сезонный рейтинг и вывод призов.')}</>,
+            <>{tt('Подписка открывает призы во всех открытых турнирах, сезонный рейтинг и вывод выигрыша.')}</>,
             <>{tt('Каждый оплаченный месяц подряд увеличивает стаж и ранг.')}</>,
           ])}
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-[12px] sm:grid-cols-4">
@@ -337,8 +346,9 @@ export function useGuideChapters(): GuideChapter[] {
             ))}
           </div>
           {list([
-            <>{tr('<0>Защита от 1 ошибки</0> (стаж {shieldFrom}+ мес.) в каждом турнире снимает одну ошибку — ты поднимаешься на тир выше.', { shieldFrom: f.shieldFrom }, [<b className="text-sky" />])}</>,
-            <>{tr('Отмена или пропуск продления <0>сбрасывает стаж</0> до Contender. Продление без перерыва его сохраняет.', {}, [<b className="text-red-300" />])}</>,
+            <>{tr('<0>Защита от 1 ошибки</0> (стаж {shieldFrom}+ мес.) в каждом турнире снимает одну ошибку — ты поднимаешься на тир выше. Считается ранг на момент последнего сохранения прогноза.', { shieldFrom: f.shieldFrom }, [<b className="text-sky" />])}</>,
+            <>{tr('Отмена <0>сбрасывает стаж</0> сразу, пропуск продления — после льготных дней. Продление без перерыва его сохраняет.', {}, [<b className="text-red-300" />])}</>,
+            <>{tt('Если отключить только автопродление, стаж остаётся, пока подписка оплачена.')}</>,
           ])}
         </div>
       ),
@@ -351,16 +361,17 @@ export function useGuideChapters(): GuideChapter[] {
         <>{tr('В конце сезона топ-{paidPlaces} делит сезонный фонд{v}.{v2}', { paidPlaces: f.paidPlaces, v: f.fund > 0 && <>{tr(' (сейчас {v})', { v: <b className="text-white">{money(f.fund)}</b> })}</>, v2: f.firstPrize > 0 && (
             <>{tr(' Чемпиону сезона — {v}.', { v: <b className="text-gold">{money(f.firstPrize)}</b> })}</>
           ) })}</>,
+        <>{tt('Игроки с равным результатом делят деньги своих мест поровну. Доля незанятого места не выплачивается.')}</>,
       ]),
     },
     {
       id: 'cup',
-      title: tt('Кубок $10 000'),
+      title: tt('Кубок {prize}', { prize: f.cupPrize }),
       body: list([
-        <>{tt('Каждые 3 месяца (квартал) платформа разыгрывает фонд $10 000 — сверх призов турниров и сезона.')}</>,
-        <>{tr('Претендент — VIP-игрок с активной подпиской на финал квартала, закрывший хотя бы один турнир на <0>0</0> или <1>1</1> ошибку (после «Защиты от 1 ошибки»).', {}, [<b className="text-gold" />, <b className="text-emerald" />])}</>,
-        <>{tt('Фонд делится по долям: 0 ошибок — 2 доли, 1 ошибка — 1 доля (настраивается администратором).')}</>,
-        <>{tt('Если претендентов нет, весь фонд переходит в следующий квартал. Выплаты никогда не превышают фонд.')}</>,
+        <>{tt('Каждые 3 месяца (квартал) игроки делят фонд {prize} — сверх призов турниров и сезона. Жребия нет, только доли.', { prize: f.cupPrize })}</>,
+        <>{tr('Долю получают те, у кого подписка активна в последний день квартала и есть хотя бы один турнир с <0>0</0> или <1>1</1> ошибкой (после «Защиты от 1 ошибки»). На первый дедлайн этого турнира подписка тоже должна быть активна.', {}, [<b className="text-gold" />, <b className="text-emerald" />])}</>,
+        <>{tt('Фонд делится по долям: 0 ошибок — {w0}, 1 ошибка — {w1}.', { w0: sharesText(f.cupShares[0]), w1: sharesText(f.cupShares[1]) })}</>,
+        <>{f.cupCarries ? tt('Если претендентов нет, весь фонд переходит в следующий квартал. Выплаты никогда не превышают фонд.') : tt('Если претендентов нет, фонд квартала никому не достаётся. Выплаты никогда не превышают фонд.')}</>,
         <>{tt('Доли зачисляются на баланс один раз после финала квартала и видны в истории начислений.')}</>,
       ]),
     },
@@ -369,7 +380,7 @@ export function useGuideChapters(): GuideChapter[] {
       title: tt('Выплаты'),
       body: list([
         <>{tt('Призы начисляются на баланс автоматически после расчёта турнира или сезона.')}</>,
-        <>{tt('Для вывода привяжи Steam ID и кошелёк в профиле — это защита от мультиаккаунтов.')}</>,
+        <>{tt('Для вывода нужна активная подписка, а в профиле — Steam ID и кошелёк: это защита от мультиаккаунтов. Если подписка закончилась, баланс сохраняется.')}</>,
         <>{tt('Создай заявку во «Выплатах»; её статус (Новая → В работе → Завершена) виден в истории.')}</>,
       ]),
     },

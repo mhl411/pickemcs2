@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
 import { useApp } from '../lib/app-context';
 import { Loader } from '../components/ui';
@@ -13,12 +14,13 @@ export function SupportPage() {
   return <SupportPanel />;
 }
 
-export function SupportPanel() {
+/** tab — вкладка профиля: места по высоте мало, поэтому на широком экране чат занимает её целиком, без повторного заголовка */
+export function SupportPanel({ tab }: { tab?: boolean }) {
   const { session } = useApp();
   const chat = useSupportChat(true);
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-3 py-1">
-      <div>
+    <div className={clsx('mx-auto w-full max-w-3xl space-y-3', tab ? 'support-tab max-md:py-1' : 'py-1')}>
+      <div className={clsx(tab && 'md:hidden')}>
         <h1 className="font-display text-[20px] leading-tight text-white lg:text-[30px]">{tt('Поддержка')}</h1>
         <p className="mt-1 text-[13px] leading-relaxed text-fog">{tt('Онлайн-чат с оператором. Если оператора нет на линии, ответ придёт сюда и на вашу почту.')}</p>
       </div>

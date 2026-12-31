@@ -1,0 +1,6 @@
+# Настройки для supabase CLI. Ключей и паролей здесь нет и быть не должно.
+project_id = "pickemcs2"
+
+[functions.club-webhook]
+# Запросы присылает платёжный провайдер, токена Supabase у него нет. Подлинность проверяет подпись x-signature (handler.ts).
+verify_jwt = false

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { applyConsent } from '../analytics';
-import { openConsentSettings, readConsent, writeConsent } from '../analytics/consent';
+import { ANALYTICS_ENABLED, openConsentSettings, readConsent, writeConsent } from '../analytics/consent';
 import { t as tt } from '../i18n';
 
 /**
@@ -24,9 +24,11 @@ export function SiteFooter({ base = '' }: { base?: string }) {
             {label}
           </Link>
         ))}
-        <button type="button" onClick={openConsentSettings} className="inline-flex h-7 items-center hover:text-white">
-          {tt('Настройки cookie')}
-        </button>
+        {ANALYTICS_ENABLED && (
+          <button type="button" onClick={openConsentSettings} className="inline-flex h-7 items-center hover:text-white">
+            {tt('Настройки cookie')}
+          </button>
+        )}
         <span className="ml-auto hidden text-mute md:inline">{tt('Независимый фан-проект. Не связан с Valve; Counter-Strike — товарный знак Valve Corporation.')}</span>
       </div>
     </footer>
@@ -36,6 +38,7 @@ export function SiteFooter({ base = '' }: { base?: string }) {
 /**
  * Плашка согласия на cookie (Google Consent Mode v2). Внизу экрана, в потоке вёрстки над нижней
  * панелью — не перекрывает таблицы и кнопки прогнозов. «Принять все» / «Только необходимые».
+ * Без ключей Google (.env) не показывается: readConsent() сам отвечает «только необходимые».
  */
 export function CookieBanner() {
   const [open, setOpen] = useState(() => !readConsent());

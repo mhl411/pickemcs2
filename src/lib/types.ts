@@ -100,6 +100,13 @@ export interface Tournament {
   carryover_out_cents: number;
 }
 
+/** Что нужно карточке турнира в списке: этапы, составы и пары первого раунда — одним запросом на весь список */
+export interface TournamentBrief {
+  stages: Stage[];
+  stageTeams: StageTeam[];
+  matches: PlayoffMatch[];
+}
+
 export interface Stage {
   id: string;
   tournament_id: string;
@@ -138,6 +145,8 @@ export interface PlayoffMatch {
   winner: string | null;
   score_a: number | null;
   score_b: number | null;
+  /** начало матча (миграция 0025): до него действует страховка пика */
+  starts_at?: string | null;
 }
 
 /** Матч швейцарки: pool — счёт команд перед матчем ('0:0' … '2:2') */
@@ -156,6 +165,8 @@ export interface SwissMatch {
   rounds_a?: number | null;
   rounds_b?: number | null;
   winner: string | null;
+  /** начало матча (миграция 0025): до него действует страховка пика */
+  starts_at?: string | null;
 }
 
 export interface BonusOption {
@@ -212,8 +223,11 @@ export interface EntryScore {
   shield_used: boolean;
   multiplier: number;
   is_club: boolean;
-  pool: 'grand' | 'master' | null;
+  /** tier0…tier4 — призовой тир; grand и master — у турниров до миграции 0011 */
+  pool: string | null;
   prize_cents: number;
+  /** бонус за 5 ошибок, уже внутри season_points */
+  tier_bonus_points?: number;
 }
 
 export interface MyEntry {
@@ -289,14 +303,28 @@ export interface PoolTier {
   moved_to: string | null;
 }
 
+/** Что мешает рассчитать турнир: code — код ошибки (errors.ts), detail — имя этапа, команды или вопроса */
+export interface SettlementBlocker {
+  code: string;
+  detail: string | null;
+}
+
 export interface SettlementPreview {
   results_complete: boolean;
+  /** пусто — можно рассчитывать; нет поля — на сервере нет миграции 0025 */
+  blockers?: SettlementBlocker[];
+  /** расчёту не мешает, но стоит проверить */
+  warnings?: SettlementBlocker[];
+  carryover_enabled?: boolean;
   settled: boolean;
   vip_entrants: number;
   tier_pool_cents: number;
   carryover_in_cents: number;
   distribution: { tiers: PoolTier[]; paid_cents: number; carryover_out_cents: number; remainder_cents: number };
+  /** игроки с ровно 5 ошибками и полностью заполненным прогнозом: они получат бонус очков */
   five_error_count: number;
+  /** 5 ошибок, но прогноз заполнен не весь — без бонуса */
+  five_error_partial?: number;
   five_error_bonus_points: number;
   shields: number;
   beyond_five: number;
@@ -330,6 +358,12 @@ export interface PoolInfo {
   settled: boolean;
   grand_winners: number;
   master_winners: number;
+  /** дедлайн первого этапа: к нему нужна подписка, чтобы играть за призы (миграция 0025) */
+  first_lock_at?: string | null;
+  /** играет ли этот игрок за призы; null — гость */
+  prize_eligible?: boolean | null;
+  /** время сервера: таймер не зависит от часов на устройстве */
+  now?: string;
 }
 
 export interface ClubInfo {
@@ -354,6 +388,14 @@ export interface ClubInfo {
   steam_verified: boolean;
   /** регулярное продление включено (memberships.auto_renew) */
   auto_renew?: boolean;
+  /** ниже — поля миграций 0023 и 0024 */
+  level?: PlanLevel;
+  is_banned?: boolean;
+  /** только у админов: none — второй фактор не подключён, required — нужен код, ok — код введён */
+  second_factor?: 'none' | 'required' | 'ok' | null;
+  pro_until?: string | null;
+  /** идёт льготный срок: до этой даты продление сохранит стаж */
+  grace_until?: string | null;
 }
 
 export interface LeaderRow {
@@ -370,6 +412,8 @@ export interface LeaderRow {
   accuracy_pct: number | null;
   /** призовые за сезон (турнирные пулы + сезонный фонд), центы */
   prize_cents: number;
+  /** начислено из фонда сезона, центы; null — сезон ещё не рассчитан (или на сервере нет миграции 0025) */
+  paid_cents?: number | null;
 }
 
 export interface TierConfig {
@@ -415,7 +459,11 @@ export interface SupportTicket {
   /** e-mail игрока или гостя — только в админке */
   email?: string | null;
   source?: 'page' | 'chat';
+  /** язык, на котором игрок открыл сайт: на нём ему придёт письмо */
+  lang?: string | null;
   messages: { id: string; is_staff: boolean; body: string; created_at: string }[];
+  /** сколько сообщений всего; больше, чем в messages, — переписку догружает getSupportTicket */
+  messages_count?: number;
 }
 
 /** Гость в чате поддержки: e-mail и секретный токен браузера */
@@ -431,6 +479,8 @@ export interface SupportSettings {
   /** ключ Resend задан в Vault */
   resend_key: boolean;
   pg_net: boolean;
+  /** судьба последнего письма: 200 — почтовый сервис принял (миграция 0023) */
+  last_mail?: { at: string; kind: 'player' | 'operator'; status?: number | null; error?: string | null } | null;
 }
 
 /** Уровень тарифа игрока: free — без подписки */
@@ -451,6 +501,9 @@ export interface SubscriptionState {
   plan: PlanLevel;
   status: 'active' | 'canceled' | 'none';
   renews_at: string | null;
+  /** до какого дня действует Pro: после перехода с Base он может кончиться раньше подписки (миграция 0024) */
+  pro_until?: string | null;
+  grace_until?: string | null;
   auto_renew: boolean;
   cancel_at_period_end: boolean;
   season_id: string | null;
@@ -499,8 +552,24 @@ export interface TeamForm {
 }
 type BucketPct = { '3-0': number | null; advance: number | null; '0-3': number | null };
 export type PickDistribution =
-  | { kind: 'swiss'; community_n: number; top_n: number; teams: Record<string, { community: BucketPct; top: BucketPct }> }
-  | { kind: 'playoffs'; community_n: number; top_n: number; matches: Record<string, Record<string, { community: number | null; top: number | null }>> };
+  // min_n — сколько прогнозов нужно, чтобы показать проценты: пока приём открыт, мало прогнозов — это чужие прогнозы
+  | { kind: 'swiss'; community_n: number; top_n: number; min_n?: number; teams: Record<string, { community: BucketPct; top: BucketPct | null }> }
+  | { kind: 'playoffs'; community_n: number; top_n: number; min_n?: number; matches: Record<string, Record<string, { community: number | null; top: number | null }>> };
+
+/** Своё место в сезоне, и за пределами таблицы (RPC season_place, миграция 0025) */
+export interface SeasonPlace {
+  players: number;
+  /** null — в сезоне ещё нет очков */
+  rank: number | null;
+  /** сколько игроков делят это место */
+  tied: number | null;
+  points: number | null;
+  accuracy_pct: number | null;
+  tournaments: number | null;
+  perfect: number | null;
+  /** начислено из фонда сезона, центы; null — сезон ещё не рассчитан */
+  paid_cents?: number | null;
+}
 
 export interface ProLeaderboard {
   rows: LeaderRow[];
@@ -539,8 +608,23 @@ export interface PaymentIntent {
   provider_ref: string | null;
   failure: string | null;
   created_at: string;
+  plan_code?: string;
   plan_title?: string;
   username?: string;
+}
+
+/** Платёж, который требует внимания: сумма не совпала, оплатили дважды или списали после отмены (миграция 0024) */
+export interface PaymentAlert {
+  id: number;
+  at: string;
+  kind: 'payment_amount_mismatch' | 'payment_repeat' | 'charge_after_cancel' | 'payment_unmatched' | 'payment_refunded' | 'payment_disputed';
+  user_id: string | null;
+  username: string | null;
+  provider: string | null;
+  ref: string | null;
+  amount_cents: number | null;
+  expected_cents: number | null;
+  currency: string | null;
 }
 
 export interface ClubSettings {
@@ -573,8 +657,16 @@ export interface Withdrawal {
   tier: TenureTier | null;
   admin_note: string | null;
   created_at: string;
+  updated_at?: string;
   processed_at: string | null;
   username?: string;
+}
+
+/** Заявки для админа: открытые — все, закрытые — постранично */
+export interface WithdrawalQueue {
+  open: Withdrawal[];
+  done: Withdrawal[];
+  done_total: number;
 }
 
 export interface LedgerRow {
@@ -603,6 +695,46 @@ export interface SettleSummary {
 
 export type RpcResult = { ok: boolean; error?: string; id?: string; [k: string]: unknown };
 
+/** Правка, которая затрагивает чужие прогнозы: сначала сервер только считает их, меняет — после подтверждения */
+export interface ConfirmResult {
+  ok: boolean;
+  needs_confirm?: boolean;
+  /** у скольких игроков есть затронутые прогнозы */
+  entries: number;
+  /** выборов перенесено на новую команду и снято как невозможные */
+  moved?: number;
+  cleared?: number;
+  /** удаление турнира: сколько джекпота вернулось в банк */
+  returned_cents?: number;
+}
+
+/** Вход в аккаунт (журнал, миграция 0023) */
+export interface SignIn {
+  at: string;
+  device: string;
+  ip: string | null;
+  /** этот самый вход */
+  current: boolean;
+  suspicious: boolean;
+}
+export type SignInReason = 'new_device' | 'admin' | 'many_accounts' | 'many_logins' | 'banned';
+export interface AdminSignIn extends Omit<SignIn, 'current' | 'suspicious'> {
+  id: number;
+  user_id: string;
+  username: string | null;
+  email: string | null;
+  reasons: SignInReason[];
+  is_admin: boolean;
+  is_banned: boolean | null;
+}
+export interface AdminSignIns {
+  /** журнал ведётся (на рабочей базе — триггер на auth.sessions) */
+  enabled: boolean;
+  day_total: number;
+  day_suspicious: number;
+  rows: AdminSignIn[];
+}
+
 // ------------------------------------------------------------------ аккаунт / профиль (RPC get_my_account и др.)
 
 export type VerificationStatus = 'verified' | 'pending' | 'incomplete' | 'flagged';
@@ -620,15 +752,18 @@ export interface AccountSummary {
   username: string;
   avatar_url: string | null;
   created_at: string | null;
+  is_banned?: boolean;
+  level?: PlanLevel;
   membership: { status: MembershipStatus; streak_months: number; period_end: string | null; canceled_at: string | null; auto_renew?: boolean } | null;
   club_active: boolean;
   tier: TenureTier | null;
-  plan: { title: string; price_cents: number; currency: string; period_months: number } | null;
+  plan: { title: string; code?: string; price_cents: number; currency: string; period_months: number } | null;
   wallet: { available_cents: number; held_cents: number; lifetime_won_cents: number };
   season: {
     id: string;
     name: string;
     rank: number | null;
+    tied?: number | null;
     points: number | null;
     accuracy_pct: number | null;
     tournaments: number | null;
@@ -647,6 +782,8 @@ export interface PickemStageHistory {
   name: string;
   kind: 'swiss' | 'playoffs';
   status: StageStatus;
+  /** фаза на сервере (миграция 0025): у открытого этапа с прошедшим дедлайном — locked */
+  phase?: 'upcoming' | 'open' | 'locked' | 'finished';
   lock_at: string;
   slots: number;
   picks: number;
@@ -670,13 +807,15 @@ export interface PickemHistoryRow {
   raw_points: number | null;
   season_points: number | null;
   multiplier: number | null;
+  tier_bonus_points?: number;
   correct_slots: number | null;
   total_slots: number | null;
   mistakes: number | null;
   effective_mistakes: number | null;
   shield_used: boolean;
   is_club: boolean | null;
-  pool: 'grand' | 'master' | null;
+  /** tier0…tier4; grand и master — у турниров до миграции 0011 */
+  pool: string | null;
   prize_cents: number;
   stages: PickemStageHistory[];
   bonus: { answered: number; correct: number; points: number };
@@ -721,7 +860,10 @@ export interface FinanceLedgerRow extends LedgerRow {
 
 export interface FinanceHistory {
   withdrawals: FinanceWithdrawal[];
+  /** последние 200 операций */
   ledger: FinanceLedgerRow[];
+  /** суммы по видам операций за всё время (миграция 0024) */
+  totals?: Record<string, number>;
 }
 
 export interface UserDossier {
@@ -730,7 +872,7 @@ export interface UserDossier {
   finance: FinanceHistory;
 }
 
-// ---------------------------------------------------------------- Кубок $10 000 (квартальный розыгрыш)
+// ---------------------------------------------------------------- Кубок $10 000 (квартальный фонд)
 export type QuarterPhase = 'upcoming' | 'active' | 'closed' | 'settled';
 
 export interface QuarterDraw {
@@ -758,6 +900,9 @@ export interface QuarterDraw {
 
 export interface QuarterMe {
   is_vip: boolean;
+  /** подписки хватает до конца квартала — иначе доли не будет (миграция 0025) */
+  covered?: boolean;
+  paid_until?: string | null;
   best_errors: number | null;
   results: number;
   qualified: boolean;

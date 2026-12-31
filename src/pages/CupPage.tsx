@@ -1,14 +1,15 @@
 import clsx from 'clsx';
 import { useSeo } from '../seo/useSeo';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
 import { Glyph } from '../components/icons';
-import { Empty, Loader } from '../components/ui';
-import { dateShort, money } from '../lib/format';
-import { quarterProgress, quarterShare } from '../lib/quarter';
+import { Empty, LoadError, Loader } from '../components/ui';
+import { dateShort, money, plural } from '../lib/format';
+import { quarterProgress, quarterRowShare, sharesText } from '../lib/quarter';
+import { tierLabel } from '../lib/tiers';
 import type { QuarterDraw, QuarterInfo, QuarterMe, QuarterPhase } from '../lib/types';
 import { t as tt, tr } from '../i18n';
 
@@ -22,70 +23,86 @@ function useNow(ms = 1000) {
   return now;
 }
 
-const PHASE: Record<QuarterPhase, { get label(): string; tone: string }> = {
-  upcoming: { get label() { return tt('Скоро старт'); }, tone: 'text-sky' },
-  active: { get label() { return tt('Идёт квартал'); }, tone: 'text-emerald' },
-  closed: { get label() { return tt('Ждёт розыгрыша'); }, tone: 'text-gold' },
-  settled: { get label() { return tt('Разыгран'); }, tone: 'text-fog' },
-};
+const PHASE_TONE: Record<QuarterPhase, string> = { upcoming: 'text-sky', active: 'text-emerald', closed: 'text-gold', settled: 'text-fog' };
 
-/** Последний день окна [start, end) для подписи дат */
-const lastDay = (iso: string) => new Date(Date.parse(iso) - 1).toISOString();
+/** Границы квартала — полночь по UTC: в поясе игрока это соседний день, поэтому день берём из середины суток */
+const day = (iso: string, hours: number) => dateShort(new Date(Date.parse(iso) + hours * 3_600_000).toISOString().slice(0, 10));
+const firstDay = (iso: string) => day(iso, 12);
+const lastDay = (iso: string) => day(iso, -12);
+
+/** Личный статус: хватает ли подписки до последнего дня квартала */
+interface Mine extends QuarterMe {
+  covered: boolean;
+}
 
 export function CupPage() {
   useSeo({ kind: 'cup' });
-  const { session } = useApp();
+  const { session, club } = useApp();
   const info = useAsync(() => api.getQuarterDraw(), [session?.userId]);
+  const tiers = useAsync(() => api.listTiers(), []);
 
-  if (info.loading && !info.data) return <Loader />;
-  const d = info.data?.draw;
-  if (!d) return <Empty title={tt('Кубок ещё не объявлен')}>{tt('Администратор скоро откроет квартальный розыгрыш.')}</Empty>;
+  if (!info.data) return info.error ? <LoadError error={info.error} retry={info.reload} title={tt('Не удалось загрузить Кубок')} /> : <Loader />;
+  const d = info.data.draw;
+  if (!d) return <Empty title={tt('Кубок ещё не объявлен')}>{tt('Новый квартал появится здесь, как только его объявят.')}</Empty>;
 
-  const me = info.data?.me ?? null;
-  // доля на игрока при текущем составе претендентов (без претендентов — как если бы победитель был один)
-  const share0 = quarterShare(d.pool_cents, d.weight_zero, d.total_weight || d.weight_zero);
-  const share1 = quarterShare(d.pool_cents, d.weight_one, d.total_weight || d.weight_one);
+  const raw = info.data.me;
+  // база до миграции 0025 не говорит, хватит ли подписки до финала: сравниваем с концом оплаченного периода сами
+  const paidUntil = raw?.paid_until ?? club?.period_end ?? null;
+  const me: Mine | null = raw && { ...raw, paid_until: paidUntil, covered: raw.covered ?? (raw.is_vip && (!paidUntil || Date.parse(paidUntil) >= Date.parse(d.ends_at))) };
+  const shieldFrom = tiers.data?.filter((t) => t.shields_per_season > 0).map((t) => t.min_months).sort((x, y) => x - y)[0];
 
   return (
-    <div className="pb-12 lg:pt-2">
+    <div className="pb-20 lg:pb-12 lg:pt-2">
       <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:gap-y-14">
-        <Hero d={d} />
+        <Hero d={d} onEnd={info.reload} />
         <div className="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <Contenders d={d} me={me} share0={share0} share1={share1} />
+          <Contenders d={d} me={me} />
           <div className="min-w-0 max-lg:order-last lg:mt-10">
             <Rules d={d} />
-            <LastDraw last={info.data?.last ?? null} />
+            <LastDraw last={info.data.last} award={d.status === 'settled' ? null : (me?.award_cents ?? null)} />
           </div>
         </div>
-        <Checklist me={me} signedIn={!!session} d={d} />
+        <Checklist me={me} signedIn={!!session} d={d} shieldFrom={shieldFrom} />
       </div>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- фонд и срок квартала
-function Hero({ d }: { d: QuarterDraw }) {
+function Hero({ d, onEnd }: { d: QuarterDraw; onEnd: () => unknown }) {
   const now = useNow();
+  const counting = d.phase === 'upcoming' || d.phase === 'active';
   const target = d.phase === 'upcoming' ? d.starts_at : d.ends_at;
   const left = Math.max(0, Date.parse(target) - now);
   const p = quarterProgress(d.starts_at, d.ends_at, now);
+
+  // отсчёт дошёл до нуля: перечитываем квартал один раз, с запасом на разницу часов
+  const over = counting && left === 0;
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  useEffect(() => {
+    if (!over) return;
+    const t = setTimeout(() => end.current(), 3000);
+    return () => clearTimeout(t);
+  }, [over, target]);
+
   return (
     <section className="min-w-0">
-      <h1 className="font-display text-[22px] leading-tight text-white lg:text-[30px]">{tt('Кубок $10 000 · {title}', { title: d.title })}</h1>
+      <h1 className="font-display text-[22px] leading-tight text-white lg:text-[30px]">{tt('Кубок {prize} · {title}', { prize: money(d.prize_cents), title: d.title })}</h1>
       <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="num font-display text-[64px] font-bold leading-[0.95] text-gold sm:text-[96px] xl:text-[128px]">{money(d.pool_cents)}</span>
         {d.carryover_in_cents > 0 && <span className="num text-[14px] text-fog">{tr('вкл. перенос {v}', { v: money(d.carryover_in_cents) })}</span>}
       </div>
       <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-fog lg:text-[16px]">
-        {tr('Квартальный фонд для VIP-игроков с <0>0</0> или <1>1</1> ошибкой · {from} — {to}', { from: dateShort(d.starts_at), to: dateShort(lastDay(d.ends_at)) }, [<b className="text-white" />, <b className="text-white" />])}
+        {tr('Квартальный фонд по долям делят игроки с подпиской, у которых есть турнир с <0>0</0> или <1>1</1> ошибкой · {from} — {to}', { from: firstDay(d.starts_at), to: lastDay(d.ends_at) }, [<b className="text-white" />, <b className="text-white" />])}
       </p>
 
       <div className="mt-6 lg:mt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span className={clsx('text-[14px] font-semibold', PHASE[d.phase].tone)}>
-            {d.phase === 'upcoming' ? tt('До старта квартала') : d.phase === 'active' ? tt('До финала квартала') : d.phase === 'closed' ? tt('Квартал завершён — идёт розыгрыш') : tr('Разыгран {date}', { date: dateShort(d.settled_at) })}
+          <span className={clsx('text-[14px] font-semibold', PHASE_TONE[d.phase])}>
+            {d.phase === 'upcoming' ? tt('До старта квартала') : d.phase === 'active' ? tt('До финала квартала') : d.phase === 'closed' ? tt('Квартал завершён — считаем доли') : tr('Итоги подведены {date}', { date: dateShort(d.settled_at) })}
           </span>
-          {(d.phase === 'upcoming' || d.phase === 'active') && <Countdown ms={left} />}
+          {counting && <Countdown ms={left} />}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1">
           {[0, 1, 2].map((m) => (
@@ -102,15 +119,35 @@ function Hero({ d }: { d: QuarterDraw }) {
   );
 }
 
-/** Сколько игроков уже претендуют и сколько придётся на каждого при текущем составе */
-function Contenders({ d, me, share0, share1 }: { d: QuarterDraw; me: QuarterMe | null; share0: number; share1: number }) {
+const link = 'text-white underline decoration-gold underline-offset-4 hover:decoration-white';
+
+/** Сколько игроков уже претендуют и сколько придётся на каждого при текущем составе; после расчёта — кто выиграл */
+function Contenders({ d, me }: { d: QuarterDraw; me: Mine | null }) {
+  const settled = d.phase === 'settled';
   const rows = [
-    { label: tt('0 ошибок'), n: d.zero_count, w: d.weight_zero, v: share0, tone: 'text-gold' },
-    { label: tt('1 ошибка'), n: d.one_count, w: d.weight_one, v: share1, tone: 'text-white' },
+    { label: tt('0 ошибок'), n: d.zero_count, w: d.weight_zero, tone: 'text-gold' },
+    { label: tt('1 ошибка'), n: d.one_count, w: d.weight_one, tone: 'text-white' },
   ];
+  const won = me?.award_cents ?? 0;
+  const mine: { tone: string; icon: 'check' | 'info' | 'warn'; text: ReactNode } | null = !me
+    ? null
+    : settled
+      ? won > 0
+        ? { tone: 'text-emerald', icon: 'check', text: tr('Вы выиграли <0>{v}</0>. Деньги уже на балансе — <1>к выплатам</1>.', { v: money(won) }, [<b className="num" />, <Link to="/payouts" className={link} />]) }
+        : { tone: 'text-fog', icon: 'info', text: tt('Вас нет среди победителей этого квартала.') }
+      : !me.qualified
+        ? null
+        : me.covered
+          ? {
+              tone: 'text-emerald', icon: 'check',
+              text: d.phase === 'closed'
+                ? tr('Вы среди победителей: ваша доля <0>{v}</0>. Деньги придут на баланс после подсчёта.', { v: `≈\u00a0${money(me.est_share_cents)}` }, [<b className="num" />])
+                : tr('Вы в претендентах: сейчас ваша доля <0>{v}</0>. Итог зафиксируется после финала квартала.', { v: `≈\u00a0${money(me.est_share_cents)}` }, [<b className="num" />]),
+            }
+          : { tone: 'text-gold', icon: 'warn', text: tr('Результат есть: сейчас ваша доля <0>{v}</0>. Но подписка оплачена до {date} — без продления до финала доли не будет.', { v: `≈\u00a0${money(me.est_share_cents)}`, date: dateShort(me.paid_until) }, [<b className="num" />]) };
   return (
     <section className="panel tac-corners self-start p-4 lg:p-5">
-      <h2 className="font-display text-[17px] text-white">{tt('Претендентов')}: <span className="num">{d.zero_count + d.one_count}</span></h2>
+      <h2 className="font-display text-[17px] text-white">{settled ? tt('Победителей') : tt('Претендентов')}: <span className="num">{d.zero_count + d.one_count}</span></h2>
       <table className="mt-3 w-full text-[14px]">
         <thead>
           <tr className="border-b border-line text-[12px] text-mute">
@@ -121,20 +158,26 @@ function Contenders({ d, me, share0, share1 }: { d: QuarterDraw; me: QuarterMe |
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.label} className="border-b border-line last:border-0">
-              <th scope="row" className="py-3 text-left font-semibold text-white">{r.label}</th>
-              <td className="num py-3 text-right text-fog">{r.n}</td>
-              <td className="num py-3 text-right text-fog">×{r.w}</td>
-              <td className={clsx('num py-3 text-right font-bold', r.tone)}>{tr('≈ {v}', { v: money(r.v) })}</td>
-            </tr>
-          ))}
+          {rows.map((r) => {
+            const share = money(quarterRowShare(d.pool_cents, r.w, r.n, d.total_weight));
+            return (
+              <tr key={r.label} className="border-b border-line last:border-0">
+                <th scope="row" className="py-3 text-left font-semibold text-white">{r.label}</th>
+                <td className="num py-3 text-right text-fog">{r.n}</td>
+                <td className="num py-3 text-right text-fog">×{r.w}</td>
+                <td className={clsx('num py-3 text-right font-bold', r.tone)}>{!settled ? tr('≈ {v}', { v: share }) : r.n ? share : '—'}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-      {me?.qualified && (
-        <p className="mt-3 flex gap-2 border-t border-line pt-4 text-[14px] leading-snug text-emerald">
-          <Glyph name="check" className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{tr('Вы в претендентах: сейчас ваша доля ≈ <0>{v}</0>. Итог зафиксируется после финала квартала.', { v: money(me.est_share_cents) }, [<b className="num" />])}</span>
+      {!settled && (!d.zero_count || !d.one_count) && (
+        <p className="mt-2 text-[12px] leading-snug text-mute">{tt('В пустой строке — сколько получил бы один игрок, если появится.')}</p>
+      )}
+      {mine && (
+        <p className={clsx('mt-3 flex gap-2 border-t border-line pt-4 text-[14px] leading-snug', mine.tone)}>
+          <Glyph name={mine.icon} className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{mine.text}</span>
         </p>
       )}
     </section>
@@ -162,27 +205,41 @@ function Countdown({ ms }: { ms: number }) {
 }
 
 // ---------------------------------------------------------------- что сделать, чтобы выиграть
-function Checklist({ me, signedIn, d }: { me: QuarterMe | null; signedIn: boolean; d: QuarterDraw }) {
+function Checklist({ me, signedIn, d, shieldFrom }: { me: Mine | null; signedIn: boolean; d: QuarterDraw; shieldFrom?: number }) {
+  const over = d.phase === 'closed' || d.phase === 'settled';
   const steps: { done: boolean; title: string; text: ReactNode; cta?: ReactNode }[] = [
     {
-      done: !!me?.is_vip,
-      title: tt('VIP-подписка весь квартал'),
-      text: tt('Активируй Клубную подписку и продлевай без перерыва — в розыгрыш попадают только VIP на момент финала квартала.'),
-      cta: !me?.is_vip && <Link to={signedIn ? '/club' : '/login'} className="text-white underline decoration-gold underline-offset-4 hover:decoration-white">{signedIn ? tt('Подключить подписку') : tt('Войти')}</Link>,
+      done: !!me?.covered,
+      title: tt('Подписка в последний день квартала'),
+      text: (
+        <>
+          {tt('Фонд делят только те, у кого подписка активна в последний день квартала. Она нужна и раньше — на первый дедлайн турнира, который пойдёт в зачёт.')}
+          {me && !me.covered && me.paid_until && (
+            <span className="mt-0.5 block text-gold">
+              {over || Date.parse(me.paid_until) < Date.now()
+                ? tr('Оплаченный период закончился {date}.', { date: dateShort(me.paid_until) })
+                : tr('Ваша подписка оплачена до {date} — продлите её до финала.', { date: dateShort(me.paid_until) })}
+            </span>
+          )}
+        </>
+      ),
+      cta: !over && !me?.covered && <Link to={signedIn ? '/club' : '/login'} className={link}>{!signedIn ? tt('Войти') : me?.is_vip ? tt('К подписке') : tt('Подключить подписку')}</Link>,
     },
     {
       done: (me?.results ?? 0) > 0,
       title: tt('Фиксируй Pick\'Em до lock'),
       text: tt('Собирай сетку каждого этапа и жми «Зафиксировать» до дедлайна. Засчитываются турниры, рассчитанные в течение квартала.'),
-      cta: (me?.results ?? 0) === 0 && <Link to="/tournaments" className="text-white underline decoration-gold underline-offset-4 hover:decoration-white">{tt('К турнирам')}</Link>,
+      cta: !over && (me?.results ?? 0) === 0 && <Link to="/tournaments" className={link}>{tt('К турнирам')}</Link>,
     },
     {
-      done: !!me?.qualified,
+      done: me?.best_errors != null && me.best_errors <= 1,
       title: tt('0 или 1 ошибка за турнир'),
       text: (
         <>
-          {tr('Достаточно одного такого турнира. <0>«Защита от 1 ошибки»</0> (стаж 4+ мес.) снимает ошибку до подсчёта.', {}, [<b className="text-sky" />])}
-          {me && me.best_errors != null && !me.qualified && <span className="mt-0.5 block text-fog">{tr('Ваш лучший результат квартала: {n} ош.', { n: me.best_errors })}</span>}
+          {shieldFrom
+            ? tr('Достаточно одного такого турнира. <0>«Защита от 1 ошибки»</0> (стаж {n}+ мес.) снимает ошибку до подсчёта.', { n: shieldFrom }, [<b className="text-sky" />])
+            : tt('Достаточно одного такого турнира.')}
+          {me?.best_errors != null && me.best_errors > 1 && <span className="mt-0.5 block text-fog">{tr('Ваш лучший результат квартала: {v}.', { v: tierLabel(me.best_errors) })}</span>}
         </>
       ),
     },
@@ -192,7 +249,7 @@ function Checklist({ me, signedIn, d }: { me: QuarterMe | null; signedIn: boolea
   return (
     <section className="min-w-0">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[20px] leading-tight text-white lg:text-[24px]">{tr('Как выиграть {v}', { v: money(d.prize_cents) })}</h2>
+        <h2 className="font-display text-[20px] leading-tight text-white lg:text-[24px]">{tr('Как получить долю из {v}', { v: money(d.pool_cents) })}</h2>
         {signedIn && <span className="num text-[14px] text-fog">{doneCount}/3</span>}
       </div>
       <ol className="mt-3 divide-y divide-line border-y border-line">
@@ -216,16 +273,16 @@ function Checklist({ me, signedIn, d }: { me: QuarterMe | null; signedIn: boolea
 // ---------------------------------------------------------------- правила делёжки и переноса
 function Rules({ d }: { d: QuarterDraw }) {
   const rows: ReactNode[] = [
-    tr('<0>Делёж:</0> 0 ошибок — {w0} доли, 1 ошибка — {w1} доля. Доля игрока = фонд × его доли / все доли претендентов.', { w0: d.weight_zero, w1: d.weight_one }, [<b className="text-white" />]),
-    tr('<0>Учёт:</0> лучший результат за квартал после «Защиты от 1 ошибки», только турниры с активной подпиской.', {}, [<b className="text-white" />]),
+    tr('<0>Делёж:</0> 0 ошибок — {w0}, 1 ошибка — {w1}. Доля игрока = фонд × его доли / все доли претендентов.', { w0: sharesText(d.weight_zero), w1: sharesText(d.weight_one) }, [<b className="text-white" />]),
+    tr('<0>Учёт:</0> лучший результат за квартал после «Защиты от 1 ошибки», только турниры, на первый дедлайн которых подписка была активна.', {}, [<b className="text-white" />]),
     d.carry_unclaimed
       ? tr('<0>Нет претендентов:</0> весь фонд переходит в следующий квартал, остаток от округления — туда же. Выплаты никогда не превышают фонд.', {}, [<b className="text-white" />])
-      : tr('<0>Нет претендентов:</0> фонд квартала не разыгрывается. Выплаты никогда не превышают фонд.', {}, [<b className="text-white" />]),
+      : tr('<0>Нет претендентов:</0> фонд квартала никому не достаётся и не переносится. Выплаты никогда не превышают фонд.', {}, [<b className="text-white" />]),
     tr('<0>Выплата:</0> доли зачисляются на баланс сервером один раз после финала — видно в истории начислений.', {}, [<b className="text-white" />]),
   ];
   return (
     <section>
-      <h2 className="font-display text-[20px] leading-tight text-white lg:text-[24px]">{tt('Правила розыгрыша')}</h2>
+      <h2 className="font-display text-[20px] leading-tight text-white lg:text-[24px]">{tt('Правила Кубка')}</h2>
       <ul className="mt-3 space-y-3 text-[14px] leading-relaxed text-fog">
         {rows.map((r, i) => (
           <li key={i}>{r}</li>
@@ -235,18 +292,22 @@ function Rules({ d }: { d: QuarterDraw }) {
   );
 }
 
-function LastDraw({ last }: { last: QuarterInfo['last'] }) {
+function LastDraw({ last, award }: { last: QuarterInfo['last']; award: number | null }) {
   if (!last) return null;
+  const n = last.winners;
   return (
     <section className="mt-6 flex items-center gap-4 border-t border-line pt-5">
       <Trophy className="h-10 w-10 shrink-0 text-gold" />
       <div className="min-w-0 text-[14px] leading-snug text-fog">
-        <h3 className="font-semibold tracking-normal text-white">{tr('Прошлый розыгрыш · {title}', { title: last.title })}</h3>
+        <h3 className="font-semibold tracking-normal text-white">{tr('Прошлый квартал · {title}', { title: last.title })}</h3>
         <p className="mt-0.5">
-          {last.winners > 0
-            ? tr('{winners} победителей · выплачено {paid}', { winners: last.winners, paid: <b className="num text-white">{money(last.paid_cents)}</b> })
-            : tr('Победителей не было — {v} перенесено в этот квартал', { v: <b className="num text-white">{money(last.rolled_cents)}</b> })}
+          {n > 0
+            ? tr('{winners} · выплачено {paid}', { winners: plural(n, [tt('{n} победитель', { n }), tt('{n} победителя', { n }), tt('{n} победителей', { n })]), paid: <b className="num text-white">{money(last.paid_cents)}</b> })
+            : last.rolled_cents > 0
+              ? tr('Победителей не было — {v} перенесено в следующий квартал', { v: <b className="num text-white">{money(last.rolled_cents)}</b> })
+              : tt('Победителей не было, фонд не переносился.')}
         </p>
+        {!!award && <p className="mt-0.5 text-emerald">{tr('Ваша доля — <0>{v}</0>, деньги на балансе.', { v: money(award) }, [<b className="num" />])}</p>}
       </div>
     </section>
   );

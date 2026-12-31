@@ -1,18 +1,20 @@
 import { t as tt } from '../i18n';
+import { plural } from './format';
 import type { PlanLevel, SubscriptionState } from './types';
 
 /**
  * Единый конфиг тарифов на клиенте.
  * Источник правды — сервер: цены и периоды — таблица subscription_plans (админка → «Клубная подписка» → «Тарифы»),
- * лимиты — club_settings.pro_insurance_per_season / base_max_leagues. Здесь — значения по умолчанию
- * для отображения до загрузки и подписи. Все права проверяются на сервере (RPC миграции 0016).
+ * лимиты — club_settings.pro_insurance_per_season / base_max_leagues (usePlanLimits). Здесь — значения по умолчанию,
+ * пока настройки не пришли, и подписи. Все права проверяются на сервере (RPC миграции 0016).
  */
-export const PLAN_LIMITS = {
+export interface PlanLimits {
   /** страховок пика за сезон на Pro */
-  insuranceLimit: 1,
+  insuranceLimit: number;
   /** приватных лиг на Base; на Pro — без лимита */
-  baseMaxLeagues: 1,
-} as const;
+  baseMaxLeagues: number;
+}
+export const PLAN_LIMITS: PlanLimits = { insuranceLimit: 1, baseMaxLeagues: 1 };
 
 /** Коды тарифов в subscription_plans */
 export const PLAN_CODES = { base: 'club-monthly', pro: 'club-pro' } as const;
@@ -25,23 +27,31 @@ export const PLAN_LABEL: Record<PlanLevel, () => string> = {
 
 export type ProFeatureKey = 'insurance' | 'analytics' | 'leagues' | 'leaderboard' | 'support';
 
+/** «2 приватные лиги» */
+export const leagueCount = (n: number) => `${n} ${plural(n, [tt('приватная лига'), tt('приватные лиги'), tt('приватных лиг')])}`;
+const swapCount = (n: number) => `${n} ${plural(n, [tt('замена'), tt('замены'), tt('замен')])}`;
+
+/** Что и когда меняет страховка — ровно то, что проверяет сервер (_insurance_guard и _insurance_time, миграция 0025) */
+export const insuranceRule = () =>
+  tt('После закрытия приёма поменяйте корзины двух команд своего прогноза или победителя пары плей-офф — до начала их матчей. В групповом этапе не действует.');
+
 /** Пять механик Pro с деталями для витрины тарифа: что даёт Base и что даёт Pro */
-export function proFeatureCards(): { key: ProFeatureKey; title: string; detail: string; base: string; pro: string }[] {
+export function proFeatureCards(l: PlanLimits = PLAN_LIMITS): { key: ProFeatureKey; title: string; detail: string; base: string; pro: string }[] {
   return [
-    { key: 'insurance', title: tt('Страховка пика'), detail: tt('Замените неудачный пик после lock, пока судьба команды не решена.'), base: '—', pro: tt('{n} / сезон', { n: PLAN_LIMITS.insuranceLimit }) },
-    { key: 'analytics', title: tt('Аналитика Pro'), detail: tt('Форма команд и куда ставят комьюнити и топ-100 сезона.'), base: '—', pro: tt('Топ-100') },
-    { key: 'leagues', title: tt('Приватные лиги'), detail: tt('Свои лиги с друзьями: открытые или по коду, своя система очков.'), base: String(PLAN_LIMITS.baseMaxLeagues), pro: '∞' },
+    { key: 'insurance', title: tt('Страховка пика'), detail: insuranceRule(), base: '—', pro: tt('{n} / сезон', { n: l.insuranceLimit }) },
+    { key: 'analytics', title: tt('Аналитика Pro'), detail: tt('Форма команд и куда ставят комьюнити и топ-100 сезона.'), base: '—', pro: tt('есть') },
+    { key: 'leagues', title: tt('Приватные лиги'), detail: tt('Свои лиги с друзьями по коду. На Pro места можно считать по очкам, точности или идеальным сеткам.'), base: String(l.baseMaxLeagues), pro: '∞' },
     { key: 'leaderboard', title: tt('Лидерборд Pro'), detail: tt('Закрытая таблица сезона только для игроков Pro.'), base: tt('топ-3'), pro: tt('вся таблица') },
     { key: 'support', title: tt('Статус и поддержка'), detail: tt('Бейдж PRO в рейтингах и лигах, ответы поддержки — первыми.'), base: '—', pro: tt('приоритет') },
   ];
 }
 
 /** Пять механик Pro — для карточки тарифа и тизеров */
-export function proFeatures(): string[] {
+export function proFeatures(l: PlanLimits = PLAN_LIMITS): string[] {
   return [
-    tt('Страховка пика: 1 замена неудачного пика за сезон'),
+    tt('Страховка пика: {swaps} за сезон, до начала матча', { swaps: swapCount(l.insuranceLimit) }),
     tt('Аналитика Pro: форма команд и пики комьюнити vs топ-100'),
-    tt('Приватные лиги без лимита и со своими правилами'),
+    tt('Приватные лиги без лимита, места — по очкам, точности или идеальным сеткам'),
     tt('Закрытый лидерборд Pro'),
     tt('Бейдж PRO и приоритетная поддержка'),
   ];

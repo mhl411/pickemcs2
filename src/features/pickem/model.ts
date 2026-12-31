@@ -1,5 +1,23 @@
-import type { PlayoffMatch, PlayoffPick, SwissBucket, SwissPick } from '../../lib/types';
+import type { MyEntry, PlayoffMatch, PlayoffPick, Stage, SwissBucket, SwissPick, TournamentBundle } from '../../lib/types';
 import { SWISS_BUCKETS } from '../../lib/constants';
+import { stagePhase, type StagePhase } from '../../lib/stage-phase';
+
+type Lineup = Pick<TournamentBundle, 'stageTeams' | 'matches'>;
+export const rosterIds = (b: Lineup, st: Stage) => new Set(b.stageTeams.filter((x) => x.stage_id === st.id).map((x) => x.team_id));
+export const stageMatches = (b: Lineup, st: Stage) => b.matches.filter((m) => m.stage_id === st.id);
+/** Участники известны полностью: без этого сервер прогнозы не примет (зеркало public.stage_ready) */
+export function rosterReady(b: Lineup, st: Stage): boolean {
+  if (st.kind === 'swiss') return rosterIds(b, st).size === st.team_count;
+  const first = stageMatches(b, st).filter((m) => m.round === 1);
+  return first.length > 0 && first.every((m) => m.team_a && m.team_b);
+}
+
+/** paused — этап открыт, но состав неполный: администратор меняет команду */
+export type StageState = StagePhase | 'paused';
+export function stageState(b: Lineup, st: Stage): StageState {
+  const phase = stagePhase(st);
+  return phase === 'open' && !rosterReady(b, st) ? 'paused' : phase;
+}
 
 export type SwissSlots = Record<SwissBucket, (string | null)[]>;
 export interface SlotRef {
@@ -34,6 +52,9 @@ export function slotsFromPicks(picks: SwissPick[], c: SlotConfig = DEFAULT_CFG):
 export function slotsToPayload(s: SwissSlots): { team_id: string; bucket: SwissBucket }[] {
   return SWISS_BUCKETS.flatMap(({ key }) => s[key].filter((x): x is string => !!x).map((team_id) => ({ team_id, bucket: key })));
 }
+
+/** Подпись выбора: одинаковый прогноз — одинаковая строка, порядок внутри корзины не важен */
+export const swissSign = (s: SwissSlots) => slotsToPayload(s).map((p) => `${p.bucket}:${p.team_id}`).sort().join();
 
 export function findTeam(s: SwissSlots, teamId: string): SlotRef | null {
   for (const { key } of SWISS_BUCKETS) {
@@ -76,7 +97,10 @@ export function placeTeam(s: SwissSlots, teamId: string, bucket: SwissBucket, in
 
 // ------------------------------------------------------------------ плей-офф
 
-export type PlayoffPicks = Record<string, string>;
+/** Матч → победитель или бонусный вопрос → ответ */
+export type Picks = Record<string, string>;
+export type PlayoffPicks = Picks;
+export const picksSign = (p: Picks) => Object.entries(p).map(([k, v]) => `${k}:${v}`).sort().join();
 
 export function picksFromList(list: PlayoffPick[]): PlayoffPicks {
   return Object.fromEntries(list.map((p) => [p.match_id, p.team_id]));
@@ -93,21 +117,38 @@ export function matchTeams(matches: PlayoffMatch[], picks: PlayoffPicks, m: Play
   return [picks[feeders[0]?.id] ?? null, picks[feeders[1]?.id] ?? null];
 }
 
+/**
+ * Убрать исходы, которых уже не может быть: команду сняли с пары или она не дошла до этого раунда.
+ * gone — команды, которых больше нет в парах первого раунда.
+ */
+export function prunePicks(matches: PlayoffMatch[], picks: PlayoffPicks): { value: PlayoffPicks; gone: string[] } {
+  const value: PlayoffPicks = {};
+  const gone: string[] = [];
+  for (const m of [...matches].sort((a, b) => a.round - b.round)) {
+    const pick = picks[m.id];
+    if (!pick) continue;
+    if (matchTeams(matches, value, m).includes(pick)) value[m.id] = pick;
+    else if (m.round === 1) gone.push(pick);
+  }
+  return { value, gone };
+}
+
+/** В прогнозе есть команда, которой нет в составе этапа: между ответами о турнире и о прогнозе её заменили */
+export function hasStranger(b: Lineup, e: Pick<MyEntry, 'swiss' | 'playoffs'>): boolean {
+  if (e.swiss.some((p) => !b.stageTeams.some((x) => x.stage_id === p.stage_id && x.team_id === p.team_id))) return true;
+  return e.playoffs.some((p) => {
+    const st = b.matches.find((m) => m.id === p.match_id)?.stage_id;
+    return !b.matches.some((m) => m.stage_id === st && (m.team_a === p.team_id || m.team_b === p.team_id));
+  });
+}
+
 /** Выбрать победителя и каскадно сбросить ставшие недействительными исходы дальше по сетке */
 export function setWinner(matches: PlayoffMatch[], picks: PlayoffPicks, matchId: string, teamId: string | null): PlayoffPicks {
   const n = { ...picks };
   if (teamId) n[matchId] = teamId;
   else delete n[matchId];
-  const rounds = [...new Set(matches.map((m) => m.round))].filter((x) => x > 1).sort((a, b) => a - b);
-  for (const round of rounds) {
-    for (const m of matches.filter((x) => x.round === round)) {
-      const [a, b] = matchTeams(matches, n, m);
-      if (n[m.id] && n[m.id] !== a && n[m.id] !== b) delete n[m.id];
-    }
-  }
-  return n;
+  return prunePicks(matches, n).value;
 }
-
 export function bucketOfSlotId(id: string): SlotRef | null {
   const [kind, bucket, index] = id.split('|');
   if (kind !== 'slot') return null;

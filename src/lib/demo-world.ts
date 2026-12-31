@@ -1,8 +1,10 @@
 /**
  * Генерация демо-турниров для локального режима: структура по формату (зеркало серверного
- * _tournament_bootstrap) и детерминированная симуляция швейцарки/плей-офф для «сыгранного» Major.
+ * _tournament_bootstrap), посев следующего этапа (зеркало _stage_advanced и _bracket_order)
+ * и детерминированная симуляция швейцарки/плей-офф для «сыгранного» Major.
  */
-import type { PlayoffMatch, PlayoffPick, ResultBucket, Stage, StageStatus, SwissMatch, SwissPick, SwissResult, Tournament, TournamentBundle } from './types';
+import type { PlayoffMatch, PlayoffPick, ResultBucket, Stage, StageStatus, StageTeam, SwissMatch, SwissPick, SwissResult, Tournament, TournamentBundle } from './types';
+import type { TeamRecord } from '../features/pickem/live';
 import { uuid } from './format';
 
 const DAY = 86_400_000;
@@ -14,6 +16,7 @@ export function roundsFor(size: number): number {
 /** Этапы и пустая сетка плей-офф по формату турнира */
 export function createStructure(t: Tournament, status: StageStatus): { stages: Stage[]; matches: PlayoffMatch[] } {
   const start = Date.parse(t.starts_at);
+  const size = t.playoff_size;
   const base = { tournament_id: t.id, status, team_count: 16, slots_30: 2, slots_adv: 6, slots_03: 2 };
   const stages: Stage[] = [];
   if (t.format === 'major') {
@@ -21,19 +24,94 @@ export function createStructure(t: Tournament, status: StageStatus): { stages: S
       stages.push({ ...base, id: uuid(), ord: i + 1, kind: 'swiss', variant: 'swiss', name: `Stage ${i + 1}`, lock_at: new Date(start + i * 3 * DAY).toISOString() });
     }
   } else if (t.format === 'swiss_playoffs') {
-    stages.push({ ...base, id: uuid(), ord: 1, kind: 'swiss', variant: 'swiss', name: 'Swiss Stage', lock_at: t.starts_at });
+    // из швейцарки до 3 побед проходит ровно половина: 4 ← 8 команд (1/3/1), 8 ← 16 (2/6/2), 16 ← 32 (4/12/4)
+    stages.push({ ...base, id: uuid(), ord: 1, kind: 'swiss', variant: 'swiss', name: 'Swiss Stage', lock_at: t.starts_at, team_count: size * 2, slots_30: size / 4, slots_adv: size - size / 4, slots_03: size / 4 });
   } else if (t.format === 'groups_playoffs') {
-    stages.push({ ...base, id: uuid(), ord: 1, kind: 'swiss', variant: 'groups', name: 'Group Stage', lock_at: t.starts_at, slots_30: 0, slots_adv: t.playoff_size, slots_03: 0 });
+    stages.push({ ...base, id: uuid(), ord: 1, kind: 'swiss', variant: 'groups', name: 'Group Stage', lock_at: t.starts_at, team_count: Math.max(16, size * 2), slots_30: 0, slots_adv: size, slots_03: 0 });
   }
   const po: Stage = { ...base, id: uuid(), ord: stages.length + 1, kind: 'playoffs', variant: 'swiss', name: 'Playoffs', lock_at: new Date(start + stages.length * 3 * DAY).toISOString() };
   stages.push(po);
   const matches: PlayoffMatch[] = [];
-  for (let r = 1; r <= roundsFor(t.playoff_size); r++) {
-    for (let k = 1; k <= t.playoff_size >> r; k++) {
-      matches.push({ id: uuid(), stage_id: po.id, round: r, slot: k, team_a: null, team_b: null, winner: null, score_a: null, score_b: null });
+  for (let r = 1; r <= roundsFor(size); r++) {
+    for (let k = 1; k <= size >> r; k++) {
+      matches.push({ id: uuid(), stage_id: po.id, round: r, slot: k, team_a: null, team_b: null, winner: null, score_a: null, score_b: null, starts_at: null });
     }
   }
   return { stages, matches };
+}
+
+/** Корзина команды по её матчам: 3 победы — проход, 3 поражения — вылет; null — судьба ещё не решена */
+export function recordBucket(r: TeamRecord | undefined): ResultBucket | null {
+  if (!r) return null;
+  if (r.w >= 3) return r.l ? 'advance' : '3-0';
+  return r.l >= 3 ? (r.w ? 'eliminated' : '0-3') : null;
+}
+
+export interface Advanced {
+  id: string;
+  /** группа и место в ней; null — швейцарка или группа неизвестна */
+  grp: string | null;
+  place: number;
+}
+
+/**
+ * Прошедшие команды по порядку мест (зеркало _stage_advanced).
+ * Швейцарка: 3-0 выше 3-1 и 3-2, затем сложность соперников, затем посев. Группы: победы, поражения, разница карт, посев.
+ */
+export function stageAdvanced(b: Pick<TournamentBundle, 'stageTeams' | 'swissResults' | 'swissMatches'>, st: Stage): Advanced[] {
+  const rec = new Map<string, TeamRecord & { diff: number; pools: Set<string>; opps: string[] }>();
+  const of = (id: string) => rec.get(id) ?? { w: 0, l: 0, diff: 0, pools: new Set<string>(), opps: [] };
+  for (const m of b.swissMatches) {
+    if (m.stage_id !== st.id || !m.winner) continue;
+    const diff = m.score_a == null || m.score_b == null ? 0 : m.score_a - m.score_b;
+    for (const [id, opp, d] of [[m.team_a, m.team_b, diff], [m.team_b, m.team_a, -diff]] as const) {
+      const r = of(id);
+      if (m.winner === id) r.w++;
+      else r.l++;
+      r.diff += d;
+      r.pools.add(m.pool);
+      r.opps.push(opp);
+      rec.set(id, r);
+    }
+  }
+  const seeds = new Map((b.stageTeams as StageTeam[]).filter((x) => x.stage_id === st.id).map((x) => [x.team_id, x.seed ?? 99]));
+  const rows = b.swissResults
+    .filter((r) => r.stage_id === st.id && (r.bucket === '3-0' || r.bucket === 'advance'))
+    .map((r) => {
+      const g = of(r.team_id);
+      return { ...g, id: r.team_id, top: Number(r.bucket === '3-0'), seed: seeds.get(r.team_id) ?? 99, hard: g.opps.reduce((n, x) => n + of(x).w - of(x).l, 0), grp: g.pools.size === 1 ? [...g.pools][0] : null };
+    });
+  // счёт сравнивается, только если матчи внесены у всех прошедших: неполные данные перепутают порядок
+  const full = rows.every((x) => x.w >= 3);
+  const bySeed = (x: (typeof rows)[number], y: (typeof rows)[number]) => x.seed - y.seed || (x.id < y.id ? -1 : 1);
+  rows.sort((x, y) => y.top - x.top || (full ? x.l - y.l || y.hard - x.hard : 0) || bySeed(x, y));
+  if (st.variant !== 'groups') return rows.map((x) => ({ id: x.id, grp: null, place: 0 }));
+  const inGroup = [...rows].sort((x, y) => y.w - x.w || x.l - y.l || y.diff - x.diff || bySeed(x, y));
+  return rows.map((x) => ({ id: x.id, grp: x.grp, place: x.grp == null ? 0 : inGroup.filter((y) => y.grp === x.grp).indexOf(x) + 1 }));
+}
+
+/** 1-й и 2-й номера могут встретиться только в финале: 1–8, 4–5 | 2–7, 3–6 */
+const SEED_SLOTS: Record<number, number[]> = { 4: [1, 2], 8: [1, 4, 2, 3], 16: [1, 8, 4, 5, 2, 7, 3, 6] };
+/** Групп × мест → пары; 24 — группа 2, место 4. Команды одной группы стоят в разных половинах сетки */
+const GROUP_SLOTS: Record<string, string> = {
+  '2x2': '11 22 21 12',
+  '2x4': '11 24 22 13 21 14 12 23',
+  '4x2': '11 22 31 42 21 12 41 32',
+  '4x4': '11 24 42 33 31 44 22 13 21 14 32 43 41 34 12 23',
+  '8x2': '11 22 31 42 51 62 71 82 21 12 41 32 61 52 81 72',
+};
+
+/** Команды по местам сетки: [пара 1, пара 1, пара 2, …]; null — группы неизвестны, пары расставляет админ (зеркало _bracket_order) */
+export function bracketOrder(variant: Stage['variant'], adv: Advanced[]): string[] | null {
+  const n = adv.length;
+  if (variant === 'groups') {
+    const groups = [...new Set(adv.map((x) => x.grp))].sort();
+    const per = n / groups.length;
+    const map = GROUP_SLOTS[`${groups.length}x${per}`];
+    if (!map || groups.includes(null) || groups.some((g) => adv.filter((x) => x.grp === g).length !== per)) return null;
+    return map.split(' ').map((x) => adv.find((a) => a.grp === groups[Number(x[0]) - 1] && a.place === Number(x[1]))!.id);
+  }
+  return SEED_SLOTS[n]?.flatMap((k) => [adv[k - 1].id, adv[n - k].id]) ?? adv.map((x) => x.id);
 }
 
 /** Детерминированный ГПСЧ, чтобы демо выглядело одинаково при каждом сбросе */
@@ -55,18 +133,11 @@ function seriesRounds(aWins: boolean, loserMaps: number, k: number): { rounds_a:
   return aWins ? { rounds_a: win, rounds_b: lose } : { rounds_a: lose, rounds_b: win };
 }
 
-export interface SwissSim {
-  matches: SwissMatch[];
-  results: SwissResult[];
-  /** прошедшие дальше, отсортированные по силе записи (3-0 первыми) */
-  advanced: string[];
-}
-
 /**
  * Симуляция швейцарки на 16 команд до 3 побед/3 поражений.
  * strength: меньше — сильнее. Матчи на вылет/проход — Bo3 (счёт 2:x), остальные — Bo1 (13:x).
  */
-export function simulateSwiss(stageId: string, teamIds: string[], strength: (id: string) => number, seed: number): SwissSim {
+export function simulateSwiss(stageId: string, teamIds: string[], strength: (id: string) => number, seed: number): { matches: SwissMatch[]; results: SwissResult[] } {
   const rand = rng(seed);
   const rec = new Map(teamIds.map((id) => [id, { w: 0, l: 0 }]));
   const matches: SwissMatch[] = [];
@@ -103,86 +174,60 @@ export function simulateSwiss(stageId: string, teamIds: string[], strength: (id:
       }
     }
   }
-  const bucket = (r: { w: number; l: number }): ResultBucket =>
-    r.w >= 3 && r.l === 0 ? '3-0' : r.w >= 3 ? 'advance' : r.w === 0 ? '0-3' : 'eliminated';
-  const results = teamIds.map((id) => ({ stage_id: stageId, team_id: id, bucket: bucket(rec.get(id)!) }));
-  const advanced = teamIds
-    .filter((id) => rec.get(id)!.w >= 3)
-    .sort((x, y) => rec.get(x)!.l - rec.get(y)!.l || strength(x) - strength(y));
-  return { matches, results, advanced };
+  return { matches, results: teamIds.map((id) => ({ stage_id: stageId, team_id: id, bucket: recordBucket(rec.get(id))! })) };
 }
 
-/** Прогноз «по силе», с намеренными ошибками — чтобы показать попадания и промахи */
+/** Прогноз «по силе», с намеренными ошибками — чтобы показать попадания и промахи. Состав ещё не полный — прогноза нет */
 export function demoSwissPicks(stageId: string, teamIds: string[], strength: (id: string) => number, cfg: Stage): SwissPick[] {
+  if (teamIds.length < Math.max(4, cfg.slots_30 + cfg.slots_adv + cfg.slots_03)) return [];
   const sorted = [...teamIds].sort((a, b) => strength(a) - strength(b));
   // небольшая «интуиция» игрока: переставляем пару соседей
   [sorted[1], sorted[3]] = [sorted[3], sorted[1]];
-  const picks: SwissPick[] = [];
-  sorted.slice(0, cfg.slots_30).forEach((team_id) => picks.push({ stage_id: stageId, team_id, bucket: '3-0' }));
-  sorted.slice(cfg.slots_30, cfg.slots_30 + cfg.slots_adv).forEach((team_id) => picks.push({ stage_id: stageId, team_id, bucket: 'advance' }));
-  sorted.slice(-cfg.slots_03).forEach((team_id) => picks.push({ stage_id: stageId, team_id, bucket: '0-3' }));
-  return picks;
+  return [
+    ...sorted.slice(0, cfg.slots_30).map((team_id) => ({ stage_id: stageId, team_id, bucket: '3-0' as const })),
+    ...sorted.slice(cfg.slots_30, cfg.slots_30 + cfg.slots_adv).map((team_id) => ({ stage_id: stageId, team_id, bucket: 'advance' as const })),
+    // не slice(-slots_03): при нуле он вернул бы весь список
+    ...sorted.slice(sorted.length - cfg.slots_03).map((team_id) => ({ stage_id: stageId, team_id, bucket: '0-3' as const })),
+  ];
 }
 
-/** Сыгранный плей-офф: Bo3, сильнейший чаще выигрывает; возвращает прогноз игрока «по силе» */
-export function playPlayoffs(matches: PlayoffMatch[], seeds: string[], strength: (id: string) => number, seed: number): PlayoffPick[] {
+const feeders = (matches: PlayoffMatch[], m: PlayoffMatch) => matches.filter((x) => x.stage_id === m.stage_id && x.round === m.round - 1 && Math.ceil(x.slot / 2) === m.slot).sort((x, y) => x.slot - y.slot);
+const inOrder = (x: PlayoffMatch, y: PlayoffMatch) => x.round - y.round || x.slot - y.slot;
+
+/** Сыгранный плей-офф: Bo3, сильнейший чаще выигрывает; order — команды по местам сетки. Возвращает прогноз игрока «по силе» */
+export function playPlayoffs(matches: PlayoffMatch[], order: string[], strength: (id: string) => number, seed: number): PlayoffPick[] {
   const rand = rng(seed);
-  const rounds = Math.max(...matches.map((m) => m.round));
-  const first = matches.filter((m) => m.round === 1).sort((a, b) => a.slot - b.slot);
-  const n = first.length * 2;
-  // классический посев: 1–8, 4–5, 2–7, 3–6
-  const order = n === 8 ? [[0, 7], [3, 4], [1, 6], [2, 5]] : first.map((_, i) => [i, n - 1 - i]);
-  first.forEach((m, i) => {
-    m.team_a = seeds[order[i][0]] ?? null;
-    m.team_b = seeds[order[i][1]] ?? null;
-  });
-  const picks: PlayoffPick[] = [];
-  const pickMap = new Map<string, string>();
-  for (let r = 1; r <= rounds; r++) {
-    for (const m of matches.filter((x) => x.round === r).sort((a, b) => a.slot - b.slot)) {
-      if (r > 1) {
-        const feeders = matches.filter((x) => x.round === r - 1 && Math.ceil(x.slot / 2) === m.slot).sort((a, b) => a.slot - b.slot);
-        m.team_a = feeders[0].winner;
-        m.team_b = feeders[1].winner;
-      }
-      const a = m.team_a!;
-      const b = m.team_b!;
-      const aWins = rand() < 0.5 + Math.max(-0.3, Math.min(0.3, (strength(b) - strength(a)) / 30));
-      m.winner = aWins ? a : b;
-      const lose = rand() < 0.5 ? 0 : 1;
-      m.score_a = aWins ? 2 : lose;
-      m.score_b = aWins ? lose : 2;
-      // прогноз игрока: сильнейший из пары в его собственной сетке
-      const [pa, pb] =
-        r === 1
-          ? [a, b]
-          : (() => {
-              const f = matches.filter((x) => x.round === r - 1 && Math.ceil(x.slot / 2) === m.slot).sort((x, y) => x.slot - y.slot);
-              return [pickMap.get(f[0].id)!, pickMap.get(f[1].id)!];
-            })();
-      const pick = strength(pa) <= strength(pb) ? pa : pb;
-      pickMap.set(m.id, pick);
-      picks.push({ match_id: m.id, team_id: pick });
-    }
+  const picked = new Map<string, string>();
+  for (const m of [...matches].sort(inOrder)) {
+    const from = feeders(matches, m);
+    [m.team_a, m.team_b] = m.round === 1 ? [order[2 * m.slot - 2], order[2 * m.slot - 1]] : [from[0].winner, from[1].winner];
+    const a = m.team_a!;
+    const b = m.team_b!;
+    const aWins = rand() < 0.5 + Math.max(-0.3, Math.min(0.3, (strength(b) - strength(a)) / 30));
+    const lose = rand() < 0.5 ? 0 : 1;
+    Object.assign(m, { winner: aWins ? a : b, score_a: aWins ? 2 : lose, score_b: aWins ? lose : 2 });
+    // прогноз игрока: сильнейший из пары в его собственной сетке
+    const [pa, pb] = m.round === 1 ? [a, b] : from.map((x) => picked.get(x.id)!);
+    picked.set(m.id, strength(pa) <= strength(pb) ? pa : pb);
   }
-  return picks;
+  return [...picked].map(([match_id, team_id]) => ({ match_id, team_id }));
 }
 
-/** Прогноз игрока витрины на закрытые этапы: «по силе» с собственным разбросом, одинаковый при каждом открытии */
+/** Прогноз игрока витрины на начатые этапы: «по силе» с собственным разбросом, одинаковый при каждом открытии */
 export function rivalPicks(b: TournamentBundle, stages: Stage[], strength: (id: string) => number, seed: number): { swiss: SwissPick[]; playoffs: PlayoffPick[] } {
-  const rand = rng(1009 * (seed + 1));
   const swiss: SwissPick[] = [];
   const playoffs: PlayoffPick[] = [];
   for (const st of stages) {
+    // свой разброс у каждого этапа: прогноз не меняется, когда открываются следующие
+    const rand = rng(1009 * (seed + 1) + 7919 * st.ord);
     if (st.kind === 'swiss') {
       const own = new Map(b.stageTeams.filter((x) => x.stage_id === st.id).map((x) => [x.team_id, strength(x.team_id) + rand() * 9]));
       swiss.push(...demoSwissPicks(st.id, [...own.keys()], (id) => own.get(id)!, st));
       continue;
     }
     const picked = new Map<string, string>();
-    for (const m of b.matches.filter((x) => x.stage_id === st.id).sort((x, y) => x.round - y.round || x.slot - y.slot)) {
-      const from = b.matches.filter((x) => x.stage_id === st.id && x.round === m.round - 1 && Math.ceil(x.slot / 2) === m.slot).sort((x, y) => x.slot - y.slot);
-      const [a, z] = m.round === 1 ? [m.team_a, m.team_b] : from.map((x) => picked.get(x.id) ?? null);
+    for (const m of b.matches.filter((x) => x.stage_id === st.id).sort(inOrder)) {
+      const [a, z] = m.round === 1 ? [m.team_a, m.team_b] : feeders(b.matches, m).map((x) => picked.get(x.id) ?? null);
       if (!a || !z) continue;
       const pick = strength(a) + rand() * 6 <= strength(z) + rand() * 6 ? a : z;
       picked.set(m.id, pick);

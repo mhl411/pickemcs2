@@ -5,12 +5,15 @@ import { api } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { useAsync } from '../../hooks/useAsync';
 import { useSubscription } from '../../hooks/useSubscription';
-import { Button, Field, Loader, Modal, Panel, Toggle } from '../../components/ui';
+import { Button, Field, Loaded, Modal, Panel } from '../../components/ui';
 import { Avatar, TierIcon } from '../../components/club';
-import { ProBadge, ProLock } from '../../components/pro';
-import { num } from '../../lib/format';
-import { PLAN_LIMITS } from '../../lib/plans';
-import type { League, LeagueScoring } from '../../lib/types';
+import { ProBadge, ProLock, usePlanPending } from '../../components/pro';
+import { num, plural } from '../../lib/format';
+import { rememberNext } from '../../lib/next';
+import { leagueCount } from '../../lib/plans';
+import type { League, LeagueScoring, ProLeaderboard } from '../../lib/types';
+import { placeText, tiedAt } from './places';
+import { usePlanLimits } from './usePlanLimits';
 import { t as tt } from '../../i18n';
 
 export type SeasonView = 'all' | 'pro' | 'leagues';
@@ -31,7 +34,7 @@ export function SeasonViewSwitch({ value, onChange }: { value: SeasonView; onCha
           aria-selected={value === it.key}
           onClick={() => onChange(it.key)}
           className={clsx(
-            'press h-9 truncate whitespace-nowrap rounded-sm px-2 text-[13px] font-semibold',
+            'press h-9 truncate whitespace-nowrap rounded-sm px-1 text-[13px] font-semibold sm:px-2',
             value === it.key ? 'bg-steel text-white' : 'text-mute hover:text-fog',
           )}
         >
@@ -47,13 +50,23 @@ export function SeasonViewSwitch({ value, onChange }: { value: SeasonView; onCha
 export function ProBoard({ seasonId, compact }: { seasonId: string; compact?: boolean }) {
   const { session } = useApp();
   const { hasProAccess } = useSubscription();
-  const board = useAsync(() => api.proLeaderboard(seasonId), [seasonId, hasProAccess]);
-  if (!board.data) return <Loader />;
-  const { rows, preview, prize_note, me } = board.data;
+  const board = useAsync(() => api.proLeaderboard(seasonId), [seasonId, session?.userId, hasProAccess]);
+  return (
+    <Loaded of={board} title={tt('Таблица не загрузилась')}>
+      {(b) => <ProTable board={b} compact={compact} />}
+    </Loaded>
+  );
+}
+
+function ProTable({ board: { rows, preview, prize_note, me }, compact }: { board: ProLeaderboard; compact?: boolean }) {
+  const { session } = useApp();
+  // превью отдаёт три строки, полная таблица — сто
+  const tied = tiedAt(rows, preview ? 3 : 100);
+  const cols = 'grid grid-cols-[32px_minmax(0,1fr)_auto_52px] gap-2 px-3 py-1.5 sm:grid-cols-[44px_minmax(0,1fr)_64px_64px]';
 
   const table = (
     <div className="overflow-hidden rounded border border-line bg-carbon">
-      <div className="grid grid-cols-[32px_minmax(0,1fr)_64px_64px] gap-2 border-b border-line bg-ink px-3 py-1.5 text-[12px] text-mute">
+      <div className={clsx(cols, 'border-b border-line bg-ink text-[12px] text-mute')}>
         <span>#</span>
         <span>{tt('Прогнозист')}</span>
         <span className="text-end">{tt('Точность')}</span>
@@ -63,10 +76,10 @@ export function ProBoard({ seasonId, compact }: { seasonId: string; compact?: bo
         <div className="p-4 text-center text-[13px] text-mute">{tt('Игроки Pro появятся в таблице после расчёта турниров сезона.')}</div>
       ) : (
         rows.map((r) => (
-          <div key={r.user_id} className={clsx('grid grid-cols-[32px_minmax(0,1fr)_64px_64px] items-center gap-2 border-b border-line/50 px-3 py-1.5 text-[13px] last:border-0', session?.userId === r.user_id && 'bg-emerald/10')}>
-            <span className="num font-bold text-fog">{r.rank}</span>
+          <div key={r.user_id} className={clsx(cols, 'items-center border-b border-line/50 text-[13px] last:border-0', session?.userId === r.user_id && 'bg-emerald/10')}>
+            <span className="num whitespace-nowrap font-bold text-fog">{placeText(r.rank, tied(r.rank))}</span>
             <span className="flex min-w-0 items-center gap-2">
-              {!compact && <Avatar name={r.username} gold={r.gold_frame} size={24} />}
+              {!compact && <span className="max-sm:hidden"><Avatar name={r.username} gold={r.gold_frame} size={24} /></span>}
               <span className="truncate font-semibold text-white">{r.username}</span>
               <ProBadge />
               {r.tier && <TierIcon tier={r.tier} className="h-3.5 w-3.5 shrink-0" />}
@@ -96,7 +109,7 @@ export function ProBoard({ seasonId, compact }: { seasonId: string; compact?: bo
         <span className="text-[13px] text-fog">
           {me ? (
             <>
-              {tt('Ваше место:')} <b className="num text-white">#{me.rank}</b> · <span className="num text-emerald">{tt('{p} очк.', { p: num(me.points, 1) })}</span>
+              {tt('Ваше место:')} <b className="num text-white">#{placeText(me.rank, tied(me.rank))}</b> · <span className="num text-emerald">{tt('{p} очк.', { p: num(me.points, 1) })}</span>
             </>
           ) : (
             tt('Вы появитесь в таблице после расчёта первого турнира сезона.')
@@ -116,11 +129,14 @@ const SCORING: Record<LeagueScoring, () => string> = {
   accuracy: () => tt('по точности'),
   perfect: () => tt('по идеальным сеткам'),
 };
+const memberCount = (n: number) => `${n} ${plural(n, [tt('участник'), tt('участника'), tt('участников')])}`;
 
 export function LeaguesPanel({ compact }: { compact?: boolean }) {
   const { session, toast, fail } = useApp();
   const sub = useSubscription();
-  const leagues = useAsync(() => (session ? api.myLeagues() : Promise.resolve([] as League[])), [session?.userId, sub.state?.leagues_owned]);
+  const limits = usePlanLimits();
+  const pending = usePlanPending();
+  const leagues = useAsync(() => (session ? api.myLeagues() : Promise.resolve([] as League[])), [session?.userId]);
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [code, setCode] = useState('');
@@ -129,13 +145,15 @@ export function LeaguesPanel({ compact }: { compact?: boolean }) {
   if (!session) {
     return (
       <Panel className="p-4 text-sm text-mute">
-        <Link to="/login" className="text-gold">{tt('Войдите')}</Link>, {tt('чтобы создавать приватные лиги и вступать в них по коду.')}
+        <Link to="/login" onClick={() => rememberNext('/season?view=leagues')} className="text-gold">{tt('Войдите')}</Link>, {tt('чтобы создавать приватные лиги и вступать в них по коду.')}
       </Panel>
     );
   }
 
   const owned = sub.state?.leagues_owned ?? 0;
   const max = sub.state?.max_leagues ?? 0;
+  // список и число своих лиг живут в разных запросах: после любой правки нужны оба
+  const refresh = () => Promise.all([leagues.reload(), sub.refresh()]);
 
   const join = async () => {
     setBusy(true);
@@ -143,6 +161,7 @@ export function LeaguesPanel({ compact }: { compact?: boolean }) {
       const r = await api.joinLeague(code);
       toast(tt('Вы вступили в лигу «{name}»', { name: r.name }), 'success');
       setCode('');
+      setOpen(r.id);
       await leagues.reload();
     } catch (e) {
       fail(e);
@@ -151,15 +170,11 @@ export function LeaguesPanel({ compact }: { compact?: boolean }) {
     }
   };
 
-  // проверка лимита перед созданием: Base — 1 лига, Pro — без лимита; повторно проверяет сервер
+  // проверка лимита перед созданием; повторно проверяет сервер
   const createBlock = !sub.isBaseOrPro ? (
-    <ProLock compact title={tt('Приватные лиги')} text={tt('Создавать лиги можно с Клубной подпиской: Base — 1 лига, Pro — без лимита и со своими правилами.')} />
+    <ProLock compact title={tt('Приватные лиги')} text={tt('Создавать лиги можно с подпиской. На Base — {leagues}, на Pro — без лимита, и места там можно считать по точности или идеальным сеткам.', { leagues: leagueCount(limits.baseMaxLeagues) })} />
   ) : !sub.canCreateLeague ? (
-    <ProLock
-      compact
-      title={tt('Лимит лиг на тарифе Base')}
-      text={tt('На тарифе Base доступна {n} приватная лига. Перейдите на Pro для безлимитного числа лиг и кастомных правил.', { n: max || PLAN_LIMITS.baseMaxLeagues })}
-    />
+    <ProLock compact title={tt('Лимит лиг на тарифе Base')} text={tt('На тарифе Base — {leagues}. На Pro лиг может быть сколько угодно, и места там можно считать по точности или идеальным сеткам.', { leagues: leagueCount(max) })} />
   ) : (
     <Button onClick={() => setCreating(true)}>{tt('+ Создать лигу')}</Button>
   );
@@ -170,80 +185,131 @@ export function LeaguesPanel({ compact }: { compact?: boolean }) {
         <Panel className="space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[15px] font-semibold text-white">{tt('Мои лиги')}</span>
-            <span className="num text-[12px] text-mute">{sub.hasProAccess ? tt('создано {n} · без лимита', { n: owned }) : tt('создано {n} из {max}', { n: owned, max })}</span>
+            {!pending && (sub.isBaseOrPro || owned > 0) && (
+              <span className="num text-[12px] text-mute">{sub.hasProAccess ? tt('создано {n} · без лимита', { n: owned }) : tt('создано {n} из {max}', { n: owned, max })}</span>
+            )}
           </div>
-          {createBlock}
+          {pending ?? createBlock}
         </Panel>
         <Panel className="space-y-2 p-3">
-          <span className="text-[15px] font-semibold text-white">{tt('Вступить по коду')}</span>
-          <div className="flex gap-2">
-            <input className="field h-10 flex-1 uppercase" maxLength={12} placeholder="AB12CD34" value={code} onChange={(e) => setCode(e.target.value)} aria-label={tt('Код приглашения')} />
-            <Button disabled={code.trim().length < 6} loading={busy} onClick={join}>
+          <span className="block text-[15px] font-semibold text-white">{tt('Вступить по коду')}</span>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!busy && code.trim().length >= 6) void join();
+            }}
+          >
+            <input className="field h-10 min-w-0 flex-1 uppercase" maxLength={12} placeholder="AB12CD34" value={code} onChange={(e) => setCode(e.target.value)} aria-label={tt('Код приглашения')} autoComplete="off" />
+            <Button type="submit" disabled={code.trim().length < 6} loading={busy}>
               {tt('Вступить')}
             </Button>
-          </div>
+          </form>
         </Panel>
       </div>
 
-      {!leagues.data ? (
-        <Loader />
-      ) : leagues.data.length === 0 ? (
-        <p className="text-[13px] text-mute">{tt('Вы пока не состоите ни в одной лиге.')}</p>
-      ) : (
-        <div className="space-y-1.5">
-          {leagues.data.map((l) => (
-            <div key={l.id} className="rounded-md border border-line bg-carbon-2">
-              <button type="button" onClick={() => setOpen(open === l.id ? null : l.id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-start" aria-expanded={open === l.id}>
-                <span className="font-semibold text-white">{l.name}</span>
-                <span className="text-[12px] text-mute">
-                  {l.is_private ? tt('приватная') : tt('открытая')} · {SCORING[l.scoring]()} · {tt('{n} участн.', { n: l.members })}
-                </span>
-                {l.is_owner && (
-                  <span className="ms-auto text-[12px] text-fog">
-                    {tt('код:')} <b className="num select-all text-white">{l.invite_code}</b>
-                  </span>
-                )}
-              </button>
-              {open === l.id && <Standings league={l} onLeft={() => void leagues.reload().then(() => sub.refresh())} />}
+      <Loaded of={leagues} title={tt('Лиги не загрузились')}>
+        {(list) =>
+          list.length === 0 ? (
+            <p className="text-[13px] text-mute">{tt('Вы пока не состоите ни в одной лиге.')}</p>
+          ) : (
+            <div className="space-y-1.5">
+              {list.map((l) => (
+                <div key={l.id} className="rounded-md border border-line bg-carbon-2">
+                  <button type="button" onClick={() => setOpen(open === l.id ? null : l.id)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-start" aria-expanded={open === l.id}>
+                    <span className="min-w-0 break-words font-semibold text-white">{l.name}</span>
+                    <span className="text-[12px] text-mute">
+                      {SCORING[l.scoring]()} · {memberCount(l.members)}
+                    </span>
+                    {l.is_owner && (
+                      <span className="ms-auto text-[12px] text-fog">
+                        {tt('код:')} <b className="num select-all text-white">{l.invite_code}</b>
+                      </span>
+                    )}
+                  </button>
+                  {open === l.id && <Standings league={l} onLeft={() => void refresh()} />}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          )
+        }
+      </Loaded>
 
-      <CreateLeague open={creating} onClose={() => setCreating(false)} onCreated={() => void sub.refresh()} />
+      <CreateLeague open={creating} onClose={() => setCreating(false)} onCreated={() => void refresh()} />
     </div>
   );
 }
 
 function Standings({ league, onLeft }: { league: League; onLeft: () => void }) {
   const { session, toast, fail } = useApp();
-  const st = useAsync(() => api.leagueStandings(league.id), [league.id]);
+  const st = useAsync(() => api.leagueStandings(league.id), [league.id, session?.userId], [league.members]);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
   const leave = async () => {
+    setBusy(true);
     try {
       await api.leaveLeague(league.id);
       toast(league.is_owner ? tt('Лига удалена') : tt('Вы вышли из лиги'), 'info');
+      setConfirm(false);
       onLeft();
     } catch (e) {
       fail(e);
+    } finally {
+      setBusy(false);
     }
   };
-  if (!st.data) return <Loader />;
+  // столбец перед очками — то, по чему здесь считают места; при счёте по очкам — точность для сведения
+  const perfect = league.scoring === 'perfect';
+  const cols = 'grid grid-cols-[28px_minmax(0,1fr)_72px_60px] items-center gap-2';
   return (
     <div className="border-t border-line px-3 py-2">
-      {st.data.rows.map((r) => (
-        <div key={r.user_id} className={clsx('grid grid-cols-[28px_minmax(0,1fr)_60px_60px] items-center gap-2 py-1 text-[13px]', r.user_id === session?.userId && 'text-gold')}>
-          <span className="num font-bold text-fog">{r.rank}</span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-white">{r.username}</span>
-            {r.is_pro && <ProBadge />}
-          </span>
-          <span className="num text-end text-fog">{r.accuracy_pct != null ? `${num(r.accuracy_pct, 1)}%` : '—'}</span>
-          <span className="num text-end font-bold text-white">{num(r.points, 1)}</span>
-        </div>
-      ))}
-      <button type="button" onClick={leave} className="mt-1.5 text-[12px] text-mute underline-offset-2 hover:text-ruby hover:underline">
+      <Loaded of={st} title={tt('Таблица лиги не загрузилась')}>
+        {({ rows }) => {
+          const tied = tiedAt(rows, Infinity);
+          return (
+            <>
+              <div className={clsx(cols, 'pb-1 text-[12px] text-mute')}>
+                <span>#</span>
+                <span>{tt('Прогнозист')}</span>
+                <span className="text-end">{perfect ? tt('Идеальных') : tt('Точность')}</span>
+                <span className="text-end">{tt('Очки')}</span>
+              </div>
+              {rows.map((r) => (
+                <div key={r.user_id} className={clsx(cols, 'py-1 text-[13px]', r.user_id === session?.userId && 'text-gold')}>
+                  <span className="num whitespace-nowrap font-bold text-fog">{placeText(r.rank, tied(r.rank))}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-white">{r.username}</span>
+                    {r.is_pro && <ProBadge />}
+                  </span>
+                  <span className={clsx('num text-end', league.scoring === 'points' ? 'text-fog' : 'font-bold text-white')}>{perfect ? r.perfect : r.accuracy_pct != null ? `${num(r.accuracy_pct, 1)}%` : '—'}</span>
+                  <span className={clsx('num text-end', league.scoring === 'points' ? 'font-bold text-white' : 'text-fog')}>{num(r.points, 1)}</span>
+                </div>
+              ))}
+            </>
+          );
+        }}
+      </Loaded>
+      <button type="button" onClick={() => setConfirm(true)} className="press mt-1.5 min-h-10 text-[12px] text-mute underline-offset-2 hover:text-ruby hover:underline">
         {league.is_owner ? tt('Удалить лигу') : tt('Выйти из лиги')}
       </button>
+
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={league.is_owner ? tt('Удалить лигу «{name}»?', { name: league.name }) : tt('Выйти из лиги «{name}»?', { name: league.name })}>
+        <p className="text-sm leading-relaxed text-fog">
+          {!league.is_owner
+            ? tt('Вернуться можно будет только по коду приглашения.')
+            : league.members > 1
+              ? tt('Сейчас в ней {members}. Лига исчезнет у всех, вернуть её нельзя.', { members: memberCount(league.members) })
+              : tt('Вернуть её нельзя.')}
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirm(false)}>
+            {tt('Отмена')}
+          </Button>
+          <Button variant="danger" loading={busy} onClick={leave}>
+            {league.is_owner ? tt('Удалить') : tt('Выйти из лиги')}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -252,15 +318,16 @@ function CreateLeague({ open, onClose, onCreated }: { open: boolean; onClose: ()
   const { toast, fail } = useApp();
   const { hasProAccess } = useSubscription();
   const [name, setName] = useState('');
-  const [priv, setPriv] = useState(true);
   const [scoring, setScoring] = useState<LeagueScoring>('points');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await api.createLeague(name, hasProAccess ? priv : true, hasProAccess ? scoring : 'points');
+      // вступление всегда только по коду
+      const r = await api.createLeague(name, true, hasProAccess ? scoring : 'points');
       toast(tt('Лига создана · код приглашения {code}', { code: r.invite_code }), 'success');
       setName('');
+      setScoring('points');
       onClose();
       onCreated();
     } catch (e) {
@@ -272,25 +339,22 @@ function CreateLeague({ open, onClose, onCreated }: { open: boolean; onClose: ()
   return (
     <Modal open={open} onClose={onClose} title={tt('Новая лига')}>
       <div className="space-y-3">
-        <Field label={tt('Название')}>
+        <Field label={tt('Название')} hint={tt('Вступить можно только по коду — он появится после создания.')}>
           <input className="field" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         {hasProAccess ? (
-          <>
-            <Toggle checked={priv} onChange={setPriv} label={tt('Приватная — вступление только по коду')} />
-            <Field label={tt('Система очков')}>
-              <select className="field" value={scoring} onChange={(e) => setScoring(e.target.value as LeagueScoring)}>
-                {(Object.keys(SCORING) as LeagueScoring[]).map((k) => (
-                  <option key={k} value={k}>
-                    {SCORING[k]()}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </>
+          <Field label={tt('Как считать места')}>
+            <select className="field" value={scoring} onChange={(e) => setScoring(e.target.value as LeagueScoring)}>
+              {(Object.keys(SCORING) as LeagueScoring[]).map((k) => (
+                <option key={k} value={k}>
+                  {SCORING[k]()}
+                </option>
+              ))}
+            </select>
+          </Field>
         ) : (
           <p className="flex items-center gap-1.5 text-[12px] text-fog">
-            <ProBadge /> {tt('Открытые лиги и своя система очков — на тарифе Pro.')}
+            <ProBadge /> {tt('Места — по очкам сезона. По точности или идеальным сеткам — на тарифе Pro.')}
           </p>
         )}
         <div className="flex justify-end gap-2">
@@ -305,4 +369,3 @@ function CreateLeague({ open, onClose, onCreated }: { open: boolean; onClose: ()
     </Modal>
   );
 }
-

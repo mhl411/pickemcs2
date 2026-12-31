@@ -6,26 +6,50 @@ import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useSubscription } from '../hooks/useSubscription';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useDialog } from '../hooks/useDialog';
 import { ProBadge } from './pro';
-import { uuid } from '../lib/format';
+import { Button, LoadError, Loader } from './ui';
+import { errorText } from '../lib/errors';
+import { dateTime, uuid } from '../lib/format';
 import { readConsent } from '../analytics/consent';
 import type { SupportGuest, SupportTicket } from '../lib/types';
-import { t as tt } from '../i18n';
+import { getLocale, t as tt } from '../i18n';
 
 const GUEST_KEY = 'pickem.support.guest';
 const READ_KEY = 'pickem.support.read';
+/** черновик сообщения: смена языка пересобирает страницу, а набранное пропадать не должно */
+const DRAFT_KEY = 'pickem.support.draft';
 
-function readGuest(): SupportGuest | null {
+/** skip — игрок, который ответил, что диалог гостя не его */
+type Guest = SupportGuest & { skip?: string };
+
+function readGuest(): Guest | null {
   try {
-    const v = JSON.parse(localStorage.getItem(GUEST_KEY) ?? 'null') as SupportGuest | null;
+    const v = JSON.parse(localStorage.getItem(GUEST_KEY) ?? 'null') as Guest | null;
     return v?.token && v.email ? v : null;
   } catch {
     return null;
   }
 }
-function saveGuest(g: SupportGuest) {
+function saveGuest(g: Guest | null) {
   try {
-    localStorage.setItem(GUEST_KEY, JSON.stringify(g));
+    if (g) localStorage.setItem(GUEST_KEY, JSON.stringify(g));
+    else localStorage.removeItem(GUEST_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+function readDraft(): string {
+  try {
+    return sessionStorage.getItem(DRAFT_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+function saveDraft(v: string) {
+  try {
+    if (v) sessionStorage.setItem(DRAFT_KEY, v);
+    else sessionStorage.removeItem(DRAFT_KEY);
   } catch {
     /* ignore */
   }
@@ -58,45 +82,106 @@ function HeadsetIcon({ className }: { className?: string }) {
   );
 }
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+/** Сегодняшнее сообщение — только время, более старое — с датой */
+const time = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit' }).format(d) : dateTime(iso);
+};
+const visible = () => document.visibilityState === 'visible';
 
-/** Состояние текущего диалога: игрок — по аккаунту, гость — по токену браузера */
-export function useSupportChat(active: boolean) {
+/** Состояние текущего диалога: игрок — по аккаунту, гость — по токену браузера. enabled: false — чат на странице уже есть, второй раз не спрашиваем */
+export function useSupportChat(active: boolean, enabled = true) {
   const { session } = useApp();
-  const [guest, setGuest] = useState<SupportGuest | null>(() => readGuest());
-  const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
+  const uid = session?.userId;
+  const [guest, setGuest] = useState<Guest | null>(() => readGuest());
+  // пока виджет был выключен, адрес гостя могла сохранить страница «Поддержка»
+  useEffect(() => {
+    if (enabled) setGuest((g) => { const v = readGuest(); return JSON.stringify(v) === JSON.stringify(g) ? g : v; });
+  }, [enabled]);
+  const who = uid ?? guest?.token ?? '';
+  // список помнит, чей он: после входа или выхода чужой диалог не покажется даже на миг
+  const [state, setState] = useState<{ who: string; list: SupportTicket[] } | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [online, setOnline] = useState(false);
+  const [offer, setOffer] = useState(false);
+  const tickets = !who ? NONE : state?.who === who ? state.list : null;
 
   const load = useCallback(async () => {
+    if (!enabled || !who) return;
     try {
-      const list = session ? await api.listSupportTickets(false) : guest ? await api.supportGuestList(guest.token) : [];
-      setTickets(list);
-    } catch {
-      setTickets((x) => x ?? []);
+      const list = await (uid ? api.listSupportTickets(false) : api.supportGuestList(who));
+      setState({ who, list });
+      setError(null);
+    } catch (e) {
+      setError(e);
     }
-  }, [session, guest]);
+  }, [uid, who, enabled]);
 
+  // живые обновления + опрос как запасной путь (чаще, когда чат открыт); скрытая вкладка не опрашивает
   useEffect(() => {
+    if (!enabled) return;
+    setError(null);
     void load();
-  }, [load]);
-
-  // живые обновления + опрос как запасной путь (чаще, когда чат открыт)
-  useEffect(() => {
-    const off = session ? api.subscribeSupport(() => void load()) : () => {};
-    const i = setInterval(() => void load(), active ? 5000 : 30000);
+    const tick = () => visible() && void load();
+    const off = uid ? api.subscribeSupport(() => void load()) : () => {};
+    const i = setInterval(tick, active ? 5000 : 30000);
+    document.addEventListener('visibilitychange', tick);
     return () => {
       off();
       clearInterval(i);
+      document.removeEventListener('visibilitychange', tick);
     };
-  }, [session, active, load]);
+  }, [uid, active, enabled, load]);
 
   useEffect(() => {
-    if (!active) return;
-    const check = () => api.supportStatus().then((s) => setOnline(s.online), () => setOnline(false));
-    void check();
+    if (!active || !enabled) return;
+    const check = () => visible() && void api.supportStatus().then((s) => setOnline(s.online), () => setOnline(false));
+    check();
     const i = setInterval(check, 30000);
     return () => clearInterval(i);
-  }, [active]);
+  }, [active, enabled]);
+
+  const forgetGuest = () => {
+    saveGuest(null);
+    setGuest(null);
+    setOffer(false);
+  };
+
+  // писал гостем, потом вошёл: свой адрес — переносим диалоги сразу, другой — сначала спросим (браузер мог быть общим)
+  const mail = session?.email?.toLowerCase();
+  useEffect(() => {
+    setOffer(false);
+    if (!enabled || !uid || !guest || guest.skip === uid) return;
+    let alive = true;
+    void (async () => {
+      const mine = guest.email === mail;
+      const moved = await api.supportClaimGuest(mine ? guest.token : null);
+      // на базе без миграции 0023 (null) перенести нельзя: не предлагаем, но и токен не выбрасываем
+      const rest = moved ? [] : await api.supportGuestList(guest.token);
+      if (!alive) return;
+      if (!rest.length) forgetGuest();
+      else if (!mine && moved !== null) setOffer(true);
+      if (moved) void load();
+    })().catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [uid, mail, guest, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** ответ на вопрос, перенести ли диалог гостя в аккаунт; false — сервер не перенёс */
+  const claim = async (yes: boolean): Promise<boolean> => {
+    if (!guest || !uid) return true;
+    if (!yes) {
+      const g = { ...guest, skip: uid };
+      saveGuest(g);
+      setGuest(g);
+      return true;
+    }
+    if (!(await api.supportClaimGuest(guest.token))) return false;
+    forgetGuest();
+    await load();
+    return true;
+  };
 
   // текущий диалог: последний открытый (или последний вообще)
   const current = useMemo(() => {
@@ -104,42 +189,64 @@ export function useSupportChat(active: boolean) {
     return list.find((t) => t.status !== 'closed') ?? list[0] ?? null;
   }, [tickets]);
 
-  const send = async (body: string, newGuest?: SupportGuest | null) => {
-    const g = session ? null : newGuest ?? guest;
-    if (g && !guest) {
+  /**
+   * newGuest — адрес, введённый сейчас: с ним начинается новый диалог, у начатого адрес на сервере не меняется.
+   * fresh — игрок попросил новый диалог, даже если есть другой открытый
+   */
+  const send = async (body: string, newGuest: SupportGuest | null, fresh = false) => {
+    const g = uid ? null : (newGuest ?? guest);
+    await api.supportChatSend(body, !fresh && !newGuest && current && current.status !== 'closed' ? current.id : null, g && { email: g.email, token: g.token });
+    // адрес запоминаем только после удачной отправки: опечатку можно исправить
+    if (g && newGuest) {
       saveGuest(g);
       setGuest(g);
     }
-    const ticketId = current && current.status !== 'closed' ? current.id : null;
-    const r = await api.supportChatSend(body, ticketId, g);
-    const list = session ? await api.listSupportTickets(false) : g ? await api.supportGuestList(g.token) : [];
-    setTickets(list);
-    return r;
+    // сообщение уже ушло: если не прочитался список, это не повод отправлять его ещё раз
+    try {
+      const list = await (g ? api.supportGuestList(g.token) : api.listSupportTickets(false));
+      setState({ who: g?.token ?? who, list });
+    } catch (e) {
+      setError(e);
+    }
   };
 
   const close = async () => {
     if (!current) return;
-    if (session) await api.closeSupportTicket(current.id);
+    if (uid) await api.closeSupportTicket(current.id);
     else if (guest) await api.supportGuestClose(guest.token, current.id);
     await load();
   };
 
-  return { session, guest, tickets, current, online, send, close, reload: load };
+  return { session, guest: uid ? null : guest, offer: offer ? guest : null, claim, tickets, error, current, online, send, close, reload: load };
 }
+const NONE: SupportTicket[] = [];
 
 /** Окно диалога: используется во всплывающем чате и на странице «Поддержка» */
 export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof useSupportChat>; inline?: boolean; onClose?: () => void }) {
-  const { fail } = useApp();
+  const { club, toast, fail } = useApp();
   const { hasProAccess } = useSubscription();
-  const [text, setText] = useState('');
-  const [email, setEmail] = useState(chat.guest?.email ?? '');
+  const [text, setDraft] = useState(readDraft);
+  const setText = (v: string) => {
+    setDraft(v);
+    saveDraft(v);
+  };
+  const [email, setEmail] = useState('');
+  /** гость меняет адрес для ответа */
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fresh, setFresh] = useState(false);
+  /** почему не ушло сообщение и в каком диалоге: всплывающее сообщение на телефоне закрыло бы поле ввода */
+  const [refused, setRefused] = useState<{ at?: string; text: string; full: boolean } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const t = fresh ? null : chat.current;
+  const problem = refused?.at === t?.id ? refused : null;
   const closed = t?.status === 'closed';
-  const needEmail = !chat.session && !chat.guest;
-  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const needEmail = !chat.session && (!chat.guest || editing);
+  const address = email.trim().toLowerCase();
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
+  // история ещё не пришла: отправить сейчас — значит начать второй диалог рядом с первым
+  const waiting = !chat.tickets && !chat.error;
+  const canSend = !!text.trim() && !busy && !waiting && (!needEmail || emailOk);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -147,12 +254,28 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
   }, [t?.messages.length, t?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
-    if (!text.trim() || busy || (needEmail && !emailOk)) return;
+    if (!canSend) return;
+    setBusy(true);
+    setRefused(null);
+    try {
+      // токен прежний: старый диалог гостя остаётся в этом браузере
+      const changed = needEmail && address !== chat.guest?.email;
+      await chat.send(text, changed ? { email: address, token: chat.guest?.token ?? uuid() } : null, fresh);
+      setText('');
+      setEditing(false);
+      setFresh(false);
+    } catch (e) {
+      setRefused({ at: t?.id, text: errorText(e, !!club?.is_admin), full: e instanceof Error && e.message.includes('SUPPORT_DIALOG_FULL') });
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** действие с кнопкой: пока идёт, повторное нажатие не считается */
+  const act = async (fn: () => Promise<unknown>) => {
+    if (busy) return;
     setBusy(true);
     try {
-      await chat.send(text, needEmail ? { email: email.trim().toLowerCase(), token: uuid() } : null);
-      setText('');
-      setFresh(false);
+      await fn();
     } catch (e) {
       fail(e);
     } finally {
@@ -160,7 +283,8 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
     }
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // Enter, которым подтверждают иероглиф, сообщение не отправляет
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void submit();
     }
@@ -169,7 +293,7 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
   const topics = [tt('Не приходит письмо для входа'), tt('Вопрос по подписке и оплате'), tt('Вопрос по выплате'), tt('Прогнозы и очки')];
 
   return (
-    <div className={clsx('flex min-h-0 flex-col', inline ? 'h-[min(620px,calc(100dvh-220px))] rounded-md border border-line bg-carbon max-md:h-[max(320px,calc(100dvh-304px))]' : 'h-full')}>
+    <div className={clsx('flex min-h-0 flex-col', inline ? 'chat-inline h-[min(620px,calc(100dvh-220px))] rounded-md border border-line bg-carbon max-md:h-[max(320px,calc(100dvh-304px))]' : 'h-full')}>
       {/* шапка */}
       <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-3.5 py-2.5">
         <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-gold/40 bg-gold/10 text-gold">
@@ -186,7 +310,7 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
           </div>
         </div>
         {t && !closed && (
-          <button type="button" onClick={() => void chat.close()} className="shrink-0 text-[11px] text-mute underline-offset-2 hover:text-fog hover:underline">
+          <button type="button" disabled={busy} onClick={() => void act(chat.close)} className="min-h-8 shrink-0 px-1 text-[12px] text-mute underline-offset-2 hover:text-fog hover:underline">
             {tt('Завершить')}
           </button>
         )}
@@ -199,13 +323,23 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
         )}
       </div>
 
-      {/* сообщения */}
-      <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3.5 py-3">
+      {/* сообщения; на странице прокрутка идёт дальше, к полю ввода, а страницу под всплывающим окном двигать нельзя */}
+      <div ref={listRef} className={clsx('min-h-0 flex-1 space-y-2 overflow-y-auto px-3.5 py-3', !inline && 'overscroll-contain')}>
         <Bubble staff time={null} label={tt('Поддержка')}>
           {tt('Здравствуйте! Опишите вопрос — оператор ответит прямо в этом окне.')}
           {hasProAccess && <span className="mt-1 block text-[12px] text-emerald">{tt('У вас Pro — обращение попадёт в приоритетную очередь.')}</span>}
         </Bubble>
-        {!t && (
+        {chat.offer && (
+          <div className="rounded-md border border-sky/40 bg-sky/10 px-3 py-2.5 text-[13px] leading-snug text-fog">
+            {tt('В этом браузере есть диалог гостя {email}. Перенести его в ваш аккаунт?', { email: chat.offer.email })}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" loading={busy} onClick={() => void act(async () => (await chat.claim(true)) || toast(tt('Диалог не перенёсся — попробуйте позже'), 'error'))}>{tt('Перенести')}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void chat.claim(false)}>{tt('Это не мой')}</Button>
+            </div>
+          </div>
+        )}
+        {!chat.tickets && (chat.error ? <LoadError error={chat.error} retry={chat.reload} title={tt('Переписка не загрузилась')} /> : <Loader />)}
+        {!t && !waiting && (
           <div className="flex flex-wrap gap-1.5 pt-1">
             {topics.map((x) => (
               <button key={x} type="button" onClick={() => setText(x)} className="rounded-full border border-line px-2.5 py-1 text-[12px] text-fog transition-colors hover:border-gold/50 hover:text-white">
@@ -237,12 +371,35 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
       {/* ввод */}
       {!closed && (
         <div className="shrink-0 space-y-1.5 border-t border-line p-2.5">
+          {problem && (
+            <div role="alert" className="rounded border border-ruby/40 bg-ruby/10 px-3 py-2 text-[13px] leading-snug text-red-200">
+              {problem.text}
+              {problem.full && (
+                // набранный текст остаётся в поле
+                <Button size="sm" variant="outline" className="mt-2 flex" loading={busy} onClick={() => void act(async () => { await chat.close(); setFresh(true); })}>
+                  {tt('Начать новый диалог')}
+                </Button>
+              )}
+            </div>
+          )}
+          {!chat.session && chat.guest && !editing && (
+            <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-fog">
+              <span className="min-w-0 break-all">{tt('Ответим и на {email}', { email: chat.guest.email })}</span>
+              <button type="button" className="min-h-8 text-sky underline-offset-2 hover:underline" onClick={() => { setEmail(chat.guest?.email ?? ''); setEditing(true); }}>{tt('изменить')}</button>
+            </p>
+          )}
+          {editing && (
+            <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-fog">
+              {t ? tt('С новым адресом начнётся новый диалог.') : tt('Новый адрес для ответа')}
+              <button type="button" className="min-h-8 text-sky underline-offset-2 hover:underline" onClick={() => setEditing(false)}>{tt('не менять')}</button>
+            </p>
+          )}
           {needEmail && (
             <input
               className="field h-10 py-1.5"
               type="email"
               autoComplete="email"
-              placeholder={tt('Ваш e-mail — пришлём ответ и сюда, и на почту')}
+              placeholder={tt('Ваш e-mail для ответа')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               aria-label="E-mail"
@@ -262,7 +419,7 @@ export function ChatView({ chat, inline, onClose }: { chat: ReturnType<typeof us
             <button
               type="button"
               onClick={() => void submit()}
-              disabled={!text.trim() || busy || (needEmail && !emailOk)}
+              disabled={!canSend}
               className="grid h-11 w-11 press shrink-0 place-items-center rounded-sm bg-gold text-ink disabled:bg-steel disabled:text-mute"
               aria-label={tt('Отправить')}
             >
@@ -295,12 +452,16 @@ function Bubble({ staff, time: at, label, children }: { staff?: boolean; time: s
 
 /** Плавающая кнопка чата на всех страницах сайта */
 export function SupportChatWidget() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const phone = useMediaQuery('(max-width: 1023px)');
   // на турнире без правой колонки и на низком экране кнопка чата легла бы на «Зафиксировать»; поддержка есть в подвале
-  const tight = useMediaQuery('(max-width: 1279px), (max-height: 859px)');
-  const [open, setOpen] = useState(false);
-  const chat = useSupportChat(open);
+  const tight = useMediaQuery('(max-width: 1279px), (max-height: 959px)');
+  const [opened, setOpen] = useState(false);
+  // на странице «Поддержка» и во вкладке профиля чат уже открыт: кнопка не нужна, второй опрос тоже
+  const here = /\/support\/?$/.test(pathname) || (/\/account\/?$/.test(pathname) && new URLSearchParams(search).get('tab') === 'support');
+  const open = opened && !here;
+  const chat = useSupportChat(open, !here);
+  const box = useDialog(open, () => setOpen(false), phone);
   // пока видна плашка cookie, кнопка чата поднимается над ней (не перекрывает «Принять все»)
   const [banner, setBanner] = useState(() => !readConsent());
   useEffect(() => {
@@ -315,8 +476,7 @@ export function SupportChatWidget() {
   }, []);
   const unread = open ? 0 : unreadOf(chat.current);
 
-  // на странице «Поддержка» чат уже открыт на всю страницу
-  if (pathname.endsWith('/support')) return null;
+  if (here) return null;
   // на телефоне кнопка закрывала бы «Зафиксировать» и условия продления — там поддержка доступна из футера
   if (!open && ((tight && /\/tournaments\/[^/]+\/?$/.test(pathname)) || (phone && /\/(club|payment)\/?$/.test(pathname)))) return null;
 
@@ -330,7 +490,7 @@ export function SupportChatWidget() {
           phone
             ? banner
               ? 'bottom-[calc(210px+env(safe-area-inset-bottom))] end-3'
-              : 'bottom-[calc(66px+env(safe-area-inset-bottom))] end-3'
+              : 'bottom-[calc(100px+env(safe-area-inset-bottom))] end-3'
             : banner
               ? 'bottom-[120px] end-5'
               : 'bottom-12 end-5',
@@ -357,12 +517,15 @@ export function SupportChatWidget() {
             animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
             exit={{ opacity: 0, transform: 'translateY(8px) scale(0.98)', transition: { duration: 0.12 } }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            ref={box}
+            tabIndex={-1}
             style={{ transformOrigin: 'bottom right' }}
             className={clsx(
-              'fixed z-50 overflow-hidden border border-line bg-[#0f141c] shadow-[0_16px_48px_rgb(0_0_0/0.6)]',
+              'fixed z-50 overflow-hidden outline-none border border-line bg-[#0f141c] shadow-[0_16px_48px_rgb(0_0_0/0.6)]',
               phone ? 'inset-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'bottom-[108px] end-5 h-[min(560px,calc(100dvh-140px))] w-[380px] rounded-lg',
             )}
             role="dialog"
+            aria-modal={phone}
             aria-label={tt('Чат поддержки')}
           >
             <ChatView chat={chat} onClose={() => setOpen(false)} />

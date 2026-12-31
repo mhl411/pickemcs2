@@ -13,7 +13,7 @@
  * «Принять все» → granted; «Только необходимые» → остаётся denied, скрипты Google в basic-режиме не грузятся.
  * В dev-режиме каждое событие выводится в консоль.
  */
-import { readConsent, type ConsentState } from './consent';
+import { ANALYTICS_ENABLED, readConsent, type ConsentState } from './consent';
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 type Gtag = (...args: unknown[]) => void;
@@ -33,10 +33,13 @@ const LABELS: Partial<Record<string, string | undefined>> = {
 };
 const MODE = (env.VITE_CONSENT_MODE as string | undefined) === 'advanced' ? 'advanced' : 'basic';
 const DEV = !!env.DEV;
-export const ANALYTICS_ENABLED = !!(GA_ID || GADS_ID);
 
 let loaded = false;
 let configured = false;
+/** сейчас отправлять можно: есть согласие или включён режим advanced (обезличенные пинги) */
+let allowed = MODE === 'advanced';
+/** просмотр страницы, который ещё не ушёл: отправляется сразу после согласия */
+let pending: Params | null = null;
 
 function log(kind: string, name: string, params?: Params) {
   if (!DEV) return;
@@ -69,10 +72,14 @@ function loadScript() {
   document.head.appendChild(s);
 }
 
+/** Адрес без #…: после входа по ссылке из письма там ключи доступа к аккаунту — в Google они попасть не должны */
+const pageUrl = () => location.origin + location.pathname + location.search;
+
 function configure() {
   if (configured || !ANALYTICS_ENABLED) return;
   configured = true;
   gtag('js', new Date());
+  gtag('set', { page_location: pageUrl() });
   // просмотры страниц шлём сами при смене маршрута (SPA), без автоматического page_view
   if (GA_ID) gtag('config', GA_ID, { send_page_view: false });
   if (GADS_ID) gtag('config', GADS_ID);
@@ -86,10 +93,14 @@ export function initAnalytics() {
   gtag('consent', 'default', { ...toGoogle(null), functionality_storage: 'granted', security_storage: 'granted', wait_for_update: 500 });
   gtag('set', 'ads_data_redaction', true);
   if (c) gtag('consent', 'update', toGoogle(c));
-  if (MODE === 'advanced' || c?.analytics || c?.ads) {
-    configure();
-    loadScript();
-  }
+  allow(c);
+}
+
+function allow(c: ConsentState | null) {
+  allowed = MODE === 'advanced' || !!(c?.analytics || c?.ads);
+  if (!allowed) return;
+  configure();
+  loadScript();
 }
 
 /** Выбор в плашке cookie → обновление Consent Mode (и загрузка gtag.js, если что-то разрешено) */
@@ -98,16 +109,14 @@ export function applyConsent(c: ConsentState) {
   if (!ANALYTICS_ENABLED) return;
   gtag('consent', 'update', toGoogle(c));
   gtag('set', 'ads_data_redaction', !c.ads);
-  if (c.analytics || c.ads || MODE === 'advanced') {
-    configure();
-    loadScript();
-  }
+  allow(c);
+  if (allowed && pending) sendPageView(pending);
 }
 
 /** Событие GA4 (+ конверсия Google Ads, если для события задана метка) */
 export function track(name: string, params: Params = {}) {
   log('event', name, params);
-  if (!configured) return; // без согласия в basic-режиме ничего не уходит
+  if (!allowed || !configured) return; // без согласия (и после его отзыва) в basic-режиме ничего не уходит
   gtag('event', name, params);
   const label = LABELS[name];
   if (GADS_ID && label) gtag('event', 'conversion', { send_to: `${GADS_ID}/${label}`, ...(params.value != null ? { value: params.value, currency: 'USD' } : {}) });
@@ -116,6 +125,13 @@ export function track(name: string, params: Params = {}) {
 /** Просмотр страницы SPA */
 export function trackPageView(path: string, title: string, language: string) {
   log('page_view', path, { title, language });
-  if (!configured || !GA_ID) return;
-  gtag('event', 'page_view', { page_location: location.href, page_path: path, page_title: title, language });
+  if (!GA_ID) return;
+  pending = { page_location: pageUrl(), page_path: path, page_title: title, language };
+  if (allowed && configured) sendPageView(pending);
+}
+
+function sendPageView(p: Params) {
+  pending = null;
+  gtag('set', { page_location: p.page_location });
+  gtag('event', 'page_view', p);
 }

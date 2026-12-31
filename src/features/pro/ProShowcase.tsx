@@ -5,11 +5,13 @@ import { proFeatureCards } from '../../lib/plans';
 import { ProBadge, ProCrest } from '../../components/pro';
 import { Glyph } from '../../components/icons';
 import { Button } from '../../components/ui';
-import type { Plan } from '../../lib/types';
+import type { PaymentMethod, Plan } from '../../lib/types';
 import { t as tt } from '../../i18n';
+import { usePlanLimits } from './usePlanLimits';
 
-/** Сравнение Base и Pro на вкладке «Клубная подписка». current — у игрока уже Pro */
-export function ProShowcase({ plan, base, current, onSelect }: { plan: Plan; base?: Plan; current: boolean; onSelect: () => void }) {
+/** Сравнение Base и Pro на вкладке «Клубная подписка». current — у игрока уже Pro, payable — оплатить сейчас можно */
+export function ProShowcase({ plan, base, current, payable = true, methods, onSelect }: { plan: Plan; base?: Plan; current: boolean; payable?: boolean; methods?: Pick<PaymentMethod, 'recurring'>[]; onSelect: () => void }) {
+  const limits = usePlanLimits();
   const col = 'w-[72px] px-2 text-center sm:w-[132px] sm:px-4';
   return (
     <section aria-label={tt('Тариф Pro')}>
@@ -29,7 +31,7 @@ export function ProShowcase({ plan, base, current, onSelect }: { plan: Plan; bas
               <Glyph name="check" />
               {tt('Ваш тариф')}
             </span>
-          ) : (
+          ) : payable && (
             <Button variant="emerald" onClick={onSelect} className="h-12 flex-1 sm:flex-none">{tt('Перейти на Pro')}</Button>
           )}
         </div>
@@ -45,12 +47,12 @@ export function ProShowcase({ plan, base, current, onSelect }: { plan: Plan; bas
         </thead>
         <tbody>
           <tr className="border-b border-line">
-            <th scope="row" className="py-3 pr-3 text-left font-semibold text-white">{tt('Все призовые турниры')}</th>
+            <th scope="row" className="py-3 pr-3 text-left font-semibold text-white">{tt('Открытые призовые турниры и сезонный рейтинг')}</th>
             {[0, 1].map((i) => (
               <td key={i} className={col}><Glyph name="check" className={clsx('mx-auto h-[18px] w-[18px]', i ? 'text-emerald' : 'text-fog')} /></td>
             ))}
           </tr>
-          {proFeatureCards().map((f) => (
+          {proFeatureCards(limits).map((f) => (
             <tr key={f.key} className="border-b border-line">
               <th scope="row" className="py-3 pr-3 text-left font-normal">
                 <span className="block font-semibold text-white">{f.title}</span>
@@ -62,7 +64,7 @@ export function ProShowcase({ plan, base, current, onSelect }: { plan: Plan; bas
           ))}
         </tbody>
       </table>
-      {!current && <p className="mt-3 text-[12px] text-mute">{renewalNote(plan)}</p>}
+      {!current && payable && <p className="mt-3 text-[12px] text-mute">{renewalNote(plan, methods)}</p>}
     </section>
   );
 }

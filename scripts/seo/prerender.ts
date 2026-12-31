@@ -2,19 +2,19 @@
  * Статический SEO-пререндер поверх собранного SPA (docs/index.html):
  *  - docs/{язык}/{путь}/index.html для каждой страницы и языка: свой <title>, description, canonical,
  *    hreflang (+ x-default), Open Graph / Twitter, JSON-LD, <html lang> и <noscript>-версия;
- *  - docs/index.html (корень → канон английской версии), docs/404.html (честный 404 на хостинге);
+ *  - docs/index.html (корень → канон английской версии), docs/404.html — для адресов, которых не было при сборке;
  *  - docs/sitemap.xml с xhtml:link hreflang, docs/robots.txt.
  * Турниры: из Supabase (VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY), иначе — демо-витрина.
  * Запуск: SITE_URL=https://example.com npx tsx scripts/seo/prerender.ts (вызывается из build-docs.mjs)
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildMeta, headTags, renderHead, type PageMeta, type SeoRoute, type TournamentSeo } from '../../src/seo/meta';
+import { buildMeta, esc, type PageMeta, type SeoRoute, type TournamentSeo } from '../../src/seo/meta';
 import { ALL_LANGS, DEFAULT_LANG, HREFLANG, LANG_SLUG } from '../../src/seo/config';
 import { DEMO_TOURNAMENTS } from '../../src/lib/demo-catalog';
 import { registerDict, t as tt, withLang, type Lang } from '../../src/i18n';
-import { SECTIONS } from '../../src/lib/constants';
 import { POSTS } from '../../src/blog/posts';
+import { pageHtml } from './page';
 
 const OUT = process.env.OUT_DIR || 'docs';
 // словари — с диска (в браузере они грузятся отдельными чанками)
@@ -24,8 +24,6 @@ if (!SITE) throw new Error('SITE_URL is required');
 const BASE = new URL(SITE + '/').pathname; // '/' или '/pickemcs2/'
 const today = new Date().toISOString().slice(0, 10);
 const template = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function loadTournaments(): Promise<TournamentSeo[]> {
   const url = process.env.VITE_SUPABASE_URL;
@@ -41,7 +39,8 @@ async function loadTournaments(): Promise<TournamentSeo[]> {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = (await res.json()) as (TournamentSeo & { settled_at: string | null })[];
       console.log(`prerender: ${rows.length} tournaments from Supabase`);
-      return rows.map((r) => ({ ...r, status: r.settled_at ? 'settled' : r.status }));
+      // адрес страницы становится папкой на диске: только то, что пропускает и сама база
+      return rows.filter((r) => /^[a-z0-9-]+$/.test(r.slug)).map((r) => ({ ...r, status: r.settled_at ? 'settled' : r.status }));
     } catch (e) {
       console.warn(`prerender: Supabase недоступен при сборке (${(e as Error).message}) — турниры не пререндерятся`);
       return [];
@@ -59,36 +58,7 @@ async function loadTournaments(): Promise<TournamentSeo[]> {
   });
 }
 
-/** <noscript>: заголовок, описание и ссылки на разделы — для клиентов без JS */
-function noscript(meta: PageMeta, lang: Lang, h1: string): string {
-  const links = withLang(lang, () =>
-    SECTIONS.map((s) => {
-      const p = s.path === 'tournaments' ? '' : `${s.path}/`;
-      return `<li><a href="${BASE}${LANG_SLUG[lang]}/${p}">${esc(s.label)}</a></li>`;
-    })
-      .concat(
-        [
-          ['blog/', tt('Блог')],
-          ['privacy/', tt('Политика конфиденциальности')],
-          ['terms/', tt('Условия использования')],
-        ].map(([p, label]) => `<li><a href="${BASE}${LANG_SLUG[lang]}/${p}">${esc(label)}</a></li>`),
-      )
-      .join(''),
-  );
-  return `<noscript><main style="max-width:720px;margin:40px auto;padding:0 16px;color:#e6eaf2;font:16px/1.5 system-ui,sans-serif"><h1>${esc(h1)}</h1><p>${esc(meta.description)}</p><ul>${links}</ul></main></noscript>`;
-}
-
-function page(meta: PageMeta, lang: Lang, h1: string): string {
-  const head = renderHead(meta, headTags(meta, lang, SITE));
-  let html = template
-    .replace(/<html[^>]*>/, `<html lang="${HREFLANG[lang]}" dir="ltr">`)
-    .replace(/\s*<title>[\s\S]*?<\/title>/, '')
-    .replace(/\s*<meta name="description"[^>]*>/, '')
-    .replace('</head>', `    ${head}\n  </head>`)
-    .replace('<div id="root"></div>', `<div id="root"></div>\n    ${noscript(meta, lang, h1)}`);
-  if (!/<title>/.test(html)) throw new Error('title missing');
-  return html;
-}
+const page = (meta: PageMeta, lang: Lang, h1: string) => pageHtml(template, meta, lang, h1, SITE);
 
 function write(rel: string, html: string) {
   const file = path.join(OUT, rel);
@@ -144,15 +114,16 @@ async function main() {
   // корень: английская главная (x-default), канон → /en/; клиент сам перейдёт на язык посетителя
   const rootMeta = buildMeta({ kind: 'home' }, DEFAULT_LANG, SITE);
   write('index.html', page(rootMeta, DEFAULT_LANG, withLang(DEFAULT_LANG, () => tt("Турниры Counter-Strike 2 · Pick'Em"))));
-  // 404: хостинг отдаёт этот файл со статусом 404 для любых несуществующих адресов
-  write('404.html', page(buildMeta({ kind: 'notfound' }, DEFAULT_LANG, SITE), DEFAULT_LANG, 'Page not found'));
+  // 404: хостинг отдаёт этот файл для адресов, которых не было при сборке, — и для нового турнира тоже. Поэтому заголовок
+  // обычный, с главной: иначе ссылка на турнир в мессенджере подписана «Страница не найдена». Настоящий 404 подпишет сайт
+  write('404.html', page({ ...rootMeta, noindex: true, jsonLd: null }, DEFAULT_LANG, withLang(DEFAULT_LANG, () => tt("Турниры Counter-Strike 2 · Pick'Em"))));
 
   const urls = sitemap
     .map((u) => {
-      const alts = ALL_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[l]}" href="${u.loc(l)}"/>`)
-        .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${u.loc(DEFAULT_LANG)}"/>`)
+      const alts = ALL_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[l]}" href="${esc(u.loc(l))}"/>`)
+        .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(u.loc(DEFAULT_LANG))}"/>`)
         .join('\n');
-      return ALL_LANGS.map((l) => `  <url>\n    <loc>${u.loc(l)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n${alts}\n  </url>`).join('\n');
+      return ALL_LANGS.map((l) => `  <url>\n    <loc>${esc(u.loc(l))}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n${alts}\n  </url>`).join('\n');
     })
     .join('\n');
   write(

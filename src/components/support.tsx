@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useAsync } from '../hooks/useAsync';
-import { Button, Field, Loader } from './ui';
+import { Button, Field, LoadError, Loader } from './ui';
 import { ProBadge } from './pro';
 import { dateTime } from '../lib/format';
 import type { SupportTicket } from '../lib/types';
@@ -70,8 +70,8 @@ export function SupportDesk({ staff, hideCreate }: { staff?: boolean; hideCreate
         </div>
       )}
 
-      {list.loading && !list.data ? (
-        <Loader />
+      {!list.data ? (
+        list.error ? <LoadError error={list.error} retry={list.reload} title={tt('Переписка не загрузилась')} /> : <Loader />
       ) : tickets.length === 0 ? (
         <p className="text-[13px] text-mute">{staff ? tt('Обращений пока нет.') : tt('Здесь появится переписка с поддержкой.')}</p>
       ) : (

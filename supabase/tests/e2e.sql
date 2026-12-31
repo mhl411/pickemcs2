@@ -207,7 +207,8 @@ select tests.expect_error(format($q$insert into public.swiss_picks (entry_id, st
 select tests.expect_error($q$update public.wallets set available_cents = 999999$q$, 'permission denied');
 select tests.expect_error($q$update public.profiles set is_banned = false$q$, 'permission denied');
 select tests.expect_error($q$insert into public.teams (name, tag) values ('Hack', 'HACK')$q$, 'row-level security');
-select count(*) = 1 as only_own_entry from public.pickem_entries \gset
+select tests.expect_error('select 1 from public.pickem_entries', 'permission denied');
+select jsonb_array_length(public.get_my_entry(:'t') -> 'swiss') = 30 as only_own_entry \gset
 reset role;
 \if :only_own_entry
 \else
@@ -328,7 +329,8 @@ select (public.add_payout_account('usdt_trc20', 'not-an-address') ->> 'error') =
 
 select tests.as_user(:'u5');
 select (public.add_payout_account('usdt_trc20', ' TQrY8tryqsYVCYS3MFbtffiPp2ccyn4STm ') ->> 'error') = 'PAYOUT_DETAILS_IN_USE' as acc_dupe \gset
-select (public.link_steam('76561198000000001') ->> 'error') = 'STEAM_IN_USE' as steam_dupe \gset
+-- чужой Steam ID без подтверждения не запирает настоящего владельца: оба аккаунта получают отметку, решает админ
+select (public.link_steam('76561198000000001') ->> 'ok')::boolean as steam_dupe \gset
 
 select tests.as_user(:'u2');
 select id as acc from public.payout_accounts limit 1 \gset
@@ -363,7 +365,8 @@ begin
   select * into w from public.wallets where user_id = '00000000-0000-0000-0000-0000000000b2';
   assert w.held_cents = 0 and w.available_cents = floor(v_pool * 40 / 100.0)::bigint / 2 - 2000, 'кошелёк после выплаты: ' || row_to_json(w);
   assert (select status from public.withdrawals) = 'completed', 'заявка завершена';
-  assert (select count(*) from public.audit_log where action in ('payout_details_collision', 'steam_collision')) = 2, 'сигналы мультиаккаунта';
+  assert (select count(*) from public.audit_log where action = 'payout_details_collision') = 1, 'сигнал: общие реквизиты';
+  assert (select count(distinct entity_id) from public.audit_log where action = 'steam_collision') = 2, 'сигнал: общий Steam у обоих аккаунтов';
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -527,7 +530,7 @@ begin
   assert public.stage_phase(v2) = 'open', 'Stage II OPEN после проталкивания';
   assert (select count(*) from public.stage_teams where stage_id = v2) = 16, 'в Stage II 16 команд';
   assert (select seed from public.stage_teams st join public.swiss_results sr on sr.team_id = st.team_id and sr.stage_id = v1
-           where st.stage_id = v2 and sr.bucket = '3-0' order by seed limit 1) = 1, '3-0 сеются первыми';
+           where st.stage_id = v2 and sr.bucket = '3-0' order by seed limit 1) = 9, 'приглашённые — посев 1–8, за ними прошедшие, 3-0 первыми';
   assert (select count(*) from public.stage_teams st where st.stage_id = v2
            and st.team_id in (select team_id from public.swiss_results where stage_id = v1 and bucket in ('3-0', 'advance'))) = 8, '8 прошедших';
 end $$;
@@ -718,7 +721,7 @@ update public.payment_methods set is_enabled = false, provider = null, checkout_
 -- Тариф Pro: уровни, страховка, лиги, аналитика, лидерборд Pro (в транзакции — без следов)
 -- =====================================================================
 begin;
-update public.memberships set status = 'active', current_period_end = now() + interval '30 days',
+update public.memberships set status = 'active', current_period_end = now() + interval '30 days', pro_until = now() + interval '30 days',
        plan_id = (select id from public.subscription_plans where code = 'club-pro') where user_id = :'u9';
 insert into public.memberships (user_id, status, plan_id, current_period_start, current_period_end)
 values (:'u2', 'active', (select id from public.subscription_plans where code = 'club-monthly'), now(), now() + interval '30 days')
@@ -730,7 +733,7 @@ select public.plan_level(:'u9') = 'pro' and public.plan_level(:'u2') = 'base' an
 set session_replication_role = replica;
 update public.stages set status = 'locked' where id = :'s1';
 delete from public.swiss_results where stage_id = :'s1';
-update public.swiss_matches set winner = null, score_a = null, score_b = null where stage_id = :'s1';
+update public.swiss_matches set winner = null, score_a = null, score_b = null, starts_at = now() + interval '2 hours' where stage_id = :'s1';
 insert into public.pickem_entries (user_id, tournament_id) values (:'u9', :'t') on conflict do nothing;
 insert into public.swiss_picks (entry_id, stage_id, team_id, bucket)
 select (select id from public.pickem_entries where user_id = :'u9' and tournament_id = :'t'), :'s1', st.team_id,

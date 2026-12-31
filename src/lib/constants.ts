@@ -18,10 +18,10 @@ export const SECTIONS = [
 
 export type SectionKey = (typeof SECTIONS)[number]['key'];
 
-export const SWISS_BUCKETS: { key: SwissBucket; label: string; hint: string; slots: number; tone: 'gold' | 'emerald' | 'ruby' }[] = [
-  { key: '3-0', label: '3-0', get hint() { return tt('Без поражений'); }, slots: 2, tone: 'gold' },
-  { key: 'advance', label: '3-1 / 3-2', get hint() { return tt('Проход дальше'); }, slots: 7, tone: 'emerald' },
-  { key: '0-3', label: '0-3', get hint() { return tt('Вылет без побед'); }, slots: 2, tone: 'ruby' },
+export const SWISS_BUCKETS: { key: SwissBucket; label: string; hint: string; tone: 'gold' | 'emerald' | 'ruby' }[] = [
+  { key: '3-0', label: '3-0', get hint() { return tt('Без поражений'); }, tone: 'gold' },
+  { key: 'advance', label: '3-1 / 3-2', get hint() { return tt('Проход дальше'); }, tone: 'emerald' },
+  { key: '0-3', label: '0-3', get hint() { return tt('Вылет без побед'); }, tone: 'ruby' },
 ];
 
 export const RESULT_LABEL: Record<ResultBucket, string> = {
@@ -35,6 +35,11 @@ export const RESULT_LABEL: Record<ResultBucket, string> = {
 export function roundLabel(round: number, totalRounds: number): string {
   const toFinal = totalRounds - round;
   return [tt('Финал'), tt('Полуфиналы'), tt('Четвертьфиналы'), tt('1/8 финала')][toFinal] ?? tt('Раунд {round}', { round });
+}
+
+/** Короткая подпись раунда для узких мест */
+export function shortRound(round: number, totalRounds: number): string {
+  return [tt('Финал'), 'SF', 'QF', '1/8'][totalRounds - round] ?? `R${round}`;
 }
 
 export const FORMAT_LABEL: Record<'major' | 'swiss_playoffs' | 'groups_playoffs' | 'single_elim', string> = {
@@ -81,95 +86,4 @@ export const PAYOUT_METHODS: { key: PayoutMethod; label: string; placeholder: st
 
 export const REGIONS = ['EU', 'CIS', 'NA', 'SA', 'ASIA', 'OCE', 'MENA'] as const;
 
-/** Коды ошибок сервера → человеческие сообщения */
-export const ERROR_TEXT: Record<string, string> = {
-  get QUARTER_OVERLAP() { return tt('Даты пересекаются с другим кварталом'); },
-  get QUARTER_SETTLED() { return tt('Квартал уже разыгран — изменить нельзя'); },
-  get QUARTER_NOT_FINISHED() { return tt('Квартал ещё идёт — розыгрыш после его окончания'); },
-  get QUARTER_NOT_FOUND() { return tt('Квартал не найден'); },
-  get QUARTER_OVERPAY() { return tt('Выплаты превысили бы фонд — розыгрыш остановлен'); },
-  get STAGE_NOT_READY() { return tt('Этап ожидает итогов предыдущего — состав ещё не сформирован'); },
-  get STAGE_NOT_LOCKED() { return tt('Этап ещё принимает прогнозы — дождитесь дедлайна'); },
-  get STAGE_RESULTS_INCOMPLETE() { return tt('Итоги этапа внесены не полностью'); },
-  get NEXT_STAGE_SIZE() { return tt('Число прошедших и приглашённых команд не совпадает с размером следующего этапа'); },
-  get NEXT_STAGE_HAS_PICKS() { return tt('В следующем этапе уже есть прогнозы — состав менять нельзя'); },
-  get INVITED_ALREADY_ADVANCED() { return tt('Приглашённая команда уже прошла из этого этапа'); },
-  get LOCK_IN_PAST() { return tt('Дедлайн этапа должен быть в будущем, чтобы открыть приём'); },
-  get ADVANCE_FROM_PLAYOFFS() { return tt('Плей-офф — последний этап, проталкивать некуда'); },
-  get LOGO_TOO_LARGE() { return tt('Файл эмблемы больше 150 КБ — сожмите или используйте SVG'); },
-  get LOGO_BAD_TYPE() { return tt('Поддерживаются SVG, PNG, WebP, AVIF и JPEG'); },
-  get LOGO_READ_FAILED() { return tt('Не удалось прочитать файл эмблемы'); },
-  get AUTH_REQUIRED() { return tt('Войдите, чтобы сохранить прогноз на сервере'); },
-  get ACCOUNT_BANNED() { return tt('Аккаунт заблокирован'); },
-  get BAD_PAYLOAD() { return tt('Некорректные данные запроса'); },
-  get STAGE_NOT_FOUND() { return tt('Этап не найден'); },
-  get STAGE_LOCKED() { return tt('Этап заблокирован — дедлайн прошёл'); },
-  get TOURNAMENT_CLOSED() { return tt('Турнир закрыт для прогнозов'); },
-  get VIP_ONLY() { return tt('VIP-турнир доступен только рангу Major Legend'); },
-  get INVALID_BUCKET() { return tt('Недопустимая секция'); },
-  get DUPLICATE_TEAM() { return tt('Команда выбрана дважды'); },
-  get BUCKET_OVERFLOW() { return tt('Секция переполнена'); },
-  get TEAM_NOT_IN_STAGE() { return tt('Команда не участвует в этом этапе'); },
-  get DUPLICATE_MATCH() { return tt('Матч указан дважды'); },
-  get INVALID_PICK() { return tt('Сетка несогласована: победитель должен пройти из предыдущего раунда'); },
-  get PLAYOFF_TEAMS_NOT_SET() { return tt('Пары плей-офф ещё не определены'); },
-  get MATCH_NOT_IN_STAGE() { return tt('Матч не относится к этапу'); },
-  get QUESTION_LOCKED() { return tt('Вопрос заблокирован'); },
-  get QUESTION_NOT_FOUND() { return tt('Вопрос не найден'); },
-  get OPTION_NOT_IN_QUESTION() { return tt('Вариант не относится к вопросу'); },
-  get DUPLICATE_QUESTION() { return tt('Вопрос указан дважды'); },
-  get FORBIDDEN() { return tt('Недостаточно прав'); },
-  get TOURNAMENT_SETTLED() { return tt('Турнир уже рассчитан — результаты заблокированы'); },
-  get TEAM_HAS_PICKS() { return tt('На команду уже есть прогнозы — удалить нельзя'); },
-  get STAGES_NOT_LOCKED() { return tt('Не все этапы заблокированы'); },
-  get SWISS_RESULTS_INCOMPLETE() { return tt('Итоги этапа неполные: число команд в корзинах не совпадает с настройкой этапа'); },
-  get PLAYOFF_RESULTS_INCOMPLETE() { return tt('Не все матчи плей-офф имеют победителя'); },
-  get BONUS_RESULTS_INCOMPLETE() { return tt('Не у всех бонусных вопросов отмечен ответ'); },
-  get SEASON_REQUIRED() { return tt('Турнир не привязан к сезону'); },
-  get SEASON_NOT_FINISHED() { return tt('Сезон ещё не завершён'); },
-  get TOURNAMENTS_NOT_SETTLED() { return tt('В сезоне есть нерассчитанные турниры'); },
-  get INVALID_STEAM_ID() { return tt('Неверный SteamID64 (17 цифр, начинается с 7656119)'); },
-  get STEAM_IN_USE() { return tt('Этот Steam уже привязан к другому аккаунту'); },
-  get STEAM_ALREADY_VERIFIED() { return tt('Steam уже подтверждён — смена через поддержку'); },
-  get INVALID_DETAILS() { return tt('Неверный формат реквизитов'); },
-  get PAYOUT_DETAILS_IN_USE() { return tt('Реквизиты уже привязаны к другому аккаунту'); },
-  get PAYOUT_DETAILS_DUPLICATE() { return tt('Эти реквизиты уже добавлены'); },
-  get PAYOUT_ACCOUNTS_LIMIT() { return tt('Не более 3 реквизитов на аккаунт'); },
-  get PAYOUT_ACCOUNT_IN_USE() { return tt('Реквизиты используются в заявках'); },
-  get CLUB_REQUIRED() { return tt('Вывод доступен только при активной Клубной подписке'); },
-  get STEAM_REQUIRED() { return tt('Привяжите Steam перед выводом'); },
-  get PAYOUT_ACCOUNT_NOT_FOUND() { return tt('Выберите реквизиты'); },
-  get AMOUNT_TOO_SMALL() { return tt('Сумма меньше минимальной'); },
-  get INSUFFICIENT_FUNDS() { return tt('Недостаточно средств'); },
-  get TOO_MANY_OPEN_WITHDRAWALS() { return tt('Уже есть открытая заявка'); },
-  get INVALID_TRANSITION() { return tt('Недопустимая смена статуса'); },
-  get NO_ACTIVE_SUBSCRIPTION() { return tt('Нет активной подписки'); },
-  get PLAN_NOT_FOUND() { return tt('Тариф не найден'); },
-  get PRO_REQUIRED() { return tt('Доступно на тарифе Pro'); },
-  get INSURANCE_LIMIT() { return tt('Страховка этого сезона уже использована'); },
-  get INSURANCE_STAGE_OPEN() { return tt('Приём прогнозов ещё открыт — пик можно поменять бесплатно'); },
-  get INSURANCE_TOO_LATE() { return tt('Этап завершён — страховка больше недоступна'); },
-  get INSURANCE_TEAM_DECIDED() { return tt('Судьба команды уже решена — её пик менять нельзя'); },
-  get INSURANCE_BAD_PICK() { return tt('Выберите две команды из разных корзин своего прогноза'); },
-  get INSURANCE_NO_PICKS() { return tt('В этом турнире у вас нет прогноза'); },
-  get LEAGUES_NEED_SUBSCRIPTION() { return tt('Создавать лиги можно с Клубной подпиской (Base или Pro)'); },
-  get LEAGUE_LIMIT_BASE() { return tt('На тарифе Base доступна 1 приватная лига'); },
-  get LEAGUE_NOT_FOUND() { return tt('Лига не найдена — проверьте код приглашения'); },
-  get GUEST_EMAIL_REQUIRED() { return tt('Укажите e-mail — на него придёт ответ поддержки'); },
-  get SUPPORT_CLOSED() { return tt('Диалог закрыт — начните новый'); },
-  get SUPPORT_BUSY() { return tt('Сейчас очень много обращений — попробуйте через несколько минут'); },
-  get SUPPORT_LIMIT() { return tt('Слишком много открытых обращений — дождитесь ответа на текущие'); },
-  get SUPPORT_NOT_FOUND() { return tt('Обращение не найдено'); },
-  get LEAGUE_FULL() { return tt('В лиге уже максимум участников'); },
-  get PAYMENT_METHOD_UNAVAILABLE() { return tt('Этот способ оплаты пока недоступен'); },
-  get TOO_MANY_PAYMENT_ATTEMPTS() { return tt('Слишком много попыток оплаты — попробуйте через час'); },
-  get PAYMENT_INTENT_NOT_FOUND() { return tt('Платёж не найден'); },
-  get DERIVE_SWISS_ONLY() { return tt('Корзины по матчам считаются только для швейцарки'); },
-  get DEMO_SERVER_ONLY() { return tt('Операция выполняется только на сервере (RPC). Подключите Supabase.'); },
-};
-
-export function errorText(err: unknown): string {
-  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err);
-  const code = Object.keys(ERROR_TEXT).find((k) => raw.includes(k));
-  return code ? ERROR_TEXT[code] : raw || tt('Неизвестная ошибка');
-}
+export { ApiError, ERROR_TEXT, errorText } from './errors';

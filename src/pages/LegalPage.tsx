@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang, type Lang, t as tt } from '../i18n';
 import { useSeo } from '../seo/useSeo';
 import { BRAND, siteUrl } from '../seo/config';
-import { Loader } from '../components/ui';
+import { Loader, LoadError } from '../components/ui';
+import { useAsync } from '../hooks/useAsync';
 import { dateShort } from '../lib/format';
 import { LEGAL_UPDATED, type LegalContent } from '../legal/types';
 
@@ -16,24 +17,20 @@ const LOADERS: Record<Lang, () => Promise<{ default: LegalContent }>> = {
   pl: () => import('../legal/pl'),
 };
 
-/** Оператор и контакт — только из .env (VITE_LEGAL_ENTITY, VITE_CONTACT_EMAIL) */
+/** Оператор — только из .env (VITE_LEGAL_ENTITY) */
 function fills() {
-  const env = import.meta.env;
-  const entity = (env.VITE_LEGAL_ENTITY as string | undefined) || BRAND;
-  const email = (env.VITE_CONTACT_EMAIL as string | undefined) || '';
+  const entity = (import.meta.env.VITE_LEGAL_ENTITY as string | undefined) || BRAND;
   const site = siteUrl().replace(/^https?:\/\//, '') || 'CS2 Pick\'Em Club';
-  return { entity, email, site };
+  return { entity, site };
 }
 
 function Fill({ text }: { text: string }) {
-  const { entity, email, site } = fills();
+  const { entity, site } = fills();
   return (
     <>
-      {text.split(/(\{entity\}|\{email\}|\{support\}|\{site\})/).map((part, i) =>
+      {text.split(/(\{entity\}|\{support\}|\{site\})/).map((part, i) =>
         part === '{entity}' ? (
           <b key={i} className="font-semibold text-white">{entity}</b>
-        ) : part === '{email}' ? (
-          email ? <a key={i} href={`mailto:${email}`} className="text-gold hover:underline">{email}</a> : <span key={i} className="text-gold">{tt('e-mail поддержки (укажите VITE_CONTACT_EMAIL)')}</span>
         ) : part === '{support}' ? (
           <Link key={i} to="/support" className="text-gold hover:underline">{tt('техподдержку сайта')}</Link>
         ) : part === '{site}' ? (
@@ -49,15 +46,13 @@ function Fill({ text }: { text: string }) {
 export function LegalPage({ doc }: { doc: 'privacy' | 'terms' }) {
   useSeo({ kind: doc });
   const { lang } = useLang();
-  const [content, setContent] = useState<LegalContent | null>(null);
+  const text = useAsync(() => LOADERS[lang]().then((m) => m.default), [lang]);
+  const content = text.data;
+  // текст приходит после первой отрисовки: к пункту из адреса (/terms#s6) браузер прокрутить уже не успел
   useEffect(() => {
-    let alive = true;
-    void LOADERS[lang]().then((m) => alive && setContent(m.default));
-    return () => {
-      alive = false;
-    };
-  }, [lang]);
-  if (!content) return <Loader />;
+    if (content && /^#s\d+$/.test(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [content]);
+  if (!content) return text.error ? <LoadError error={text.error} retry={text.reload} /> : <Loader />;
   const d = content[doc];
 
   return (

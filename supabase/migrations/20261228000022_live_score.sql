@@ -95,9 +95,12 @@ $$;
 
 -- ---------------------------------------------------------------------
 -- Счёт игроков турнира. Считаются только закрытые этапы: сетка открытого этапа — секрет игрока.
--- missed включает пустые слоты закрытых этапов, как и ошибки при расчёте призов
+-- missed включает пустые слоты закрытых этапов, как и ошибки при расчёте призов.
+-- Игрок, ответивший только на вопросы, тоже в таблице: расчёт турнира его очки считает.
+-- p_users — только эти игроки (лига); null — все
 -- ---------------------------------------------------------------------
-create or replace function public._live_scores(p_tournament_id uuid)
+drop function if exists public._live_scores(uuid);
+create or replace function public._live_scores(p_tournament_id uuid, p_users uuid[] default null)
 returns table (user_id uuid, correct integer, alive integer, missed integer, points numeric, max_points numeric)
 language sql stable security definer set search_path = ''
 as $$
@@ -116,22 +119,27 @@ as $$
            (count(*) filter (where ps.state = 'alive'))::integer as alive,
            coalesce(sum(ps.value) filter (where ps.state = 'hit'), 0) as pts,
            coalesce(sum(ps.value) filter (where ps.state = 'alive'), 0) as pts_alive
-      from public._pick_states(p_tournament_id) ps
+      from public._pick_states(p_tournament_id, p_users) ps
      where ps.state <> 'open'
      group by ps.entry_id, ps.user_id
   ), b as (
-    select ba.entry_id, sum(q.points) as pts
+    select e.id as entry_id, e.user_id, coalesce(sum(q.points) filter (where not q.is_void and q.correct_option_id = ba.option_id), 0) as pts
       from public.bonus_answers ba
       join public.bonus_questions q on q.id = ba.question_id
-     where q.tournament_id = p_tournament_id and not q.is_void and q.correct_option_id = ba.option_id
-     group by ba.entry_id
+      join public.pickem_entries e on e.id = ba.entry_id
+     where q.tournament_id = p_tournament_id and (p_users is null or e.user_id = any (p_users))
+     group by e.id
+  ), x as (
+    select coalesce(p.user_id, b.user_id) as user_id, coalesce(p.correct, 0) as correct, coalesce(p.alive, 0) as alive,
+           coalesce(p.pts, 0) as pts, coalesce(p.pts_alive, 0) as pts_alive, coalesce(b.pts, 0) as bonus
+      from p full join b on b.entry_id = p.entry_id
   )
-  select p.user_id, p.correct, p.alive, cfg.slots - p.correct - p.alive,
-         round((p.pts + coalesce(b.pts, 0) * cfg.mb) * cfg.mvip, 2),
-         round((p.pts + p.pts_alive + coalesce(b.pts, 0) * cfg.mb) * cfg.mvip, 2)
-    from p cross join cfg
-    left join b on b.entry_id = p.entry_id
-   where not exists (select 1 from public.profiles pr where pr.id = p.user_id and pr.is_banned)
+  select x.user_id, x.correct, x.alive, cfg.slots - x.correct - x.alive,
+         round((x.pts + x.bonus * cfg.mb) * cfg.mvip, 2),
+         round((x.pts + x.pts_alive + x.bonus * cfg.mb) * cfg.mvip, 2)
+    from x cross join cfg
+   where cfg.slots > 0         -- до первого дедлайна таблица пуста
+     and not exists (select 1 from public.profiles pr where pr.id = x.user_id and pr.is_banned)
 $$;
 
 -- ---------------------------------------------------------------------
@@ -236,9 +244,8 @@ begin
   return (
     with r as materialized (
       select s.*, rank() over (order by s.points desc, s.correct desc) as rk
-        from public._live_scores(p_tournament_id) s
-       where p_league_id is null
-          or exists (select 1 from public.league_members m where m.league_id = p_league_id and m.user_id = s.user_id)
+        from public._live_scores(p_tournament_id, case when p_league_id is not null then
+               array(select m.user_id from public.league_members m where m.league_id = p_league_id) end) s
     ), top as materialized (
       select r.*, p.username, p.avatar_url
         from r join public.profiles p on p.id = r.user_id
@@ -292,6 +299,7 @@ $$;
 -- ---------------------------------------------------------------------
 -- История Pick'Em и прогноз этапа (были в 0009): поля те же, исход выбора — из _pick_states
 -- ---------------------------------------------------------------------
+-- тот же текст, что в 0025: повторный запуск этого файла после 0025 ничего не откатывает. Менять в обоих местах
 create or replace function public._pickem_history(p_uid uuid)
 returns jsonb language sql stable security definer set search_path = ''
 as $$
@@ -301,17 +309,18 @@ as $$
       'format', t.format, 'is_vip', t.is_vip, 'starts_at', t.starts_at, 'ends_at', t.ends_at,
       'updated_at', e.updated_at,
       'settled', es.entry_id is not null,
-      'raw_points', es.raw_points, 'season_points', es.season_points, 'multiplier', es.multiplier,
+      'raw_points', es.raw_points, 'season_points', es.season_points, 'multiplier', es.multiplier, 'tier_bonus_points', coalesce(es.tier_bonus_points, 0),
       'correct_slots', es.correct_slots, 'total_slots', es.total_slots, 'mistakes', es.mistakes,
       'effective_mistakes', es.effective_mistakes, 'shield_used', coalesce(es.shield_used, false),
       'is_club', es.is_club, 'pool', es.pool, 'prize_cents', coalesce(es.prize_cents, 0),
       'stages', (
         select coalesce(jsonb_agg(jsonb_build_object(
                  'stage_id', st.id, 'ord', st.ord, 'name', st.name, 'kind', st.kind, 'status', st.status, 'lock_at', st.lock_at,
+                 'phase', public.stage_phase(st.id),
                  'slots', case when st.kind = 'swiss' then st.slots_30 + st.slots_adv + st.slots_03
                                else (select count(*) from public.playoff_matches m where m.stage_id = st.id) end,
                  'picks', coalesce(ps.picks, 0), 'decided', coalesce(ps.decided, 0),
-                 'correct', coalesce(ps.correct, 0), 'points', coalesce(ps.points, 0)) order by st.ord), '[]'::jsonb)
+                 'correct', coalesce(ps.correct, 0), 'points', round(coalesce(ps.points, 0) * v.mult, 2)) order by st.ord), '[]'::jsonb)
           from public.stages st
           left join (
             select s.stage_id, count(*) as picks,
@@ -327,14 +336,15 @@ as $$
         select jsonb_build_object(
           'answered', count(*),
           'correct', count(*) filter (where not q.is_void and q.correct_option_id = ba.option_id),
-          'points', coalesce(sum(q.points) filter (where not q.is_void and q.correct_option_id = ba.option_id), 0) * coalesce(se.bonus_multiplier, 1))
+          'points', round(coalesce(sum(q.points) filter (where not q.is_void and q.correct_option_id = ba.option_id), 0) * coalesce(se.bonus_multiplier, 1) * v.mult, 2))
           from public.bonus_answers ba join public.bonus_questions q on q.id = ba.question_id
          where ba.entry_id = e.id)
     ) as x
     from public.pickem_entries e
-    join public.tournaments t on t.id = e.tournament_id
+    join public.tournaments t on t.id = e.tournament_id and t.status <> 'draft'
     left join public.seasons se on se.id = t.season_id
     left join public.entry_scores es on es.entry_id = e.id
+   cross join lateral (select case when t.is_vip then coalesce(se.vip_multiplier, 1) else 1 end as mult) v
    where e.user_id = p_uid
   ) q
 $$;
@@ -375,7 +385,7 @@ $$;
 revoke all on function public._pickem_history(uuid) from public, anon, authenticated;
 revoke all on function public._stage_picks(uuid, uuid) from public, anon, authenticated;
 revoke all on function public._pick_states(uuid, uuid[]) from public, anon, authenticated;
-revoke all on function public._live_scores(uuid) from public, anon, authenticated;
+revoke all on function public._live_scores(uuid, uuid[]) from public, anon, authenticated;
 revoke all on function public._coins(uuid, uuid[]) from public, anon, authenticated;
 revoke all on function public.get_live_score(uuid, uuid, integer) from public;
 revoke all on function public.get_coins(uuid) from public;

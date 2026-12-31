@@ -4,7 +4,7 @@
  * tr('Текст <0>жирный</0> {x}', {x}, [<b />]) → ReactNode[] (теги — только заранее заданные элементы, без HTML-парсинга)
  * Подстановки вставляются как значения/React-узлы — никакого dangerouslySetInnerHTML.
  */
-import { cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useState } from 'react';
+import { cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 export const LANGS = [
@@ -68,14 +68,27 @@ export function getLang(): Lang {
   return current;
 }
 
-/** Установить язык до первого рендера (язык из URL важнее сохранённого) */
-export function setLangSilently(l: Lang) {
-  current = l;
+function saveLang(l: Lang) {
   try {
     localStorage.setItem(STORAGE_KEY, l);
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * Установить язык до первого рендера (язык из URL важнее сохранённого).
+ * Чужая ссылка /ru/… не меняет сделанный выбор: запоминаем её язык, только если выбора ещё не было —
+ * он нужен, когда ссылка из письма откроет главную без языка в адресе.
+ */
+export function setLangSilently(l: Lang) {
+  current = l;
+  try {
+    if (isLang(localStorage.getItem(STORAGE_KEY))) return;
+  } catch {
+    /* ignore */
+  }
+  saveLang(l);
 }
 
 /** Выполнить fn на другом языке (пререндер мета-тегов для всех языков) */
@@ -100,20 +113,24 @@ export function getLocale(): string {
 
 type Vars = Record<string, ReactNode>;
 
+/** Готовый перевод или undefined. Только собственное поле словаря: ник «constructor» иначе нашёл бы функцию и уронил страницу */
+function find(k: string): string | undefined {
+  for (const d of current === 'ru' ? [] : [DICTS[current], DICTS.en]) if (d && Object.hasOwn(d, k)) return d[k];
+}
+
 function lookup(src: string): string {
   if (current === 'ru') return src;
-  const d = DICTS[current] ?? {};
-  const hit = d[src] ?? DICTS.en?.[src];
+  const hit = find(src);
   if (hit !== undefined) return hit;
   // каталог хранит ключи без краевых пробелов — пробелы JSX-фрагментов сохраняем как есть
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(src)!;
-  const core = d[m[2]] ?? DICTS.en?.[m[2]];
+  const core = find(m[2]);
   return core !== undefined ? m[1] + core + m[3] : src;
 }
 
 function fill(msg: string, vars?: Vars): string {
   if (!vars) return msg;
-  return msg.replace(/\{([\w$]+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? '') : m));
+  return msg.replace(/\{([\w$]+)\}/g, (m, k: string) => (Object.hasOwn(vars, k) ? String(vars[k] ?? '') : m));
 }
 
 /** Перевод строки */
@@ -132,7 +149,7 @@ export function tr(src: string, vars: Vars = {}, els: ReactElement[] = []): Reac
     for (const part of s.split(/(\{[\w$]+\})/)) {
       if (!part) continue;
       const m = /^\{([\w$]+)\}$/.exec(part);
-      if (m && m[1] in vars) out.push(<Fragment key={k++}>{vars[m[1]]}</Fragment>);
+      if (m && Object.hasOwn(vars, m[1])) out.push(<Fragment key={k++}>{vars[m[1]]}</Fragment>);
       else out.push(part);
     }
   };
@@ -148,7 +165,7 @@ export function tr(src: string, vars: Vars = {}, els: ReactElement[] = []): Reac
         for (const part of m[2].split(/(\{[\w$]+\})/)) {
           if (!part) continue;
           const mm = /^\{([\w$]+)\}$/.exec(part);
-          inner.push(mm && mm[1] in vars ? <Fragment key={inner.length}>{vars[mm[1]]}</Fragment> : part);
+          inner.push(mm && Object.hasOwn(vars, mm[1]) ? <Fragment key={inner.length}>{vars[mm[1]]}</Fragment> : part);
         }
         out.push(cloneElement(el, { key: k++ }, ...inner));
       }
@@ -183,7 +200,7 @@ export function pluralIndex(n: number): 0 | 1 | 2 {
 }
 
 // ---------------------------------------------------------------- React
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: current, setLang: () => {} });
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => Promise<void> }>({ lang: current, setLang: async () => {} });
 
 function applyDocument(l: Lang) {
   if (typeof document === 'undefined') return;
@@ -193,18 +210,20 @@ function applyDocument(l: Lang) {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setState] = useState<Lang>(current);
   useEffect(() => applyDocument(lang), [lang]);
-  const setLang = useCallback((l: Lang) => {
+  const wanted = useRef<Lang>(lang);
+  /** Нет сети — язык остаётся прежним, ошибка уходит вызвавшему */
+  const setLang = useCallback(async (l: Lang) => {
+    wanted.current = l;
     // сначала словарь (один небольшой чанк), затем мгновенная смена всего интерфейса
-    void loadLang(l).then(() => {
-      urlSync?.(l);
-      current = l;
-      try {
-        localStorage.setItem(STORAGE_KEY, l);
-      } catch {
-        /* ignore */
-      }
-      setState(l);
-    });
+    const error = await loadLang(l).catch((e: unknown) => e ?? true);
+    if (wanted.current !== l) return; // пока грузился, выбрали другой язык
+    if (error && !navigator.onLine) throw error;
+    urlSync?.(l);
+    saveLang(l);
+    // сеть есть, а файла нет: сайт обновили, пока вкладка была открыта — открываем свежую версию
+    if (error) return location.reload();
+    current = l;
+    setState(l);
   }, []);
   return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
 }
@@ -217,15 +236,10 @@ export function useLang() {
 /** Точный перевод строки данных (имя сезона, площадка, бонус-вопрос): только если она есть в словаре */
 function localizeDeep<T>(v: T): T {
   if (current === 'ru' || v == null) return v;
-  if (typeof v === 'string') {
-    const d = DICTS[current] ?? {};
-    return ((d[v] ?? DICTS.en?.[v] ?? v) as unknown) as T;
-  }
+  if (typeof v === 'string') return ((find(v) ?? v) as unknown) as T;
   if (Array.isArray(v)) return (v.map(localizeDeep) as unknown) as T;
   if (typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = localizeDeep(x);
-    return out as T;
+    return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, localizeDeep(x)])) as T;
   }
   return v;
 }

@@ -1,9 +1,11 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
+import { useApp } from '../lib/app-context';
 import { useSubscription } from '../hooks/useSubscription';
 import { PLAN_LABEL } from '../lib/plans';
 import type { PlanLevel } from '../lib/types';
 import { t as tt } from '../i18n';
+import { Loader, LoadError } from './ui';
 
 /** Бейдж PRO: тонкая изумрудная обводка, без свечения */
 export function ProBadge({ className }: { className?: string }) {
@@ -24,6 +26,16 @@ export function LockIcon({ className }: { className?: string }) {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </svg>
   );
+}
+
+/**
+ * Игрок вошёл, а его тариф ещё не пришёл или не загрузился: предлагать подписку и писать «не подключена» рано.
+ * null — тариф известен (или это гость), иначе — что показать вместо блока
+ */
+export function usePlanPending(): ReactNode {
+  const { session, club, sub, clubError, refreshClub } = useApp();
+  if (!session || sub) return null;
+  return club || clubError ? <LoadError error={clubError} retry={refreshClub} title={tt('Подписка не загрузилась')} /> : <Loader />;
 }
 
 /** Мягкий тизер Pro: замок, что даёт Pro, кнопка перехода на тариф. Без попапов. */
